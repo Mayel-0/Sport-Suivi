@@ -34,27 +34,44 @@ describe('catalogue', () => {
     const router = renderAt('/exercices');
     expect(await screen.findByText('2 exercices')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Rechercher une machine ou un exercice'), { target: { value: 'presse' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Chercher une machine' }), { target: { value: 'presse' } });
     expect(await screen.findByText('1 exercice', {}, { timeout: 2000 })).toBeInTheDocument();
     expect(router.state.location.search).toBe('?q=presse');
     const link = screen.getByRole('link', { name: /Presse à cuisses/ });
     expect(link).toHaveAttribute('href', '/exercices/7');
-    expect(link.closest('li')).toHaveAttribute('data-muscles', 'quads');
+    expect(link).toHaveTextContent('Machine');
   });
 
-  it('filtre par groupe musculaire', async () => {
+  it('sépare les exercices déjà faits, avec leur dernière perf, des autres', async () => {
+    loggedIn({
+      'GET /api/muscle-groups': { status: 200, body: GROUPS },
+      'GET /api/exercises?limit=30&offset=0': page([{ ...PRESSE, last: { weightKg: 120, reps: 8 } }, { ...PEC_DECK, last: null }]),
+    });
+    renderAt('/exercices');
+    const faits = within(await screen.findByRole('region', { name: 'Déjà faits' }));
+    expect(faits.getByRole('link', { name: /Presse à cuisses/ })).toHaveTextContent('120 kg × 8');
+    expect(within(screen.getByRole('region', { name: 'Les autres' })).getByRole('link', { name: /Pec deck/ })).toBeInTheDocument();
+  });
+
+  it('filtre par groupe musculaire et par matériel, en un geste chacun', async () => {
     loggedIn({
       'GET /api/muscle-groups': { status: 200, body: GROUPS },
       'GET /api/exercises?limit=30&offset=0': page([PRESSE, PEC_DECK]),
       'GET /api/exercises?limit=30&offset=0&muscle=chest': page([PEC_DECK]),
+      'GET /api/exercises?limit=30&offset=0&muscle=chest&equipment=machine': page([PEC_DECK]),
     });
-    renderAt('/exercices');
-    const select = await screen.findByLabelText('Groupe musculaire');
-    await screen.findByRole('option', { name: 'Pectoraux' });
-    fireEvent.change(select, { target: { value: 'chest' } });
+    const router = renderAt('/exercices');
+    const groupes = within(await screen.findByRole('group', { name: 'Groupe musculaire' }));
+    fireEvent.click(await groupes.findByRole('button', { name: 'Pecs' }));
     expect(await screen.findByText('1 exercice')).toBeInTheDocument();
-    expect(screen.getByText('Pec deck (butterfly)')).toBeInTheDocument();
+    expect(groupes.getByRole('button', { name: 'Pecs' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByText('Presse à cuisses')).not.toBeInTheDocument();
+
+    fireEvent.click(within(screen.getByRole('group', { name: 'Matériel' })).getByRole('button', { name: 'Machine' }));
+    await vi.waitFor(() => expect(router.state.location.search).toBe('?muscle=chest&equipment=machine'));
+    // Toucher le groupe actif l'enlève.
+    fireEvent.click(groupes.getByRole('button', { name: 'Pecs' }));
+    await vi.waitFor(() => expect(router.state.location.search).toBe('?equipment=machine'));
   });
 
   it('affiche plus de résultats à la demande', async () => {
@@ -69,10 +86,25 @@ describe('catalogue', () => {
     expect(screen.queryByRole('button', { name: 'Afficher plus' })).not.toBeInTheDocument();
   });
 
-  it('dit quand rien ne correspond', async () => {
-    loggedIn({ 'GET /api/muscle-groups': { status: 200, body: GROUPS }, 'GET /api/exercises?limit=30&offset=0': page([]) });
-    renderAt('/exercices');
-    expect(await screen.findByText('Aucun exercice ne correspond.')).toBeInTheDocument();
+  it('rien ne correspond : le dit et propose de créer sa machine, qui s’ouvre ensuite', async () => {
+    const fetchMock = loggedIn({
+      'GET /api/muscle-groups': { status: 200, body: GROUPS },
+      'GET /api/exercises?limit=30&offset=0&q=presse+bordeaux': page([]),
+      'POST /api/exercises': { status: 201, body: { ...PRESSE, id: 42, name: 'presse bordeaux', isCustom: true } },
+      'GET /api/exercises/42': { status: 200, body: { ...PRESSE, id: 42, name: 'presse bordeaux', isCustom: true } },
+    });
+    const router = renderAt('/exercices?q=presse%20bordeaux');
+    expect(await screen.findByText('Rien pour « presse bordeaux »')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Créer ma machine' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Créer ma machine' }));
+    expect(sheet.getByLabelText('Nom')).toHaveValue('presse bordeaux');
+    expect(sheet.getByRole('button', { name: 'Créer la machine' })).toBeDisabled(); // muscle à choisir
+    await sheet.findByRole('option', { name: 'Quadriceps' });
+    fireEvent.change(sheet.getByLabelText('Muscle principal'), { target: { value: 'quads' } });
+    fireEvent.click(sheet.getByRole('button', { name: 'Créer la machine' }));
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/exercices/42'));
+    const [, init] = fetchMock.mock.calls.find(([url, i]) => url === '/api/exercises' && i?.method === 'POST')!;
+    expect(JSON.parse(String(init?.body))).toEqual({ name: 'presse bordeaux', equipment: 'machine', primaryMuscles: ['quads'] });
   });
 
   it('signale une coupure réseau avec un bouton pour réessayer', async () => {

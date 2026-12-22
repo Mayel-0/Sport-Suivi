@@ -17,7 +17,7 @@ interface PageProps {
 /** Écran à en-tête court (aplat rouge, trame de 22 px) et navigation basse. */
 export function Page({ title, children, action, entete, avant, className }: PageProps) {
   return (
-    <>
+    <div className={className ? `ecran ${className}` : 'ecran'}>
       <header className="tete zone-rouge">
         <div className="zone-rouge__aplat" />
         <Trame reglage={TRAME_COURTE} />
@@ -26,8 +26,8 @@ export function Page({ title, children, action, entete, avant, className }: Page
         <h1>{title}</h1>
         {entete}
       </header>
-      <main className={className ? `page ${className}` : 'page'}>{children ?? <p className="etat">À venir.</p>}</main>
+      <main className="page">{children ?? <p className="etat">À venir.</p>}</main>
       <Bas action={action} />
-    </>
+    </div>
   );
 }

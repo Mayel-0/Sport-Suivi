@@ -12,14 +12,9 @@ import { addExercise, startWorkout } from '../workout/actions';
 import { formatDay, formatKg, formatSet } from '../workout/format';
 import { isBetter } from '../workout/records';
 import { useLocalState } from '../workout/useLocalState';
+import { NOM_COURT } from '../muscles';
 import { Page } from './Page';
 
-/** Noms courts de la maquette, sinon le nom du catalogue. */
-export const NOM_COURT: Record<string, string> = {
-  chest: 'Pecs', shoulders: 'Épaules', biceps: 'Biceps', triceps: 'Triceps', forearms: 'Avant-bras', traps: 'Trapèzes',
-  lats: 'Grand dorsal', lower_back: 'Lombaires', abs: 'Abdos', glutes: 'Fessiers', quads: 'Quadriceps', hamstrings: 'Ischios',
-  adductors: 'Adducteurs', abductors: 'Abducteurs', calves: 'Mollets',
-};
 const nom = (m: Muscle) => NOM_COURT[m.slug] ?? m.name;
 const NOM_LONG = 20;
 /** Trame validée : longue à gauche derrière le corps, courte sous le texte, ombre sous les pieds. */

@@ -20,6 +20,7 @@ body {
 }
 ::selection { background: var(--c-rouge); color: var(--c-sur-rouge); }
 #root { min-height: 100dvh; }
+.ecran { display: flex; flex-direction: column; flex: 1; }
 .app { max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; overflow-x: clip; }
 h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; padding: 0; }
 ol, ul { list-style: none; }
