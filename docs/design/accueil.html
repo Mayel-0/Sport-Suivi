@@ -10,7 +10,7 @@
   /* Accueil : même scène que la fiche (corps à gauche, texte à droite), en 2D pour s'ouvrir vite.
      Le corps montre ce que la séance proposée va travailler. */
   .scene { height: 384px; --rouge: 176px; }
-  .scene .corps { position: absolute; left: 4px; top: 56px; bottom: 14px; height: auto; width: 53%; z-index: 2; gap: 2px; }
+  .scene .corps { position: absolute; left: 4px; top: 56px; bottom: 8px; height: auto; width: 53%; z-index: 2; gap: 2px; }
   .scene .corps__figure { flex: 1; min-width: 0; }
   .scene .corps__vue { width: 100%; height: 100%; }
   .scene__texte { position: absolute; left: 54%; right: 16px; top: 0; bottom: 0; z-index: 3; }
@@ -99,7 +99,7 @@
     Object.assign(corps.dataset, { principal: "Back", secondaires: "Biceps Forearms" });
     corps.setAttribute("aria-label", "Corps de face et de dos : dos en rouge vif, biceps et avant-bras en rouge foncé");
     $("texte").innerHTML = `<h1 id="titre">Dos et biceps</h1>
-      <p class="scene__pourquoi">Pas travaillé depuis 6 jours</p><p class="scene__detail">5 exercices, 50 min environ</p>
+      <p class="scene__pourquoi">Pas travaillé depuis 6 jours</p><p class="scene__detail">5 exercices</p>
       <button class="scene__changer" type="button">Changer</button>`;
     $("action").textContent = "Commencer";
   }
@@ -117,6 +117,10 @@
   dessiner();
 </script>
 <script src="illustrations/corps.js"></script>
-<script>window.SS.pret();</script>
+<script>
+  /* Les corps se calent en bas de leur zone (et non au milieu) : les pieds tombent sur l'ombre en points. */
+  document.querySelectorAll(".scene .corps__vue").forEach((v) => v.setAttribute("preserveAspectRatio", "xMidYMax meet"));
+  window.SS.pret();
+</script>
 </body>
 </html>

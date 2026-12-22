@@ -53,7 +53,7 @@ Une seule fonction, réglée écran par écran : où l'aplat rouge s'arrête (`-
 
 ## Accueil
 
-- **Même scène que la fiche**, en 2D pour s'ouvrir tout de suite : le corps de face et de dos montre ce que la séance proposée travaille, le groupe est en titre dans le rouge, la raison juste dessous (« Pas travaillé depuis 6 jours »). « Changer » ouvre le choix du groupe en un geste.
+- **Même scène que la fiche**, en 2D pour s'ouvrir tout de suite : le corps de face et de dos montre ce que la séance proposée travaille, le groupe est en titre dans le rouge, la raison juste dessous (« Pas travaillé depuis 6 jours ») et le nombre d’exercices (pas de durée : le serveur ne la calcule pas). Les corps sont calés en bas de leur zone, pieds sur l’ombre en points. « Changer » ouvre le choix du groupe en un geste.
 - **Au programme** : les exercices proposés avec la dernière performance, « Première fois » sinon. Puis la dernière séance.
 - **Séance en pause.** Elle remplace la proposition : même scène, « En pause, 2 exercices sur 5 », bouton « Reprendre la séance » à la place de « Commencer », « Terminer sans reprendre » à côté.
 
