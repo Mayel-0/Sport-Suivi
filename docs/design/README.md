@@ -1,24 +1,27 @@
 # Direction visuelle Sport-Suivi
 
-## v3 (en cours) : étiquette de machine, rouge dominant
+## v3.1 (en cours) : fiche machine, corps 3D au centre
 
-Léa, MAEL-463, 22 décembre 2026. Nouvelle direction demandée par Mael : le rouge porte l'écran, deux thèmes de même force (sombre, clair, choisis dans le profil), illustrations comme sur les étiquettes collées aux machines. Premier écran livré : la fiche machine, qui fixe le style. Les autres écrans attendent la validation de Mael.
+Léa, MAEL-463, 22 décembre 2026. Style v3 validé par Mael ; v3.1 = fiche machine refaite autour du corps 3D que l'on tourne au doigt. Mise en page et décor : Léa. Modèle et interaction : Diane (branche `design/3d`, dossier `docs/design/3d/`). Les autres écrans suivront une fois ce décor validé.
 
 | Fichier | Contenu |
 |---|---|
-| `fiche-machine.html` | Fiche machine, thème sombre par défaut, `?theme=clair` pour le clair |
-| `v3.css` | Couleurs des deux thèmes et styles de la v3 (maquette ; `tokens.scss` sera mis à jour après validation) |
-| `illustrations/presse-pectorale.svg` | Premier dessin du jeu de machines |
-| `illustrations/corps.js` | Corps face et dos, tracés MoveKit (voir Licences) |
-| `captures/v3/` | Fiche en sombre et en clair, 390 et 360 px, et bas de page à 390 px |
+| `fiche-machine.html` | Fiche machine. `?theme=clair`, `#muscle` (muscle touché), `?sans3d` (corps 2D de secours) |
+| `v3.css` | Couleurs des deux thèmes, décor, corps (maquette ; `tokens.scss` mis à jour après validation) |
+| `illustrations/corps.js` | Corps 2D de secours, tracés MoveKit (voir Licences) |
+| `captures/v3/` | Sombre et clair, 390 et 360 px : écran d'ouverture, muscle touché, historique, secours 2D |
 
-**Étiquette.** Aplat rouge pleine largeur avec le nom de la machine et son dessin, comme le panneau collé sur la machine. Dessous, le corps de face et de dos, puis la dernière fois et le PR côte à côte (le PR sur un aplat rouge foncé), puis l'historique en colonnes, sans cadres.
+**Premier écran, sans défiler.** Nom de la machine, puces des muscles (principal, secondaires), le corps sur son plateau, puis dernière fois et PR côte à côte. Le bouton et la navigation restent en bas. L'historique commence sous le premier écran et se lit en entier en défilant, sans rien sous le bouton.
 
-**Jeu de dessins de machines.** Vue de profil, utilisateur tourné vers la droite. Machine en traits blancs de 5 px (dans une boîte de 240 × 170), coussins en aplat blanc, personne en aplat presque noir avec des membres de 13 px. Les dessins vivent toujours sur l'aplat rouge, donc un seul fichier sert aux deux thèmes. Dessins originaux.
+**Décor.** Un coin de salle : mur du fond, mur de gauche en fuite, plinthe, sol. Lumière en haut à droite, comme la lumière directionnelle de la scène 3D (position 1.5, 3, 4) ; l'ombre portée du plateau part donc vers la gauche. Le canevas 3D est transparent, le décor est en CSS derrière. Couleurs neutres chaudes, pas de dégradé violet, de halo, de grille ni de texture.
 
-**Corps.** Silhouette sombre découpée en muscles par des filets couleur du fond. Muscle principal en rouge vif `#ff3b2f`, secondaires en rouge plus sombre `#b52a21`. La légende à droite nomme toujours les muscles : la couleur n'est jamais la seule information.
+**Le corps.** Posé sur un plateau tournant (un disque au sol avec deux flèches) : on comprend qu'il tourne avant de lire « Glisse pour tourner ». Il démarre de trois quarts pour se lire comme un volume. Toucher un muscle ou une puce affiche une bulle : nom et rôle. Couleurs alignées sur celles du modèle de Diane. Si la 3D ne charge pas (pas de WebGL, mouvement réduit, hors connexion), le corps 2D face et dos prend la même place sur le plateau.
 
-**Contraste (WCAG 2.1).** Blanc sur aplat rouge : 5,2:1 (sombre) et 5,8:1 (clair). Texte sur l'aplat PR : 8,0:1 et 6,5:1 au minimum. Texte secondaire : 8,9:1 (sombre) et 6,4:1 (clair) au minimum. Valeur PR en rouge dans l'historique : 5,4:1 et 5,2:1.
+**Rouge.** Plus d'aplat rouge en haut : le rouge reste sur les muscles, le PR et le bouton d'action.
+
+**Retiré.** Le dessin de la presse pectorale : il était raide et la poignée se lisait mal. Une machine ne reviendra qu'en 3D propre.
+
+**Contraste (WCAG 2.1).** Textes sur le décor : 4,6:1 au minimum (« Glisse pour tourner » en clair), titres 11:1 et plus. Blanc sur bouton rouge : 5,2:1 et 5,8:1. Texte sur l'aplat PR : 6,5:1 au minimum. PR en rouge dans l'historique : 6,2:1 et 6,0:1.
 
 ## Licences
 

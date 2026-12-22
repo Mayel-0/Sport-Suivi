@@ -16,9 +16,18 @@
   --c-rouge-fonce: #9e1a13;    /* aplat secondaire dans le rouge */
   --c-sur-rouge: #fff;
   --c-sur-rouge-2: #ffe1dc;    /* texte secondaire sur rouge, teinté et non gris */
-  --c-silhouette: #4d4643;
-  --c-muscle-principal: #ff3b2f;
-  --c-muscle-secondaire: #b52a21;
+  --c-rouge-texte: #ff5a4e;    /* rouge en texte sur fond sombre */
+  /* Corps : mêmes valeurs que le modèle 3D de Diane (branche design/3d) */
+  --c-silhouette: #55504a;
+  --c-muscle-principal: #e3261c;
+  --c-muscle-secondaire: #8a1e17;
+  --c-3d-neutre: #55504a; --c-3d-principal: #e3261c; --c-3d-secondaire: #8a1e17;
+  --c-3d-acier: #3b3936; --c-3d-disque: #d42219;
+  /* Décor : salle tamisée, lumière en haut à droite (comme la lumière de la scène 3D) */
+  --d-mur-lumiere: #3a332e; --d-mur: #221d1a; --d-mur-ombre: #171311;
+  --d-mur-cote: #2c2622; --d-plinthe: #0b0908;
+  --d-sol-loin: #1a1614; --d-sol-pres: #0e0b0a;
+  --d-plateau: #2a2522; --d-plateau-bord: #4a423c; --d-ombre: rgba(0, 0, 0, .55);
   --c-filet: #2e2926;
   --c-focus: #fff;
   color-scheme: dark;
@@ -33,9 +42,17 @@
   --c-rouge-fonce: #8f1015;
   --c-sur-rouge: #fff;
   --c-sur-rouge-2: #ffe1dc;
-  --c-silhouette: #3a3431;
-  --c-muscle-principal: #ff3b2f;
-  --c-muscle-secondaire: #b52a21;
+  --c-rouge-texte: #b8141a;
+  --c-silhouette: #a39d95;
+  --c-muscle-principal: #d42219;
+  --c-muscle-secondaire: #7e1912;
+  --c-3d-neutre: #a39d95; --c-3d-principal: #d42219; --c-3d-secondaire: #7e1912;
+  --c-3d-acier: #3b3936; --c-3d-disque: #d42219;
+  /* Décor : salle éclairée, même direction de lumière */
+  --d-mur-lumiere: #f7f5f2; --d-mur: #e4e0db; --d-mur-ombre: #d3cec8;
+  --d-mur-cote: #ece8e3; --d-plinthe: #9d968e;
+  --d-sol-loin: #c9c3bc; --d-sol-pres: #b3aca4;
+  --d-plateau: #8d867f; --d-plateau-bord: #d9d4ce; --d-ombre: rgba(40, 30, 25, .35);
   --c-filet: #dedad6;
   --c-focus: #1a1614;
   color-scheme: light;
@@ -77,7 +94,6 @@ svg.ico { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColo
 .nav-bas a { min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--c-encre-2); text-decoration: none; font-size: .8125rem; font-weight: 500; }
 .nav-bas a[aria-current="page"] { color: var(--c-encre); font-weight: 600; }
 .nav-bas a[aria-current="page"] svg { color: var(--c-rouge); }
-[data-theme="sombre"] .nav-bas a[aria-current="page"] svg { color: var(--c-muscle-principal); }
 
 /* ══ Corps face / dos (tracés MoveKit, MIT) ══ */
 .corps { display: flex; gap: 4px; }
