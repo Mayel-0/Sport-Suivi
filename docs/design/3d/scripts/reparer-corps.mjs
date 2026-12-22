@@ -13,7 +13,7 @@ const SORTIE = 'modeles/corps.glb';
 
 // Nappe : grille cylindrique autour de l'axe du tronc (coordonnées du modèle, en m).
 const TRONC_BAS = -0.02;      // haut des cuisses
-const TRONC_HAUT = 0.56;      // sous les clavicules
+const TRONC_HAUT = 0.44;      // hauteur des aisselles ; plus haut, le bord de la nappe dépasse entre pectoraux et clavicules
 const PAS_Y = 0.01;
 const SECTEURS = 144;         // découpage autour de l'axe
 const ELARGIR_Y = 2;          // cases voisines parcourues pour enjamber une fente (±)
@@ -21,7 +21,7 @@ const ELARGIR_A = 3;
 const RETRAIT = 0.006;        // m : la nappe passe 6 mm sous la surface des muscles
 const BRAS_X = 0.2;           // |x| au-delà : bras, ignorés pour mesurer le tronc
 const CODES_BRAS = new Set(['biceps', 'triceps', 'forearms', 'shoulders', 'peau']);
-const COULEUR_NAPPE = 0.55;   // occlusion des bords de fentes dans les couleurs de sommets du modèle
+const COULEUR_NAPPE = 0.74;   // entre l'occlusion des bords de fentes et le gris clair des muscles
 const MEDIANE = 0.015;        // m : ligne blanche et sillon du dos, vrais creux, laissés ouverts
 const LISSAGE_TETE = 3;       // passes de mélange des couleurs de sommets autour de la couture du crâne
 
