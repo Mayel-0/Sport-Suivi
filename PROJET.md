@@ -8,6 +8,8 @@
 - `back/src/app.ts` : montage Express (en-têtes, CSRF, auth par défaut, routes, erreurs) · `back/src/routes/` : routes API · `back/src/auth/` : mots de passe, sessions, comptes, middlewares · `back/src/cli/users.ts` : création de compte / mot de passe · `back/src/config.ts` : variables d'env (Zod)
 - `back/src/db/schema.ts` : schéma Drizzle · `back/drizzle/` : migrations générées (ne pas éditer à la main)
 - `back/src/catalog/` : catalogue (import, traductions `names-fr.ts`, groupes/matériel `reference.ts`, requêtes `exercises.ts`) · `back/src/cli/` : commandes (comptes, import)
+- `back/src/workouts/suggestion.ts` : règles de proposition (pures, testées) · `suggestion-query.ts` : lecture en base
+- `front/src/history/` : requêtes et formats de l'historique · `front/src/workout/SuggestedWorkout.tsx` : proposition sur l'accueil
 - `front/src/routes.tsx` : routes · `front/src/pages/` : écrans · `front/src/api.ts` : appels API · `front/src/styles/` : SCSS
 - Séance : `back/src/workouts/` (requêtes, règles PR dans `stats.ts`) + `back/src/routes/workouts.ts` · front `front/src/workout/` (IndexedDB `store.ts`, file d'envoi `sync.ts`, gestes `actions.ts`, PR `records.ts`) + `pages/WorkoutPage.tsx`
 - Tests : `*.test.ts(x)` à côté du code · aides : `back/src/test/`, `front/src/test-utils.tsx` · `back/src/test/` : app et base de test (`TEST_DATABASE_URL`)
@@ -19,8 +21,9 @@
 - Fait : socle (étape 3 hors mise en ligne) — /api/health, schéma MVP + migration init, routes front vides, PWA, tests/lint/build verts (MAEL-462)
 - Fait : connexion (étape 4, MAEL-466) — login/logout/me, sessions en base, limites, CSRF, commande de comptes, /login et /profil (structure seule), fusionnée dans main
 - Fait : catalogue (étape 5, MAEL-468) — import free-exercise-db (741 exercices, 103 en français), 15 groupes, routes catalogue + machines perso isolées par compte, /exercices et /exercices/:id (structure seule), thème dans le compte (/profil) ; fusionné dans main
-- Fait : saisie de séance + dernière fois/PR (étapes 6 et 7 côté API, MAEL-470) — routes séance/séries rejouables par id client, une séance en cours par compte, GET /exercises/:id/stats, /seance/:id hors ligne (IndexedDB + file d'envoi), PR signalé hors ligne ; PR `feat/seance` à relire
-- À faire : test en salle réseau coupé, charte de Léa (style des écrans), illustrations du corps (MAEL-463), PR et historique sur la fiche machine, historique, proposition de séance (8), mise en production
+- Fait : saisie de séance + dernière fois/PR (étapes 6 et 7 côté API, MAEL-470) — routes séance/séries rejouables par id client, une séance en cours par compte, GET /exercises/:id/stats, /seance/:id hors ligne (IndexedDB + file d'envoi), PR signalé hors ligne ; fusionné dans main
+- Fait : proposition de séance (étape 8, MAEL-471) — GET /api/workouts/suggestion (?group=, ?rest=), accueil (accepter / changer de groupe / retirer un exercice / refuser, dernière proposition gardée hors ligne), fiche machine (dernière fois, PR, historique), /historique et /historique/:id (suppression confirmée) ; PR `feat/suggestion` à relire
+- À faire : test en salle réseau coupé, charte de Léa (style des écrans), illustrations du corps (MAEL-463), mise en production
 
 ## Pour Hector (mise en production)
 - IP réelle derrière Cloudflare : Nginx `set_real_ip_from` pour chaque plage de https://www.cloudflare.com/ips/ + `real_ip_header CF-Connecting-IP;`, puis `proxy_set_header X-Forwarded-For $remote_addr;` (écraser, ne pas ajouter). Express ne fait confiance qu'à Nginx en local (`trust proxy loopback`).
@@ -39,5 +42,7 @@
 - 2026-12-22 · Paul : icône/couleurs PWA provisoires en attendant Léa
 - 2026-12-22 · Paul : session 30 jours fixe ; 5 échecs/email et 20/IP par 15 min ; mot de passe 12 caractères min. ; suppression de compte via `deleteUser` (restrict gardé sur workout_exercises)
 
+- 2026-12-22 · Paul : 4 types de séance (Pecs/triceps = pecs+triceps ; Dos/biceps = dorsaux, trapèzes, lombaires, biceps, avant-bras ; Jambes ; Épaules/abdos), comptés par muscle principal et seulement avec une série validée hors échauffement ; égalité = même nombre de jours de repos ; 100 dernières séances lues ; catalogue complété jusqu'à 4 exercices ; suppression de séance en ligne seulement
+
 ## Prochaine étape
-Relecture de la PR séance, puis vraie séance en salle (réseau coupé) avant l'étape 8 : proposition de séance.
+Relecture de la PR `feat/suggestion`, puis vraie séance en salle (réseau coupé) et revue sécurité (étape 9).
