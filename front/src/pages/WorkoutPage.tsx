@@ -103,8 +103,8 @@ function ExerciseBlock({ exercise }: { exercise: LocalExercise }) {
       <p role="status" className="workout-pr-announce">
         {lastSet && prs.has(lastSet.id) ? `Nouveau PR : ${formatSet(lastSet)}` : ''}
       </p>
-      {/* key : le formulaire repart des valeurs de la série qu'on vient de valider. */}
-      <SetForm key={exercise.sets.length} exercise={withPrevious} />
+      {/* key : le formulaire repart de la série qu'on vient de valider, ou de la dernière fois dès qu'elle arrive. */}
+      <SetForm key={`${exercise.sets.length}-${withPrevious.previous ? 'known' : 'unknown'}`} exercise={withPrevious} />
       <ConfirmButton
         label={`Retirer ${exercise.name}`}
         warning="L'exercice et ses séries seront retirés de la séance."
