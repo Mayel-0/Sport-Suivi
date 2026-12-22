@@ -29,6 +29,17 @@
   .credits { padding: 18px 16px 24px; color: var(--c-encre-2); font-size: .9375rem; line-height: 1.5; display: grid; gap: 8px; }
   .credits h2 { color: var(--c-encre); font: 600 1.125rem/1.2 var(--f-chiffres); }
   .credits a { color: var(--c-encre); }
+  /* Confirmation de suppression : feuille du bas, mot de passe redemandé. Le bouton est en encre pleine :
+     le rouge reste l'action principale de l'app, une suppression ne doit pas lui ressembler. */
+  .voile { position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / .55); display: flex; align-items: flex-end; justify-content: center; }
+  .feuille { width: 100%; max-width: 480px; padding: 8px 16px max(var(--sure-bas), 24px); border-radius: 16px 16px 0 0; background: var(--c-surface); display: grid; gap: 14px; }
+  .feuille__tete { display: flex; justify-content: space-between; align-items: center; }
+  .feuille h2 { font: 600 1.5rem/1.15 var(--f-chiffres); }
+  .feuille p a { color: var(--c-encre); font-weight: 600; }
+  .feuille .champ input { width: 100%; }
+  .feuille .alerte { border-radius: 8px; }
+  .btn--supprimer { width: 100%; min-height: 56px; background: var(--c-encre); color: var(--c-fond); }
+  .btn--neutre { width: 100%; background: var(--c-surface-2); color: var(--c-encre); }
 </style>
 </head>
 <body>
@@ -39,6 +50,8 @@
     <symbol id="i-liste" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></symbol>
     <symbol id="i-perso" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
     <symbol id="i-suite" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-croix" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></symbol>
   </svg>
 
   <header class="tete zone-rouge">
@@ -68,7 +81,7 @@
     <h2 id="titre-compte">Compte</h2>
     <a href="#">Exporter mes données<svg class="ico"><use href="#i-suite"/></svg></a>
     <button type="button">Se déconnecter</button>
-    <a href="#" class="supprimer">Supprimer mon compte et mes données<svg class="ico"><use href="#i-suite"/></svg></a>
+    <a href="#" class="supprimer" id="supprimer">Supprimer mon compte et mes données<svg class="ico"><use href="#i-suite"/></svg></a>
   </section>
 
   <section class="credits" aria-labelledby="titre-credits">
@@ -76,6 +89,8 @@
     <p>Corps 3D : <a href="https://github.com/kalibismail/hoik-muscle-model">hoik-muscle-model</a>, adapté de Z-Anatomy (Gauthier Kervyn) et de BodyParts3D (The Database Center for Life Science). Zones regroupées, recolorées et compressées pour Sport-Suivi. Ce modèle et notre version sont sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a>.</p>
     <p>Corps 2D : tracés de <a href="https://www.npmjs.com/package/@movekit-dev/muscle-map">MoveKit muscle-map</a>, licence MIT.</p>
   </section>
+
+  <div id="feuille"></div>
 
   <div class="bas">
     <nav class="nav-bas" aria-label="Navigation principale">
@@ -88,7 +103,23 @@
   <div class="indicateur-accueil" aria-hidden="true"></div>
 </div>
 <script>
-  const $ = (i) => document.getElementById(i), { trame: pointiller, suivre, choisirTheme } = window.SS;
+  const $ = (i) => document.getElementById(i), { trame: pointiller, suivre, choisirTheme, etat } = window.SS;
+  /* ?etat=supprimer | supprimer-erreur. En prod : <dialog> modal, focus sur le mot de passe, rendu au lien à la fermeture. */
+  function confirmer(erreur) {
+    $("feuille").innerHTML = `<div class="voile"><form class="feuille" role="dialog" aria-modal="true" aria-labelledby="titre-supp" aria-describedby="texte-supp">
+      <div class="feuille__tete"><h2 id="titre-supp">Supprimer ton compte ?</h2><button class="btn-ico" type="button" data-fermer aria-label="Fermer"><svg class="ico"><use href="#i-croix"/></svg></button></div>
+      <p id="texte-supp">Tes séances, tes séries et tes PR seront effacés pour de bon. Pour les garder, <a href="#">exporte tes données</a> avant.</p>
+      ${erreur ? '<p class="alerte" role="alert" id="err-supp"><svg class="ico"><use href="#i-alerte"/></svg><span><strong>Mot de passe incorrect.</strong> Le compte n\'est pas supprimé.</span></p>' : ""}
+      <div class="champ"><label for="mdp-supp">Ton mot de passe</label><input id="mdp-supp" type="password" autocomplete="current-password" ${erreur ? 'aria-invalid="true" aria-describedby="err-supp"' : ""}></div>
+      <button class="btn btn--supprimer" type="submit">Supprimer mon compte</button>
+      <button class="btn btn--neutre" type="button" data-fermer>Garder mon compte</button>
+    </form></div>`;
+  }
+  $("supprimer").onclick = () => confirmer(false);
+  $("feuille").addEventListener("click", (e) => { if (e.target.closest("[data-fermer]")) $("feuille").innerHTML = ""; });
+  $("feuille").addEventListener("submit", (e) => { e.preventDefault(); confirmer(true); });
+  if (etat === "supprimer") confirmer(false);
+  if (etat === "supprimer-erreur") confirmer(true);
   const racine = document.documentElement;
   const coche = () => document.querySelectorAll('[name="theme"]').forEach((r) => { r.checked = r.value === racine.dataset.choix; });
   document.querySelectorAll('[name="theme"]').forEach((r) => r.addEventListener("change", () => choisirTheme(r.value)));

@@ -14,7 +14,7 @@ Pour voir les maquettes : `python3 -m http.server 8791 --bind 127.0.0.1` dans ce
 | `connexion.html` | Connexion | `?etat=erreur` |
 | `catalogue.html` | Catalogue | `?etat=vide` (recherche sans résultat) |
 | `historique.html` | Historique | `?etat=vide` (aucune séance) |
-| `profil.html` | Profil | le choix du thème est gardé pour toutes les maquettes |
+| `profil.html` | Profil | `?etat=supprimer`, `?etat=supprimer-erreur` ; le choix du thème est gardé pour toutes les maquettes |
 
 ## Fichiers communs
 
@@ -85,7 +85,8 @@ Une seule fonction, réglée écran par écran : où l'aplat rouge s'arrête (`-
 - **Peu de rouge** : l'aplat et sa trame courte en tête, puis des listes simples.
 - **Thème** : Sombre, Clair ou Téléphone (suit le réglage du téléphone), en trois boutons de 48 px. Le choix vaut pour toutes les maquettes.
 - **Séances** : le délai de repos avant de reproposer un groupe (48 h, réglable, voir règles métier).
-- **Compte** : export, déconnexion, suppression. La suppression n'est pas en rouge (le rouge est l'action principale), elle ouvre une confirmation.
+- **Compte** : export, déconnexion, suppression.
+- **Suppression du compte** : une feuille en bas, qui dit ce qui sera effacé et propose d'exporter avant. Le mot de passe est redemandé. Le bouton « Supprimer mon compte » est en encre pleine, pas en rouge : le rouge reste l'action principale de l'app. « Garder mon compte » est juste dessous. Si le mot de passe est faux : bandeau ambre, champ relié au message, et le compte n'est pas supprimé.
 - **Modèle 3D** : les crédits demandés par la licence CC BY-SA 4.0 et la mention MIT du corps 2D.
 
 ## Contrôles
