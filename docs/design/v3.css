@@ -1,8 +1,6 @@
-/* Sport-Suivi — maquettes v3 (Léa, MAEL-463).
-   Le rouge porte l'écran : grands aplats, en-têtes. Deux thèmes de même force,
-   choisis dans le profil : data-theme="sombre" | "clair".
-   Styles de maquette, pas du code de prod : les tokens définitifs iront dans tokens.scss
-   une fois la direction validée par Mael. */
+/* Sport-Suivi — maquettes v4 (Léa, MAEL-463), sur la base de la fiche machine 3D validée par Mael.
+   Deux thèmes choisis dans le profil : data-theme="sombre" | "clair" (posé par commun.js).
+   Styles de maquette : les valeurs de prod sont dans tokens.scss. */
 
 @import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap");
 
@@ -16,20 +14,16 @@
   --c-rouge-fonce: #9e1a13;    /* aplat secondaire dans le rouge */
   --c-sur-rouge: #fff;
   --c-sur-rouge-2: #ffe1dc;    /* texte secondaire sur rouge, teinté et non gris */
-  --c-rouge-texte: #ff5a4e;    /* rouge en texte sur fond sombre */
-  /* Corps : mêmes valeurs que le modèle 3D de Diane (branche design/3d) */
-  --c-silhouette: #55504a;
-  --c-muscle-principal: #e3261c;
-  --c-muscle-secondaire: #8a1e17;
-  --c-3d-neutre: #55504a; --c-3d-principal: #e3261c; --c-3d-secondaire: #8a1e17;
-  --c-3d-acier: #3b3936; --c-3d-disque: #d42219;
-  /* Décor : salle tamisée, lumière en haut à droite (comme la lumière de la scène 3D) */
-  --d-mur-lumiere: #3a332e; --d-mur: #221d1a; --d-mur-ombre: #171311;
-  --d-mur-cote: #2c2622; --d-plinthe: #0b0908;
-  --d-sol-loin: #1a1614; --d-sol-pres: #0e0b0a;
-  --d-plateau: #2a2522; --d-plateau-bord: #4a423c; --d-ombre: rgba(0, 0, 0, .55);
+  --c-silhouette: #4d4643;
+  --c-muscle-principal: #ff3b2f;
+  --c-muscle-secondaire: #b52a21;
   --c-filet: #2e2926;
   --c-focus: #fff;
+  /* trame et corps 3D (valeurs de la fiche validée) */
+  --p-gris: #3a332f; --p-ombre: #000;
+  --m-neutre: #8d857f; --m-principal: #f21d12; --m-secondaire: #7d140e;
+  /* alerte : jaune ambre + icône + texte, jamais le rouge de marque */
+  --c-alerte: #f2b53a; --c-sur-alerte: #1a1614;
   color-scheme: dark;
 }
 [data-theme="clair"] {
@@ -42,19 +36,14 @@
   --c-rouge-fonce: #8f1015;
   --c-sur-rouge: #fff;
   --c-sur-rouge-2: #ffe1dc;
-  --c-rouge-texte: #b8141a;
-  --c-silhouette: #a39d95;
-  --c-muscle-principal: #d42219;
-  --c-muscle-secondaire: #7e1912;
-  --c-3d-neutre: #a39d95; --c-3d-principal: #d42219; --c-3d-secondaire: #7e1912;
-  --c-3d-acier: #3b3936; --c-3d-disque: #d42219;
-  /* Décor : salle éclairée, même direction de lumière */
-  --d-mur-lumiere: #f7f5f2; --d-mur: #e4e0db; --d-mur-ombre: #d3cec8;
-  --d-mur-cote: #ece8e3; --d-plinthe: #9d968e;
-  --d-sol-loin: #c9c3bc; --d-sol-pres: #b3aca4;
-  --d-plateau: #8d867f; --d-plateau-bord: #d9d4ce; --d-ombre: rgba(40, 30, 25, .35);
+  --c-silhouette: #3a3431;
+  --c-muscle-principal: #ff3b2f;
+  --c-muscle-secondaire: #b52a21;
   --c-filet: #dedad6;
   --c-focus: #1a1614;
+  --p-gris: #d3cdc8; --p-ombre: #8b827b;
+  --m-neutre: #a29a93; --m-principal: #ee1a10; --m-secondaire: #7a120d;
+  --c-alerte: #f2b53a; --c-sur-alerte: #1a1614;
   color-scheme: light;
 }
 
@@ -94,6 +83,7 @@ svg.ico { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColo
 .nav-bas a { min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--c-encre-2); text-decoration: none; font-size: .8125rem; font-weight: 500; }
 .nav-bas a[aria-current="page"] { color: var(--c-encre); font-weight: 600; }
 .nav-bas a[aria-current="page"] svg { color: var(--c-rouge); }
+[data-theme="sombre"] .nav-bas a[aria-current="page"] svg { color: var(--c-muscle-principal); }
 
 /* ══ Corps face / dos (tracés MoveKit, MIT) ══ */
 .corps { display: flex; gap: 4px; }
@@ -106,3 +96,30 @@ svg.ico { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColo
 .corps__muscle--principal { fill: var(--c-muscle-principal); }
 .corps__accent { fill: none; stroke: var(--c-surface); stroke-width: 1.6; }
 .corps__trait { fill: none; stroke: var(--c-surface); stroke-width: 1.6; stroke-linecap: round; }
+
+/* ══ Trame : un canvas posé sur une zone qui déclare --rouge (hauteur de l'aplat) ══ */
+.zone-rouge { position: relative; background: var(--c-fond); }
+.zone-rouge__aplat { position: absolute; inset: 0 0 auto; height: var(--rouge); background: var(--c-rouge); }
+.trame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.zone-rouge .statut-os { position: relative; color: var(--c-sur-rouge); }
+
+/* ══ Corps 2D de secours (tracés MoveKit, MIT) : mêmes couleurs que le corps 3D ══ */
+.corps { display: flex; gap: 4px; justify-content: center; height: 100%; }
+.corps__figure { display: grid; justify-items: center; height: 100%; }
+.corps__vue { display: block; height: 100%; width: auto; }
+.corps__peau { fill: var(--m-neutre); }
+.corps__muscle { fill: var(--m-neutre); stroke: var(--c-fond); stroke-width: 1.6; stroke-linejoin: round; }
+.corps__muscle--secondaire { fill: var(--m-secondaire); }
+.corps__muscle--principal { fill: var(--m-principal); }
+.corps__accent { fill: none; stroke: var(--c-fond); stroke-width: 1.6; }
+.corps__trait { fill: none; stroke: var(--c-fond); stroke-width: 1.6; stroke-linecap: round; }
+
+/* ══ Champs ══ */
+.champ { display: grid; gap: 6px; }
+.champ label { font-weight: 600; }
+.champ input { min-height: 56px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--c-surface-2); color: var(--c-encre); font: 500 1.125rem var(--f-texte); }
+.champ input:focus-visible { outline-offset: 0; }
+.alerte { display: flex; gap: 10px; align-items: center; padding: 12px 16px; background: var(--c-alerte); color: var(--c-sur-alerte); font-weight: 500; }
+.alerte strong { font-weight: 700; }
+.bas { position: sticky; bottom: 0; z-index: 5; margin-top: auto; }
+.bas__action { padding: 12px 16px; background: var(--c-fond); }

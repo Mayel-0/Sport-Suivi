@@ -1,104 +1,66 @@
-<!doctype html>
-<html lang="fr" data-theme="sombre">
+<!DOCTYPE html>
+<html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Fiche machine — Sport-Suivi (maquette v3.1)</title>
+<title>Fiche machine — Sport-Suivi</title>
+<meta name="claude:search" content="Maquette de la fiche machine de Sport-Suivi, une app de suivi de musculation. On fait tourner un corps en 3D à gauche, avec le muscle principal et les muscles secondaires à droite, puis la dernière performance et le PR. En-tête rouge qui se fond en trame de points, thèmes clair et sombre.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="v3.css">
-<!--
-  Fiche machine v3.1 : le corps 3D que l'on tourne au doigt est l'élément principal,
-  posé sur un plateau dans un décor de salle. Mise en page et décor : Léa.
-  Modèle et interaction : Diane (branche design/3d, docs/design/3d/).
-
-  Paramètres de la maquette :
-    ?theme=clair        thème clair (défaut sombre)
-    #muscle             état « muscle touché » : bulle nom + rôle
-    ?sans3d             force le corps 2D de secours
-  La 3D se charge si docs/design/3d/ est présent (après fusion de design/3d) ; sinon le corps 2D reste affiché.
-  Données d'exemple inventées.
--->
+<script src="commun.js"></script>
 <style>
-  :root { --h-bas: 164px; } /* action 88 px + navigation 76 px */
 
-  /* ── Premier écran : décor + corps + repères, sans défiler ── */
-  .ecran { position: relative; height: calc(100dvh - var(--h-bas)); min-height: 560px; display: flex; flex-direction: column; isolation: isolate; }
+  /* Scène : en-tête rouge et corps partagent la même surface, la trame de points fait le passage */
+  .fiche { position: relative; height: 468px; --rouge: 168px; background: var(--c-fond); }
+  .fiche__rouge { position: absolute; inset: 0 0 auto; height: var(--rouge); background: var(--c-rouge); }
+  .trame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .fiche .statut-os { position: relative; color: var(--c-sur-rouge); }
+  .retour { position: absolute; left: 8px; top: 47px; color: var(--c-sur-rouge); z-index: 3; }
+  .corps3d { position: absolute; left: 0; top: 72px; bottom: 0; width: 56%; z-index: 2; }
+  .corps3d canvas { width: 100%; height: 100%; display: block; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .infos { position: absolute; left: 56%; right: 16px; top: 0; bottom: 0; z-index: 3; pointer-events: none; }
+  .infos h1 { position: absolute; left: 0; right: 0; top: 0; height: var(--rouge); padding-bottom: 14px; display: flex; align-items: flex-end; font: 700 2.5rem/.94 var(--f-chiffres); color: var(--c-sur-rouge); hyphens: manual; overflow-wrap: break-word; }
+  /* Nom long (plus de 20 signes) : le rouge descend un peu, le titre passe à 1,625 rem, un mot par ligne au pire, sans césure */
+  .fiche--long { --rouge: 200px; }
+  .fiche--long .infos h1 { font-size: 1.625rem; line-height: .98; }
+  .fiche--long .muscles { top: calc(var(--rouge) + 34px); gap: 12px; }
+  /* Corps 2D de secours, si WebGL manque : une vue à la fois, elle suit le muscle touché */
+  .corps3d .corps { padding: 6px 0 14px; }
+  .corps3d .corps__figure[hidden] { display: none !important; }
+  .muscles { position: absolute; left: 0; right: 0; top: calc(var(--rouge) + 58px); display: grid; gap: 20px; }
+  .muscles h2 { display: flex; align-items: center; gap: 8px; font: 400 .9375rem/1.2 var(--f-texte); color: var(--c-encre-2); }
+  .muscles h2 i { width: 14px; height: 14px; border-radius: 3px; }
+  .muscles button { pointer-events: auto; display: block; min-height: 44px; padding: 0; border: 0; background: none; font: 600 1.75rem/1 var(--f-chiffres); text-align: left; text-decoration: underline transparent 3px; text-underline-offset: 5px; }
+  .muscles button[aria-pressed="true"] { text-decoration-color: var(--c-rouge); }
+  .touche { position: absolute; left: 0; bottom: 18px; font: 500 .9375rem/1.25 var(--f-texte); color: var(--c-encre-2); }
 
-  /* Décor : coin de salle. Mur du fond, mur de gauche en fuite, sol, plinthe.
-     Lumière en haut à droite, ombre portée vers la gauche. */
-  .decor { position: absolute; inset: 0; z-index: -1; overflow: hidden; --horizon: 58%; }
-  .decor__mur { position: absolute; inset: 0 0 calc(100% - var(--horizon)) 0; background: linear-gradient(205deg, var(--d-mur-lumiere) 0%, var(--d-mur) 45%, var(--d-mur-ombre) 100%); }
-  .decor__cote { position: absolute; left: 0; top: 0; width: 15%; height: calc(var(--horizon) + 7%); background: linear-gradient(to right, var(--d-mur-cote), var(--d-mur)); clip-path: polygon(0 0, 100% 0, 100% 88%, 0 100%); }
-  .decor__arete { position: absolute; left: 15%; top: 0; width: 1px; height: calc(var(--horizon) - .5%); background: var(--d-mur-ombre); }
-  .decor__sol { position: absolute; left: 0; right: 0; bottom: 0; top: var(--horizon); background: linear-gradient(to bottom, var(--d-sol-loin), var(--d-sol-pres)); }
-  .decor__plinthe { position: absolute; left: 15%; right: 0; top: calc(var(--horizon) - 6px); height: 6px; background: var(--d-plinthe); }
-  .decor__plinthe-cote { position: absolute; left: 0; width: 15.2%; top: calc(var(--horizon) - 6px); height: 7%; background: var(--d-plinthe); clip-path: polygon(0 calc(100% - 6px), 100% 0, 100% 6px, 0 100%); }
-
-  /* En-tête : sur le décor, sans aplat rouge */
-  .haut { display: flex; align-items: center; gap: 4px; padding: 0 8px; }
-  .haut h1 { font: 700 2rem/1 var(--f-chiffres); }
-
-  /* Muscles : puces à toucher (alternative au toucher sur le modèle) */
-  .puces { display: flex; gap: 8px; padding: 4px 16px 0; flex-wrap: wrap; }
-  .puce { min-height: 48px; padding: 4px 12px 4px 10px; border: 0; border-radius: 8px; display: grid; grid-template-columns: 12px auto; column-gap: 8px; align-items: center; text-align: left; background: color-mix(in srgb, var(--c-surface) 88%, transparent); }
-  .puce i { grid-row: span 2; width: 12px; height: 12px; border-radius: 3px; }
-  .puce b { font: 600 1.125rem/1.05 var(--f-chiffres); }
-  .puce span { font-size: .8125rem; line-height: 1.1; color: var(--c-encre-2); }
-  .puce[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--c-encre); }
-
-  /* Scène : la plus grande zone de l'écran */
-  .scene { position: relative; flex: 1; min-height: 0; }
-  .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity 200ms; z-index: 2; }
-  .scene[data-etat="pret"] canvas { opacity: 1; }
-  .scene[data-etat="pret"] .repli { visibility: hidden; }
-  /* Plateau tournant : un disque posé au sol, l'ombre portée part vers la gauche */
-  .plateau { position: absolute; left: 50%; bottom: 4%; width: 74%; aspect-ratio: 4.2; transform: translateX(-50%); z-index: 1; }
-  .plateau__ombre { position: absolute; inset: 18% 10% -14% -6%; border-radius: 50%; background: var(--d-ombre); filter: blur(10px); }
-  .plateau__disque { position: absolute; inset: 0; border-radius: 50%; background: var(--d-plateau); box-shadow: inset 0 3px 0 var(--d-plateau-bord); }
-  .plateau__moyeu { position: absolute; inset: 30% 36%; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--d-plateau-bord); opacity: .6; }
-  .plateau__fleches { position: absolute; inset: -10% -4%; width: 108%; height: 120%; overflow: visible; z-index: 3; color: var(--c-encre); }
-  .indice { position: absolute; right: 16px; bottom: 30%; width: 6.5em; z-index: 3; text-align: right; font-size: .875rem; line-height: 1.25; font-weight: 500; color: var(--c-encre-2); }
-  .scene[data-etat="repli"] .plateau__fleches, .scene[data-etat="repli"] .indice { display: none; }
-  /* Corps 2D de secours, debout sur le plateau */
-  .repli { position: absolute; inset: 0 0 10% 0; display: flex; justify-content: center; align-items: flex-end; z-index: 2; }
-  .repli .corps { height: 100%; gap: 12px; }
-  .repli .corps__vue { height: 100%; }
-  .repli .corps__muscle, .repli .corps__accent, .repli .corps__trait { stroke: var(--d-mur); }
-
-  /* Bulle « muscle touché » */
-  .bulle { position: absolute; z-index: 4; left: 58%; top: 18%; padding: 8px 12px; border-radius: 8px; background: var(--c-encre); color: var(--c-fond); min-width: 120px; }
-  .bulle b { display: block; font: 700 1.25rem/1.1 var(--f-chiffres); }
-  .bulle span { font-size: .875rem; }
-  .bulle::before { content: ""; position: absolute; left: -7px; top: 14px; border: 7px solid transparent; border-left: 0; border-right-color: var(--c-encre); }
-
-  /* Repères au sol : dernière fois et PR */
-  .perf { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 16px 12px; }
-  .perf__bloc { padding: 10px 12px 12px; border-radius: 8px; display: grid; gap: 2px; }
-  .perf__bloc h2 { font: 600 .9375rem/1.2 var(--f-texte); }
-  .perf__val { font: 700 2.25rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
-  .perf__val small { font-size: 1.125rem; font-weight: 600; }
-  .perf__detail { font: 500 1.125rem/1.1 var(--f-chiffres); display: flex; justify-content: space-between; gap: 8px; }
-  .perf__detail time { font: 400 .9375rem/1.2 var(--f-texte); align-self: end; }
-  .perf__bloc--derniere { background: var(--c-surface); }
-  .perf__bloc--derniere .perf__detail { color: var(--c-encre-2); }
+  .perf { display: grid; grid-template-columns: 1fr 1fr; position: relative; z-index: 4; }
+  .perf__bloc { padding: 14px 16px; display: grid; gap: 3px; align-content: start; }
+  .perf__bloc h2 { font: 600 1rem/1.2 var(--f-texte); display: flex; justify-content: space-between; gap: 8px; }
+  .perf__bloc h2 span { font-weight: 400; }
+  .perf__val { font: 700 2.5rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
+  .perf__val small { font-size: 1.25rem; font-weight: 600; }
+  .perf__detail { font: 500 1.25rem/1.1 var(--f-chiffres); }
+  .perf__bloc--derniere { background: var(--c-surface-2); }
+  .perf__bloc--derniere h2 span, .perf__bloc--derniere .perf__detail { color: var(--c-encre-2); }
   .perf__bloc--pr { background: var(--c-rouge-fonce); color: var(--c-sur-rouge); }
-  .perf__bloc--pr .perf__detail { color: var(--c-sur-rouge-2); }
+  .perf__bloc--pr h2 span, .perf__bloc--pr .perf__detail { color: var(--c-sur-rouge-2); }
 
-  /* Historique : sous le premier écran, entièrement visible quand on défile */
-  .historique { padding: 24px 16px 24px; background: var(--c-fond); }
+  .historique { padding: 20px 16px 16px; }
   .historique h2 { font: 600 1.25rem/1.2 var(--f-chiffres); }
-  .historique table { width: 100%; margin-top: 8px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  .historique th { font: 500 .875rem/1.2 var(--f-texte); color: var(--c-encre-2); text-align: left; padding-bottom: 4px; }
-  .historique td { height: 48px; border-top: 1px solid var(--c-filet); font: 600 1.25rem/1 var(--f-chiffres); }
+  .historique table { width: 100%; margin-top: 6px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .historique th { font: 500 .875rem/1.2 var(--f-texte); color: var(--c-encre-2); text-align: left; padding: 0 0 4px; }
+  .historique td { height: 48px; padding: 0; border-top: 1px solid var(--c-filet); font: 600 1.25rem/1 var(--f-chiffres); }
   .historique td:first-child { font: 500 1rem/1 var(--f-texte); color: var(--c-encre-2); }
   .historique .droite { text-align: right; }
-  .historique .pr { color: var(--c-rouge-texte); }
-
-  .bas { position: sticky; bottom: 0; z-index: 5; }
-  .bas__action { padding: 12px 16px; background: var(--c-fond); }
-
-  @media (max-height: 800px) {
-    .haut h1 { font-size: 1.75rem; }
-    .perf__val { font-size: 2rem; }
+  .historique .pr { color: var(--c-rouge); }
+  [data-theme="sombre"] .historique .pr { color: var(--c-muscle-principal); }
+  .historique { padding-bottom: 24px; }
+  /* Téléphones courants (390 × 844, 360 × 780, 375 × 667) : la scène rapetisse pour que Dernière fois, PR et la première ligne d'historique tiennent au-dessus du bouton */
+  @media (max-height: 860px) {
+    .fiche { height: 412px; --rouge: 146px; } .muscles { top: calc(var(--rouge) + 30px); gap: 10px; }
+    .fiche--long { --rouge: 180px; } .fiche--long .muscles { top: calc(var(--rouge) + 22px); gap: 6px; }
+    .perf__bloc { padding: 10px 16px; } .historique { padding-top: 14px; }
+    .touche { bottom: 12px; }
   }
 </style>
 </head>
@@ -112,54 +74,29 @@
     <symbol id="i-perso" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
   </svg>
 
-  <div class="ecran">
-    <div class="decor" aria-hidden="true">
-      <div class="decor__mur"></div><div class="decor__cote"></div><div class="decor__arete"></div>
-      <div class="decor__sol"></div><div class="decor__plinthe"></div><div class="decor__plinthe-cote"></div>
-    </div>
-
+  <section class="fiche" id="fiche">
+    <div class="fiche__rouge"></div>
+    <canvas class="trame" id="trame" aria-hidden="true"></canvas>
     <div class="statut-os" aria-hidden="true"><span>18:20</span><span class="statut-os__ico"><i></i><i></i></span></div>
-    <header class="haut">
-      <a class="btn-ico" href="#" aria-label="Retour au catalogue"><svg class="ico"><use href="#i-retour"/></svg></a>
-      <h1>Presse pectorale</h1>
-    </header>
-
-    <ul class="puces" aria-label="Muscles travaillés">
-      <li><button class="puce" data-muscle="Pecs" aria-pressed="false"><i style="background:var(--c-muscle-principal)"></i><b>Pecs</b><span>principal</span></button></li>
-      <li><button class="puce" data-muscle="Épaules" aria-pressed="false"><i style="background:var(--c-muscle-secondaire)"></i><b>Épaules</b><span>secondaire</span></button></li>
-      <li><button class="puce" data-muscle="Triceps" aria-pressed="false"><i style="background:var(--c-muscle-secondaire)"></i><b>Triceps</b><span>secondaire</span></button></li>
-    </ul>
-
-    <section class="scene" id="scene" data-etat="repli" aria-label="Corps en 3D : glisse pour le tourner, touche un muscle pour son nom">
-      <div class="plateau" aria-hidden="true">
-        <div class="plateau__ombre"></div>
-        <div class="plateau__disque"><div class="plateau__moyeu"></div></div>
-        <svg class="plateau__fleches" viewBox="0 0 300 80" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M70 66 Q150 86 230 66"/><path d="M222 58 L231 66 L220 72"/>
-          <path d="M60 30 Q50 22 66 14"/><path d="M240 30 Q250 22 234 14"/>
-        </svg>
+    <a class="btn-ico retour" href="#" aria-label="Retour au catalogue"><svg class="ico"><use href="#i-retour"/></svg></a>
+    <div class="corps3d" id="corps" role="img" aria-label="Corps en 3D : pecs en rouge vif, épaules et triceps en rouge foncé"></div>
+    <div class="infos">
+      <h1 id="titre">Presse pectorale</h1>
+      <div class="muscles">
+        <div><h2><i style="background:var(--m-principal)"></i>Principal</h2><button type="button" data-m="chest">Pecs</button></div>
+        <div><h2><i style="background:var(--m-secondaire)"></i>Secondaires</h2><button type="button" data-m="shoulders">Épaules</button><button type="button" data-m="triceps">Triceps</button></div>
       </div>
-      <div class="repli"><div class="corps" data-principal="Chest" data-secondaires="Shoulders Triceps"></div></div>
-      <p class="indice">Glisse pour tourner</p>
-      <div class="bulle" role="status" data-etats="muscle"><b>Pecs</b><span>muscle principal</span></div>
-    </section>
+      <p class="touche" id="touche" role="status">Glisse pour tourner</p>
+    </div>
+  </section>
 
-    <section class="perf" aria-label="Repères">
-      <div class="perf__bloc perf__bloc--derniere">
-        <h2>Dernière fois</h2>
-        <p class="perf__val">60 <small>kg</small></p>
-        <p class="perf__detail"><span>8, 8, 7 reps</span><time datetime="2026-12-19">19 déc.</time></p>
-      </div>
-      <div class="perf__bloc perf__bloc--pr">
-        <h2>PR</h2>
-        <p class="perf__val">65 <small>kg</small></p>
-        <p class="perf__detail"><span>5 reps</span><time datetime="2026-12-02">2 déc.</time></p>
-      </div>
-    </section>
-  </div>
+  <section class="perf" aria-label="Repères">
+    <div class="perf__bloc perf__bloc--derniere"><h2>Dernière fois <span>19 déc.</span></h2><p class="perf__val">60 <small>kg</small></p><p class="perf__detail">8, 8, 7 reps</p></div>
+    <div class="perf__bloc perf__bloc--pr"><h2>PR <span>2 déc.</span></h2><p class="perf__val">65 <small>kg</small></p><p class="perf__detail">5 reps</p></div>
+  </section>
 
-  <section class="historique" aria-labelledby="histo-titre">
-    <h2 id="histo-titre">Historique</h2>
+  <section class="historique" aria-labelledby="histo">
+    <h2 id="histo">Historique</h2>
     <table>
       <thead><tr><th scope="col">Date</th><th scope="col">Meilleure série</th><th scope="col" class="droite">Séries</th></tr></thead>
       <tbody>
@@ -172,7 +109,7 @@
   </section>
 
   <div class="bas">
-    <div class="bas__action"><button class="btn btn--action">Ajouter à la séance</button></div>
+    <div class="bas__action"><button class="btn btn--action" type="button">Ajouter à la séance</button></div>
     <nav class="nav-bas" aria-label="Navigation principale">
       <a href="#"><svg class="ico"><use href="#i-maison"/></svg>Accueil</a>
       <a href="#" aria-current="page"><svg class="ico"><use href="#i-haltere"/></svg>Exercices</a>
@@ -182,27 +119,61 @@
   </div>
   <div class="indicateur-accueil" aria-hidden="true"></div>
 </div>
-<script src="illustrations/corps.js"></script>
 <script type="module">
-  // Maquette uniquement : thème, état, et montage du corps 3D de Diane s'il est disponible.
+  const $ = (i) => document.getElementById(i), { css, trame: pointiller, suivre, etat } = window.SS;
   const params = new URLSearchParams(location.search);
-  if (params.get("theme")) document.documentElement.dataset.theme = params.get("theme");
-  const etat = location.hash.slice(1);
-  document.querySelectorAll("[data-etats]").forEach((el) => el.toggleAttribute("hidden", !el.dataset.etats.split(" ").includes(etat)));
-  if (etat === "muscle") document.querySelector('[data-muscle="Pecs"]').setAttribute("aria-pressed", "true");
+  const PRINCIPAL = ["chest"], SECONDAIRES = ["shoulders", "triceps"];
+  const ANGLES = { chest: -0.3, shoulders: -0.75, triceps: Math.PI - 0.5 };
+  const NOMS = { chest: "Pecs", shoulders: "Épaules", biceps: "Biceps", triceps: "Triceps", forearms: "Avant-bras", traps: "Trapèzes", lats: "Grand dorsal", lower_back: "Lombaires", abs: "Abdos", glutes: "Fessiers", quads: "Quadriceps", hamstrings: "Ischios", adductors: "Adducteurs", abductors: "Abducteurs", calves: "Mollets" };
+  /* Corps 2D : noms MoveKit et vue où le muscle se voit le mieux */
+  const MOVEKIT = { chest: ["Chest", "face"], shoulders: ["Shoulders", "face"], triceps: ["Triceps", "dos"] };
+  let corps, secours;
 
-  const scene = document.getElementById("scene");
-  const peut3D = !params.has("sans3d") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (peut3D) {
-    try {
-      const { monterCorps, couleursDuTheme } = await import("./3d/demo/scene3d.bundle.js");
-      const corps = await monterCorps(scene, new URL("3d/modeles/corps.glb", location.href).href, couleursDuTheme());
-      corps.afficher(["chest"], ["triceps", "shoulders"]);
-      corps.placer(-0.45); // trois quarts : on voit tout de suite que c'est un volume
-      scene.dataset.etat = "pret";
-    } catch { /* corps 2D de secours */ }
+  // Nom de machine : ?nom=long pour vérifier un nom long. En prod, la classe dépend de la longueur.
+  if (params.get("nom") === "long") $("titre").textContent = "Développé couché incliné haltères";
+  if ($("titre").textContent.length > 20) $("fiche").classList.add("fiche--long");
+
+  // Trame de la fiche validée : descend loin à gauche derrière le corps, reste courte sous le texte, ombre sous les pieds.
+  const trame = () => pointiller($("trame"), {
+    // Sur petit écran les muscles remontent : la trame reste plus courte à droite pour ne pas passer sous « Principal ».
+    portee: (x, w) => (x < w * .5 ? 1 : Math.max(innerHeight <= 860 ? .14 : .3, 1 - (x / w - .5) * 5)) * 135,
+    pieds: secours ? null : { x: .28, rx: .25, bas: 16, ry: 26 },
+  });
+  const peindre = () => corps?.peindre({ neutre: css("--m-neutre"), principal: css("--m-principal"), secondaire: css("--m-secondaire") }, PRINCIPAL, SECONDAIRES);
+  suivre(() => { trame(); peindre(); }, $("trame"));
+
+  const boutons = [...document.querySelectorAll("[data-m]")];
+  function choisir(m) {
+    boutons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.m === m)));
+    const role = PRINCIPAL.includes(m) ? "muscle principal" : SECONDAIRES.includes(m) ? "muscle secondaire" : "non travaillé ici";
+    $("touche").textContent = NOMS[m] ? `${NOMS[m]}, ${role}` : secours ? "Touche un muscle" : "Glisse pour tourner";
+    if (secours && MOVEKIT[m]) secours.querySelectorAll(".corps__figure").forEach((f) => f.toggleAttribute("hidden", f.dataset.vue !== MOVEKIT[m][1]));
   }
-  document.body.dataset.pret = "oui";
+  boutons.forEach((b) => b.onclick = () => { choisir(b.dataset.m); corps?.tourner(ANGLES[b.dataset.m]); });
+
+  // Secours 2D : pas de WebGL, échec du chargement, ou ?secours=1 pour la maquette.
+  async function corps2D() {
+    await new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "illustrations/corps.js"; s.onload = ok; s.onerror = ko; document.head.append(s); });
+    secours = document.createElement("div");
+    secours.className = "corps"; secours.dataset.plusTard = "";
+    secours.dataset.principal = PRINCIPAL.map((m) => MOVEKIT[m][0]).join(" ");
+    secours.dataset.secondaires = SECONDAIRES.map((m) => MOVEKIT[m][0]).join(" ");
+    $("corps").replaceChildren(secours);
+    window.dessinerCorps(secours);
+    $("corps").setAttribute("aria-label", "Corps de face : pecs en rouge vif, épaules en rouge foncé. Les triceps se voient de dos.");
+    choisir(""); choisir("chest"); trame();
+  }
+  const webgl = () => { try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; } };
+  try {
+    if (params.has("secours") || !webgl()) throw new Error("secours");
+    const [m, glb] = await Promise.all([import("./fiche3d/corps3d.js"), fetch("fiche3d/corps.glb").then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })]);
+    corps = await m.monterCorps($("corps"), glb, { calme: matchMedia("(prefers-reduced-motion: reduce)").matches, auToucher: choisir });
+    peindre(); corps.tourner(-0.3, false);
+  } catch (e) {
+    if (e.message !== "secours") console.warn("3D indisponible, corps 2D", e);
+    await corps2D();
+  }
+  window.SS.pret();
 </script>
 </body>
 </html>
