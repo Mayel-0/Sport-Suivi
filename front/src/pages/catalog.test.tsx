@@ -84,16 +84,22 @@ describe('catalogue', () => {
 });
 
 describe('fiche machine', () => {
-  it('affiche le nom, le matériel et les codes des muscles principaux et secondaires', async () => {
+  it('affiche le nom, le matériel, les muscles et le corps 2D quand la 3D est indisponible', async () => {
     loggedIn({ 'GET /api/exercises/7': { status: 200, body: PRESSE } });
     renderAt('/exercices/7');
     expect(await screen.findByRole('heading', { level: 1, name: 'Presse à cuisses' })).toBeInTheDocument();
     expect(screen.getByText('Leg Press')).toHaveAttribute('lang', 'en');
-    expect(screen.getByText('Machine')).toBeInTheDocument();
-    const primary = screen.getByRole('region', { name: 'Muscles principaux' });
-    expect(within(primary).getByText('Quadriceps')).toHaveAttribute('data-muscle', 'quads');
-    const secondary = screen.getByRole('region', { name: 'Muscles secondaires' });
-    expect(within(secondary).getByText('Fessiers')).toHaveAttribute('data-role', 'secondary');
+    expect(screen.getByText(/^Machine/)).toBeInTheDocument();
+    // jsdom n'a pas de WebGL : corps 2D, une vue, three.js jamais chargé.
+    const corps = screen.getByRole('img', { name: 'Corps de face ou de dos : Quadriceps en rouge vif, Fessiers en rouge foncé' });
+    expect(corps).toHaveAttribute('data-mode', '2d');
+    expect(corps.querySelectorAll('figure')).toHaveLength(1);
+    expect(screen.getByText('Touche un muscle')).toHaveAttribute('role', 'status');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fessiers' }));
+    expect(screen.getByRole('button', { name: 'Fessiers' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Fessiers, muscle secondaire')).toBeInTheDocument();
+    expect(corps.querySelector('figure')).toHaveAttribute('data-vue', 'dos'); // les fessiers se voient de dos
   });
 
   it('affiche la dernière fois, le PR et l’historique, chaque séance menant à son détail', async () => {
@@ -107,12 +113,24 @@ describe('fiche machine', () => {
       },
     });
     renderAt('/exercices/7');
-    const records = await screen.findByRole('region', { name: 'Dernière fois et PR' });
-    expect(await within(records).findByText('120 kg × 8 · 120 kg × 6')).toBeInTheDocument();
-    expect(within(records).getByText('152 kg')).toBeInTheDocument();
-    const past = screen.getByRole('region', { name: 'Historique' });
-    expect(within(past).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['20 déc. : 120 kg × 8 · 120 kg × 6', '15 déc. : 110 kg × 10']);
-    expect(within(past).getByRole('link', { name: '15 déc.' })).toHaveAttribute('href', '/historique/w-2026-12-15');
+    const records = await screen.findByRole('region', { name: 'Repères' });
+    expect(await within(records).findByText('8, 6 reps')).toBeInTheDocument();
+    expect(within(records).getByText('1RM estimé 152 kg')).toBeInTheDocument();
+    const past = within(screen.getByRole('region', { name: 'Historique' }));
+    const rows = past.getAllByRole('row').slice(1).map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent));
+    expect(rows).toEqual([
+      ['20 déc.', '120 × 8 (PR)', '2'],
+      ['15 déc.', '110 × 10', '1'],
+    ]);
+    expect(past.getByRole('link', { name: '15 déc.' })).toHaveAttribute('href', '/historique/w-2026-12-15');
+  });
+
+  it('« Ajouter à la séance » commence une séance avec l’exercice, puis le retrouve', async () => {
+    loggedIn({ 'GET /api/exercises/7': { status: 200, body: PRESSE } });
+    const router = renderAt('/exercices/7');
+    fireEvent.click(await screen.findByRole('button', { name: 'Ajouter à la séance' }));
+    await vi.waitFor(() => expect(router.state.location.pathname).toMatch(/^\/seance\//));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Presse à cuisses' })).toBeInTheDocument();
   });
 
   it('jamais fait : le dit, sans historique', async () => {
@@ -121,7 +139,8 @@ describe('fiche machine', () => {
       'GET /api/exercises/7/stats': { status: 200, body: { last: null, pr: null, e1rm: null, history: [] } },
     });
     renderAt('/exercices/7');
-    expect(await screen.findByText('Première fois sur cet exercice.')).toBeInTheDocument();
+    const records = within(await screen.findByRole('region', { name: 'Repères' }));
+    expect(await records.findAllByText('Première fois')).toHaveLength(2);
     expect(screen.queryByRole('region', { name: 'Historique' })).toBeNull();
   });
 
