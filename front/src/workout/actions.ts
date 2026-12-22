@@ -65,7 +65,8 @@ export const addSet = (weId: string, values: SetValues & { isWarmup: boolean }) 
     const id = newId();
     return {
       workout: mapExercise(w, weId, (e) => ({ ...e, sets: [...e.sets, { id, ...values }] })),
-      op: { method: 'POST', path: `/workout-exercises/${weId}/sets`, body: { id, ...values, isValidated: true } },
+      // performedAt : sert au serveur à clore la séance à sa dernière série si elle reste ouverte.
+      op: { method: 'POST', path: `/workout-exercises/${weId}/sets`, body: { id, ...values, isValidated: true, performedAt: new Date().toISOString() } },
     };
   });
 

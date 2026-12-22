@@ -1,4 +1,3 @@
-import { ApiError, apiFetch, NetworkError } from '../api';
 import { clearState, readState, transact, type Op } from './store';
 
 /**
@@ -14,25 +13,35 @@ let user: string | null = null;
 let running = false;
 let again = false;
 
-type Outcome = 'sent' | 'retry' | 'unauthorized' | { rejected: string };
+type Outcome = 'sent' | 'retry' | 'unauthorized' | { blocked: string };
+
+/** Réponse de notre API : toujours du JSON. Une page HTML vient de Cloudflare ou de Nginx. */
+async function apiBody(res: Response): Promise<{ error?: unknown } | undefined> {
+  if (!res.headers.get('Content-Type')?.includes('application/json')) return undefined;
+  return res.json().catch(() => undefined);
+}
 
 async function send(op: Op): Promise<Outcome> {
+  let res: Response;
   try {
-    await apiFetch(op.path, {
+    res = await fetch(`/api${op.path}`, {
       method: op.method,
+      credentials: 'same-origin',
       headers: op.body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: op.body === undefined ? undefined : JSON.stringify(op.body),
     });
-    return 'sent';
-  } catch (err) {
-    if (err instanceof NetworkError) return 'retry';
-    if (!(err instanceof ApiError)) throw err;
-    if (err.status === 401) return 'unauthorized';
-    if (err.status >= 500 || err.status === 429) return 'retry';
-    // Déjà supprimé côté serveur : le but est atteint.
-    if (err.status === 404 && op.method === 'DELETE') return 'sent';
-    return { rejected: err.message };
+  } catch {
+    return 'retry'; // pas de réseau
   }
+  const body = await apiBody(res);
+  // Pas une réponse de l'API (panne passagère d'un intermédiaire), même en 200 : à rejouer.
+  if (!body) return 'retry';
+  if (res.ok) return 'sent';
+  if (res.status === 401) return 'unauthorized';
+  if (res.status >= 500 || res.status === 429) return 'retry';
+  // Déjà supprimé côté serveur : le but est atteint.
+  if (res.status === 404 && op.method === 'DELETE') return 'sent';
+  return { blocked: typeof body.error === 'string' ? body.error : `Erreur ${res.status}` };
 }
 
 /** Envoie ce qui attend. Sans danger si appelé souvent : un seul envoi tourne à la fois. */
@@ -46,18 +55,18 @@ export async function flush(): Promise<void> {
     for (;;) {
       const state = await readState();
       const op = state.outbox[0];
-      if (!user || state.owner !== user || !op) break;
+      if (!user || state.owner !== user || state.blocked || !op) break;
       const outcome = await send(op);
       if (outcome === 'retry') break;
       if (outcome === 'unauthorized') {
         user = null;
         break;
       }
-      await transact((s) => ({
-        ...s,
-        outbox: s.outbox.filter((o) => o.id !== op.id),
-        rejected: outcome === 'sent' ? s.rejected : [...s.rejected, { ...op, error: outcome.rejected }],
-      }));
+      if (outcome !== 'sent') {
+        await transact((s) => ({ ...s, blocked: outcome.blocked }));
+        break;
+      }
+      await transact((s) => ({ ...s, outbox: s.outbox.filter((o) => o.id !== op.id) }));
     }
   } finally {
     running = false;
@@ -84,6 +93,12 @@ export async function adoptUser(userId: string): Promise<void> {
 /** Session perdue (401) : on garde les données, on n'envoie plus jusqu'à la reconnexion. */
 export function pauseSync(): void {
   user = null;
+}
+
+/** L'utilisateur relance après un refus : on renvoie la même requête. */
+export async function retryBlocked(): Promise<void> {
+  await transact((s) => ({ ...s, blocked: null }));
+  await flush();
 }
 
 /** Déconnexion : plus rien du compte sur le téléphone. */

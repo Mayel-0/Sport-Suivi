@@ -1,27 +1,26 @@
-import { transact } from './store';
+import { retryBlocked } from './sync';
 import { useLocalState } from './useLocalState';
 
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
 
-/** Envois en attente (hors ligne) et envois refusés par le serveur. */
+/** Envois en attente (hors ligne) et file arrêtée par un refus du serveur. */
 export function SyncStatus() {
   const local = useLocalState();
   if (!local) return null;
   const pending = local.outbox.length;
-  const rejected = local.rejected.length;
 
   return (
     <>
       <p role="status" className="sync-status">
         {pending > 0 ? `${plural(pending, 'modification')} en attente d’envoi` : ''}
       </p>
-      {rejected > 0 && (
-        <div role="alert" className="sync-rejected">
+      {local.blocked && (
+        <div role="alert" className="sync-blocked">
           <p>
-            {plural(rejected, 'modification')} refusée{rejected > 1 ? 's' : ''} par le serveur : {local.rejected[0].error}
+            Envoi arrêté, le serveur a refusé : {local.blocked}. Rien n’est perdu, tout reste sur ce téléphone.
           </p>
-          <button type="button" onClick={() => transact((s) => ({ ...s, rejected: [] }))}>
-            J’ai compris
+          <button type="button" onClick={() => void retryBlocked()}>
+            Réessayer l’envoi
           </button>
         </div>
       )}

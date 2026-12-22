@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { addSet } from './actions';
 import { formatSet } from './format';
 import { nextSetDefaults } from './records';
@@ -20,6 +20,9 @@ export function SetForm({ exercise }: { exercise: LocalExercise }) {
   const [weight, setWeight] = useState(defaults?.weightKg?.toString().replace('.', ',') ?? '');
   const [reps, setReps] = useState(defaults ? String(defaults.reps) : '');
   const [isWarmup, setIsWarmup] = useState(false);
+  // Une série par formulaire : un double appui ne l'enregistre pas deux fois. Le formulaire
+  // est remonté (key) dès que la série est enregistrée, prêt pour la suivante.
+  const submitted = useRef(false);
 
   const weightKg = bodyweight ? null : parseNumber(weight);
   const repsCount = parseNumber(reps);
@@ -31,7 +34,8 @@ export function SetForm({ exercise }: { exercise: LocalExercise }) {
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!valid) return;
+    if (!valid || submitted.current) return;
+    submitted.current = true;
     const rounded = weightKg === null ? null : Math.round(weightKg * 100) / 100;
     void addSet(exercise.id, { weightKg: rounded, reps: repsCount, isWarmup });
   };

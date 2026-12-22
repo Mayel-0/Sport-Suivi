@@ -39,22 +39,21 @@ export interface Op {
   body?: unknown;
 }
 
-export interface RejectedOp extends Op {
-  error: string;
-}
-
 export interface LocalState {
   /** Compte à qui appartiennent ces données. */
   owner: string | null;
   active: LocalWorkout | null;
   outbox: Op[];
-  /** Envois refusés par le serveur (4xx) : signalés, jamais rejoués. */
-  rejected: RejectedOp[];
+  /**
+   * Refus du serveur (4xx) : la file s'arrête sur cet envoi et garde tout, jusqu'à ce que
+   * l'utilisateur relance. Jamais de série supprimée à cause d'un refus.
+   */
+  blocked: string | null;
 }
 
 const KEY = 'state';
 const idb = createStore('sport-suivi', 'local');
-export const emptyState = (owner: string | null = null): LocalState => ({ owner, active: null, outbox: [], rejected: [] });
+export const emptyState = (owner: string | null = null): LocalState => ({ owner, active: null, outbox: [], blocked: null });
 
 let snapshot: LocalState | undefined;
 let loading: Promise<LocalState> | undefined;

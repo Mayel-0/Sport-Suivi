@@ -30,9 +30,10 @@
 ## Décisions
 - 2026-12-22 · Comptes créés par Maël, import free-exercise-db, Node/Express, Drizzle, calories+protéines en lot 2 · validé par Maël (via pilotage Claude, MAEL-462)
 - 2026-12-22 · Port 5433 et colonnes en anglais · validé par Maël (via pilotage Claude, MAEL-466)
+- 2026-12-22 · Paul : PR et « dernière fois » sur les séances terminées ; séries créées validées ; correction = supprimer puis refaire ; autre compte sur le téléphone = données locales effacées · validé par Maël (via pilotage Claude, MAEL-470)
+- 2026-12-22 · Paul : un refus du serveur arrête la file sans rien supprimer (bouton Réessayer) ; page non JSON = panne, rejouée ; séance restée ouverte close à sa dernière série par la suivante ; date du téléphone dans le futur ramenée à maintenant · demandé par Maël (via pilotage Claude, MAEL-470)
 
 ## À valider
-- 2026-12-22 · Paul : PR et « dernière fois » comptent les séances terminées seulement ; séries créées validées ; correction d'une série = la supprimer puis la refaire (PATCH prêt côté API) ; envoi refusé (4xx) signalé puis abandonné, jamais rejoué ; autre compte sur le téléphone = données locales effacées
 - 2026-12-22 · Paul : catalogue sans étirements ni cardio ; « middle back » rangé dans grand dorsal, cou dans trapèzes ; filtre muscle = muscle principal seul ; ordre machines perso > français > anglais
 - 2026-12-22 · Paul (proposition hors ligne, rien de codé) : garder le dernier `/api/me` réussi (localStorage, sans donnée sensible) ; RequireAuth laisse passer sur NetworkError si un utilisateur est en cache, et ne renvoie vers /login que sur un vrai 401. Le service worker met en cache le shell de l'app ; la séance en cours vit en IndexedDB et se synchronise au retour du réseau
 - 2026-12-22 · Paul : icône/couleurs PWA provisoires en attendant Léa
