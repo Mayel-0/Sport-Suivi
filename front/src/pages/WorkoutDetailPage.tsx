@@ -3,9 +3,17 @@ import { ApiError, loadErrorText, type Workout } from '../api';
 import { formatDateTime, formatDuration } from '../history/format';
 import { useDeleteWorkout, useWorkoutDetail } from '../history/queries';
 import { ConfirmButton } from '../workout/ConfirmButton';
-import { formatSet } from '../workout/format';
+import { formatDay, formatSet } from '../workout/format';
 import { useLocalState } from '../workout/useLocalState';
+import { Alerte } from '../ui/Alerte';
+import { Icon } from '../ui/Icon';
 import { Page } from './Page';
+
+const retour = (
+  <Link className="btn-ico tete__retour" to="/historique" aria-label="Retour à l’historique">
+    <Icon name="retour" />
+  </Link>
+);
 
 /** Détail d'une séance passée, avec suppression confirmée. */
 export function WorkoutDetailPage() {
@@ -14,26 +22,33 @@ export function WorkoutDetailPage() {
 
   if (isPending) {
     return (
-      <Page title="Séance">
-        <p role="status">Chargement…</p>
+      <Page title="Séance" avant={retour}>
+        <p className="etat" role="status">
+          Chargement…
+        </p>
       </Page>
     );
   }
   if (error) {
     const notFound = error instanceof ApiError && error.status === 404;
     return (
-      <Page title={notFound ? 'Séance introuvable' : 'Séance'}>
+      <Page title={notFound ? 'Séance introuvable' : 'Séance'} avant={retour}>
         {notFound ? (
-          <p>Cette séance n’existe pas ou a été supprimée.</p>
+          <p className="etat">Cette séance n’existe pas ou a été supprimée.</p>
         ) : (
-          <div role="alert">
-            <p>{loadErrorText(error)}</p>
-            <button type="button" onClick={() => refetch()}>
-              Réessayer
-            </button>
+          <div className="etat">
+            <Alerte
+              bloc
+              action={
+                <button type="button" onClick={() => refetch()}>
+                  Réessayer
+                </button>
+              }
+            >
+              {loadErrorText(error)}
+            </Alerte>
           </div>
         )}
-        <Link to="/historique">Retour à l’historique</Link>
       </Page>
     );
   }
@@ -58,45 +73,60 @@ function WorkoutDetail({ workout }: { workout: Workout }) {
   };
 
   return (
-    <Page title={formatDateTime(workout.startedAt)}>
-      <p>{duration ? `Durée : ${duration}` : 'Séance en cours'}</p>
-      {workout.note && <p>{workout.note}</p>}
-      {workout.exercises.length === 0 && <p>Aucun exercice saisi.</p>}
+    <Page
+      title={formatDay(workout.startedAt)}
+      avant={retour}
+      className="ecran-detail"
+      entete={<p className="tete__sous">{formatDateTime(workout.startedAt)}</p>}
+      action={
+        isLocalActive ? (
+          <Link className="btn btn--action" to={`/seance/${workout.id}`}>
+            Reprendre la séance
+          </Link>
+        ) : undefined
+      }
+    >
+      <p className="detail__duree">{duration ? `Durée : ${duration}` : 'Séance en cours'}</p>
+      {workout.note && <p className="detail__note">{workout.note}</p>}
+      {workout.exercises.length === 0 && <p className="etat">Aucun exercice saisi.</p>}
       {workout.exercises.map((e) => {
         const done = e.sets.filter((s) => s.isValidated);
         return (
-          <section key={e.id} aria-labelledby={`we-${e.id}`}>
+          <section key={e.id} aria-labelledby={`we-${e.id}`} className="detail__exo">
             <h2 id={`we-${e.id}`}>
               <Link to={`/exercices/${e.exerciseId}`}>{e.name}</Link>
             </h2>
             {done.length ? (
               <ol>
                 {done.map((s) => (
-                  <li key={s.id}>
+                  <li key={s.id} className={s.isWarmup ? 'echauffement' : undefined}>
                     {formatSet(s)}
-                    {s.isWarmup && ' (échauffement)'}
+                    {s.isWarmup && <small> (échauffement)</small>}
                   </li>
                 ))}
               </ol>
             ) : (
-              <p>Aucune série.</p>
+              <p className="detail__vide">Aucune série.</p>
             )}
           </section>
         );
       })}
 
-      {isLocalActive ? (
-        <Link to={`/seance/${workout.id}`}>Reprendre la séance</Link>
-      ) : (
-        <ConfirmButton
-          label="Supprimer la séance"
-          warning="Supprimer cette séance et toutes ses séries ? Les PR seront recalculés. C’est définitif."
-          confirmLabel="Oui, supprimer"
-          onConfirm={onDelete}
-        />
+      {!isLocalActive && (
+        <div className="detail__supprimer">
+          <ConfirmButton
+            label="Supprimer la séance"
+            warning="Supprimer cette séance et toutes ses séries ? Les PR seront recalculés. C’est définitif."
+            confirmLabel="Oui, supprimer"
+            onConfirm={onDelete}
+          />
+        </div>
       )}
-      {remove.isError && <p role="alert">Séance non supprimée. {loadErrorText(remove.error)}</p>}
-      <Link to="/historique">Retour à l’historique</Link>
+      {remove.isError && (
+        <div className="detail__supprimer">
+          <Alerte bloc>Séance non supprimée. {loadErrorText(remove.error)}</Alerte>
+        </div>
+      )}
     </Page>
   );
 }

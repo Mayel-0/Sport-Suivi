@@ -47,11 +47,11 @@ describe('historique', () => {
   it('liste les séances par date, la plus récente d’abord, avec un lien vers le détail', async () => {
     loggedIn({ 'GET /api/workouts?limit=20&offset=0': ok(PAGE) });
     renderAt('/historique');
-    const links = await screen.findAllByRole('link', { name: /décembre/ });
+    await screen.findByRole('list', { name: 'Séances passées' });
+    const links = rows().map((li) => within(li).getByRole('link'));
     expect(links.map((l) => l.getAttribute('href'))).toEqual([`/historique/${W2}`, `/historique/${W1}`]);
-    expect(rows()[0]).toHaveTextContent('Pecs / triceps · 3 exercices · 1 h 05 PR');
-    expect(rows()[1]).toHaveTextContent('Pecs / triceps · 1 exercice · 45 min');
-    expect(rows()[1]).not.toHaveTextContent('PR');
+    expect(rows()[0]).toHaveTextContent(/^20dim\. déc\.Pecs \/ tricepsPR battu$/);
+    expect(rows()[1]).toHaveTextContent(/^18ven\. déc\.Pecs \/ triceps$/);
     expect(screen.queryByRole('button', { name: 'Voir plus' })).toBeNull();
   });
 
@@ -66,10 +66,28 @@ describe('historique', () => {
     expect(screen.queryByRole('button', { name: 'Voir plus' })).toBeNull();
   });
 
-  it('sans séance : le dit', async () => {
+  it('sans séance : le dit et propose d’en commencer une', async () => {
     loggedIn({ 'GET /api/workouts?limit=20&offset=0': ok({ items: [], total: 0 }) });
     renderAt('/historique');
-    expect(await screen.findByText(/Aucune séance pour l’instant/)).toBeInTheDocument();
+    expect(await screen.findByText('Pas encore de séance')).toBeInTheDocument();
+    expect(screen.getByText('Ta première séance apparaîtra ici, avec un point dans le mois.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Commencer une séance' })).toHaveAttribute('href', '/');
+  });
+
+  it('le mois en cours : un point par jour de séance, un anneau s’il y a eu un PR', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T12:00:00') });
+    const from = encodeURIComponent(new Date(2026, 11, 1).toISOString());
+    loggedIn({
+      'GET /api/workouts?limit=20&offset=0': ok(PAGE),
+      [`GET /api/workouts?from=${from}&limit=100`]: ok(PAGE),
+    });
+    renderAt('/historique');
+    const grille = await screen.findByRole('img', { name: 'Décembre : 2 séances, dont 1 avec un PR. Dernière le 20.' });
+    expect(grille.querySelector('[data-jour="20"]')).toHaveClass('s', 'pr');
+    expect(grille.querySelector('[data-jour="18"]')).toHaveClass('s');
+    expect(grille.querySelector('[data-jour="18"]')).not.toHaveClass('pr');
+    expect(grille.querySelector('[data-jour="22"]')).toHaveClass('auj');
+    vi.useRealTimers();
   });
 
   it('sans réseau : le dit et propose de réessayer', async () => {
