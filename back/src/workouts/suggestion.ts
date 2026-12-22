@@ -1,4 +1,5 @@
 import type { MuscleSlug } from '../catalog/reference.js';
+import { REST_HOURS_DEFAULT } from '../db/schema.js';
 
 /**
  * Proposition de la prochaine séance (section 5 du contexte), sans IA : des règles simples,
@@ -27,7 +28,6 @@ export const SPLIT_SLUGS = SPLITS.map((s) => s.slug) as [SplitSlug, ...SplitSlug
 
 const COMPLEMENT: Record<SplitSlug, SplitSlug> = { push: 'pull', pull: 'legs', legs: 'shoulders_abs', shoulders_abs: 'push' };
 
-export const DEFAULT_REST_HOURS = 48;
 export const MIN_EXERCISES = 4;
 export const MAX_EXERCISES = 6;
 const HOUR_MS = 3_600_000;
@@ -102,7 +102,7 @@ export function restText(lastWorkedAt: Date | null, now: Date, restHours: number
 const restDays = (rest: SplitRest, now: Date) =>
   rest.lastWorkedAt ? Math.floor(hoursSince(rest.lastWorkedAt, now) / HOURS_PER_DAY) : Infinity;
 
-export function chooseSplit(history: PastWorkout[], now: Date, restHours = DEFAULT_REST_HOURS, chosen?: SplitSlug): SplitChoice {
+export function chooseSplit(history: PastWorkout[], now: Date, restHours = REST_HOURS_DEFAULT, chosen?: SplitSlug): SplitChoice {
   const splits = lastWorked(history);
   const describe = (rest: SplitRest) => `${rest.name} : ${restText(rest.lastWorkedAt, now, restHours)}`;
 

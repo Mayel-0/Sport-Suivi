@@ -11,6 +11,7 @@ export interface SessionUser {
   id: string;
   email: string;
   theme: (typeof THEMES)[number];
+  restHours: number;
 }
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -26,7 +27,7 @@ export async function createSession(db: Db, userId: string) {
 
 export async function findSessionUser(db: Db, token: string): Promise<SessionUser | undefined> {
   const [row] = await db
-    .select({ id: users.id, email: users.email, theme: users.theme })
+    .select({ id: users.id, email: users.email, theme: users.theme, restHours: users.restHours })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, new Date())));

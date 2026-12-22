@@ -34,7 +34,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 
 export const apiGet = <T>(path: string) => apiFetch<T>(path);
 
-const withBody = (method: 'POST' | 'PATCH', body?: unknown): RequestInit => ({
+const withBody = (method: 'POST' | 'PATCH' | 'DELETE', body?: unknown): RequestInit => ({
   method,
   headers: { 'Content-Type': 'application/json' },
   body: body === undefined ? undefined : JSON.stringify(body),
@@ -42,7 +42,7 @@ const withBody = (method: 'POST' | 'PATCH', body?: unknown): RequestInit => ({
 
 export const apiPost = <T>(path: string, body?: unknown) => apiFetch<T>(path, withBody('POST', body));
 export const apiPatch = <T>(path: string, body: unknown) => apiFetch<T>(path, withBody('PATCH', body));
-export const apiDelete = <T>(path: string) => apiFetch<T>(path, { method: 'DELETE' });
+export const apiDelete = <T>(path: string, body?: unknown) => apiFetch<T>(path, withBody('DELETE', body));
 
 export interface Health {
   status: 'ok' | 'degraded';
@@ -55,6 +55,8 @@ export interface Me {
   id: string;
   email: string;
   theme: Theme;
+  /** Heures de repos avant de reproposer un groupe (48 par défaut). */
+  restHours: number;
 }
 
 /** Groupe musculaire. slug = code stable (chest, lats…) pour colorier le corps. */

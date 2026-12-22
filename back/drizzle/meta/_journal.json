@@ -36,6 +36,13 @@
       "when": 1797964012334,
       "tag": "0004_heure_serie",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797980462893,
+      "tag": "0005_repos_compte",
+      "breakpoints": true
     }
   ]
 }

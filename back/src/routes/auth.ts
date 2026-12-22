@@ -7,7 +7,7 @@ import { PASSWORD_MAX_LENGTH, verifyPassword } from '../auth/password.js';
 import { createSession, deleteSession } from '../auth/sessions.js';
 import { emailSchema, findUserByEmail } from '../auth/users.js';
 import type { Db } from '../db/client.js';
-import { THEMES, users } from '../db/schema.js';
+import { REST_HOURS_MAX, THEMES, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
@@ -32,7 +32,10 @@ const loginLimiter = (limit: number, keyGenerator?: (req: { body?: unknown; ip?:
     ...(keyGenerator && { keyGenerator }),
   });
 
-const preferencesSchema = z.strictObject({ theme: z.enum(THEMES) });
+const preferencesSchema = z
+  .strictObject({ theme: z.enum(THEMES), restHours: z.number().int().min(0).max(REST_HOURS_MAX) })
+  .partial()
+  .refine((p) => Object.keys(p).length > 0, 'Rien à modifier');
 
 const emailKey = (req: { body?: unknown }) => {
   const email = (req.body as { email?: unknown } | undefined)?.email;
@@ -58,7 +61,7 @@ export function loginRouter(db: Db, { secureCookie }: { secureCookie: boolean })
       }
       const { token, maxAge } = await createSession(db, user.id);
       res.cookie(SESSION_COOKIE, token, { ...cookieOptions, maxAge });
-      res.json({ id: user.id, email: user.email, theme: user.theme });
+      res.json({ id: user.id, email: user.email, theme: user.theme, restHours: user.restHours });
     },
   );
   return router;
@@ -76,7 +79,7 @@ export function sessionRouter(db: Db, { secureCookie }: { secureCookie: boolean 
   router.get('/me', (_req, res) => {
     res.json(currentUser(res));
   });
-  // Préférences du compte (thème). Ne modifie que l'utilisateur connecté.
+  // Préférences du compte (thème, repos entre deux séances d'un groupe). Ne modifie que l'utilisateur connecté.
   router.patch('/me', async (req, res) => {
     const parsed = preferencesSchema.safeParse(req.body);
     if (!parsed.success) throw new HttpError(400, 'Préférence invalide');

@@ -143,7 +143,7 @@ describe.skipIf(!testDbUrl)('préférence de thème', () => {
 
     const res = await mael.patch('/api/me', { theme: 'dark' });
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ id: mael.user.id, email: 'mael@test.fr', theme: 'dark' });
+    expect(res.body).toEqual({ id: mael.user.id, email: 'mael@test.fr', theme: 'dark', restHours: 48 });
     expect((await mael.get('/api/me')).body.theme).toBe('dark');
     expect((await autre.get('/api/me')).body.theme).toBe('system');
   });
