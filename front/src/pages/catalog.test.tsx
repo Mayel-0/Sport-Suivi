@@ -96,6 +96,35 @@ describe('fiche machine', () => {
     expect(within(secondary).getByText('Fessiers')).toHaveAttribute('data-role', 'secondary');
   });
 
+  it('affiche la dernière fois, le PR et l’historique, chaque séance menant à son détail', async () => {
+    const day = (date: string, sets: { weightKg: number; reps: number }[]) => ({ workoutId: `w-${date}`, date: `${date}T18:00:00.000Z`, sets, best: sets[0] });
+    const history = [day('2026-12-20', [{ weightKg: 120, reps: 8 }, { weightKg: 120, reps: 6 }]), day('2026-12-15', [{ weightKg: 110, reps: 10 }])];
+    loggedIn({
+      'GET /api/exercises/7': { status: 200, body: PRESSE },
+      'GET /api/exercises/7/stats': {
+        status: 200,
+        body: { last: history[0], pr: { weightKg: 120, reps: 8, workoutId: 'w-2026-12-20', date: history[0].date }, e1rm: { weightKg: 120, reps: 8, valueKg: 152, workoutId: 'w-2026-12-20', date: history[0].date }, history },
+      },
+    });
+    renderAt('/exercices/7');
+    const records = await screen.findByRole('region', { name: 'Dernière fois et PR' });
+    expect(await within(records).findByText('120 kg × 8 · 120 kg × 6')).toBeInTheDocument();
+    expect(within(records).getByText('152 kg')).toBeInTheDocument();
+    const past = screen.getByRole('region', { name: 'Historique' });
+    expect(within(past).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['20 déc. : 120 kg × 8 · 120 kg × 6', '15 déc. : 110 kg × 10']);
+    expect(within(past).getByRole('link', { name: '15 déc.' })).toHaveAttribute('href', '/historique/w-2026-12-15');
+  });
+
+  it('jamais fait : le dit, sans historique', async () => {
+    loggedIn({
+      'GET /api/exercises/7': { status: 200, body: PRESSE },
+      'GET /api/exercises/7/stats': { status: 200, body: { last: null, pr: null, e1rm: null, history: [] } },
+    });
+    renderAt('/exercices/7');
+    expect(await screen.findByText('Première fois sur cet exercice.')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Historique' })).toBeNull();
+  });
+
   it('exercice d’un autre compte ou inexistant : introuvable', async () => {
     loggedIn({ 'GET /api/exercises/99': { status: 404, body: { error: 'Exercice introuvable' } } });
     renderAt('/exercices/99');
