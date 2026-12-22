@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router';
+import { SyncStatus } from './workout/SyncStatus';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Accueil' },
@@ -10,6 +11,7 @@ const NAV_ITEMS = [
 export function Layout() {
   return (
     <>
+      <SyncStatus />
       <Outlet />
       <nav className="bottom-nav" aria-label="Navigation principale">
         <ul>

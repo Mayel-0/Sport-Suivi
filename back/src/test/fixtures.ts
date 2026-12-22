@@ -24,5 +24,6 @@ export async function loggedInAs(db: Db, app: ReturnType<typeof testApp>, email:
     get: (path: string) => request(app).get(path).set('Cookie', cookie),
     post: (path: string, body: object) => request(app).post(path).set('Origin', TEST_ORIGIN).set('Cookie', cookie).send(body),
     patch: (path: string, body: object) => request(app).patch(path).set('Origin', TEST_ORIGIN).set('Cookie', cookie).send(body),
+    delete: (path: string) => request(app).delete(path).set('Origin', TEST_ORIGIN).set('Cookie', cookie),
   };
 }

@@ -17,7 +17,7 @@ export class NetworkError extends Error {
 
 export const isUnauthorized = (err: unknown) => err instanceof ApiError && err.status === 401;
 
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, { credentials: 'same-origin', ...init });
@@ -62,13 +62,15 @@ export interface Muscle {
   name: string;
 }
 
+export type ExerciseKind = 'weighted' | 'bodyweight';
+
 export interface Exercise {
   id: number;
   name: string;
   originalName: string | null;
   equipment: string | null;
   equipmentName: string | null;
-  kind: 'weighted' | 'bodyweight';
+  kind: ExerciseKind;
   isCustom: boolean;
   primaryMuscles: Muscle[];
   secondaryMuscles: Muscle[];
@@ -77,6 +79,48 @@ export interface Exercise {
 export interface ExercisePage {
   items: Exercise[];
   total: number;
+}
+
+/** Une série : poids null pour un exercice au poids du corps. */
+export interface SetValues {
+  weightKg: number | null;
+  reps: number;
+}
+
+export interface BestSet extends SetValues {
+  workoutId: string;
+  date: string;
+}
+
+export interface WorkoutPerformance {
+  workoutId: string;
+  date: string;
+  sets: SetValues[];
+  best: SetValues;
+}
+
+/** GET /api/exercises/:id/stats : séries validées hors échauffement des séances terminées. */
+export interface ExerciseStats {
+  last: WorkoutPerformance | null;
+  pr: BestSet | null;
+  e1rm: (BestSet & { valueKg: number }) | null;
+  history: WorkoutPerformance[];
+}
+
+/** GET /api/workouts/:id */
+export interface Workout {
+  id: string;
+  startedAt: string;
+  finishedAt: string | null;
+  note: string | null;
+  exercises: {
+    id: string;
+    exerciseId: number;
+    position: number;
+    name: string;
+    kind: ExerciseKind;
+    sets: (SetValues & { id: string; position: number; isWarmup: boolean; isValidated: boolean })[];
+  }[];
 }
 
 /** Message d'erreur lisible pour un chargement raté. */

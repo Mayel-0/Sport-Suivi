@@ -9,6 +9,7 @@
 - `back/src/db/schema.ts` : schéma Drizzle · `back/drizzle/` : migrations générées (ne pas éditer à la main)
 - `back/src/catalog/` : catalogue (import, traductions `names-fr.ts`, groupes/matériel `reference.ts`, requêtes `exercises.ts`) · `back/src/cli/` : commandes (comptes, import)
 - `front/src/routes.tsx` : routes · `front/src/pages/` : écrans · `front/src/api.ts` : appels API · `front/src/styles/` : SCSS
+- Séance : `back/src/workouts/` (requêtes, règles PR dans `stats.ts`) + `back/src/routes/workouts.ts` · front `front/src/workout/` (IndexedDB `store.ts`, file d'envoi `sync.ts`, gestes `actions.ts`, PR `records.ts`) + `pages/WorkoutPage.tsx`
 - Tests : `*.test.ts(x)` à côté du code · aides : `back/src/test/`, `front/src/test-utils.tsx` · `back/src/test/` : app et base de test (`TEST_DATABASE_URL`)
 - Front auth : `front/src/auth.ts` (useMe), `front/src/RequireAuth.tsx` (garde), `pages/LoginPage.tsx`, `pages/ProfilePage.tsx`
 - `docs/design/` : réservé à Léa (charte, tokens, maquettes)
@@ -17,8 +18,9 @@
 ## État
 - Fait : socle (étape 3 hors mise en ligne) — /api/health, schéma MVP + migration init, routes front vides, PWA, tests/lint/build verts (MAEL-462)
 - Fait : connexion (étape 4, MAEL-466) — login/logout/me, sessions en base, limites, CSRF, commande de comptes, /login et /profil (structure seule), fusionnée dans main
-- Fait : catalogue (étape 5, MAEL-468) — import free-exercise-db (741 exercices, 103 en français), 15 groupes, routes catalogue + machines perso isolées par compte, /exercices et /exercices/:id (structure seule), thème dans le compte (/profil) ; PR `feat/catalogue` à relire
-- À faire : charte de Léa (style des écrans), illustrations du corps (MAEL-463), saisie de séance (6), mise en production
+- Fait : catalogue (étape 5, MAEL-468) — import free-exercise-db (741 exercices, 103 en français), 15 groupes, routes catalogue + machines perso isolées par compte, /exercices et /exercices/:id (structure seule), thème dans le compte (/profil) ; fusionné dans main
+- Fait : saisie de séance + dernière fois/PR (étapes 6 et 7 côté API, MAEL-470) — routes séance/séries rejouables par id client, une séance en cours par compte, GET /exercises/:id/stats, /seance/:id hors ligne (IndexedDB + file d'envoi), PR signalé hors ligne ; PR `feat/seance` à relire
+- À faire : test en salle réseau coupé, charte de Léa (style des écrans), illustrations du corps (MAEL-463), PR et historique sur la fiche machine, historique, proposition de séance (8), mise en production
 
 ## Pour Hector (mise en production)
 - IP réelle derrière Cloudflare : Nginx `set_real_ip_from` pour chaque plage de https://www.cloudflare.com/ips/ + `real_ip_header CF-Connecting-IP;`, puis `proxy_set_header X-Forwarded-For $remote_addr;` (écraser, ne pas ajouter). Express ne fait confiance qu'à Nginx en local (`trust proxy loopback`).
@@ -28,6 +30,8 @@
 ## Décisions
 - 2026-12-22 · Comptes créés par Maël, import free-exercise-db, Node/Express, Drizzle, calories+protéines en lot 2 · validé par Maël (via pilotage Claude, MAEL-462)
 - 2026-12-22 · Port 5433 et colonnes en anglais · validé par Maël (via pilotage Claude, MAEL-466)
+- 2026-12-22 · Paul : PR et « dernière fois » sur les séances terminées ; séries créées validées ; correction = supprimer puis refaire ; autre compte sur le téléphone = données locales effacées · validé par Maël (via pilotage Claude, MAEL-470)
+- 2026-12-22 · Paul : un refus du serveur arrête la file sans rien supprimer (bouton Réessayer) ; page non JSON = panne, rejouée ; séance restée ouverte close à sa dernière série par la suivante ; date du téléphone dans le futur ramenée à maintenant · demandé par Maël (via pilotage Claude, MAEL-470)
 
 ## À valider
 - 2026-12-22 · Paul : catalogue sans étirements ni cardio ; « middle back » rangé dans grand dorsal, cou dans trapèzes ; filtre muscle = muscle principal seul ; ordre machines perso > français > anglais
@@ -36,4 +40,4 @@
 - 2026-12-22 · Paul : session 30 jours fixe ; 5 échecs/email et 20/IP par 15 min ; mot de passe 12 caractères min. ; suppression de compte via `deleteUser` (restrict gardé sur workout_exercises)
 
 ## Prochaine étape
-Relecture de la PR catalogue, puis étape 6 : saisie de séance (avec le mode hors ligne ci-dessus).
+Relecture de la PR séance, puis vraie séance en salle (réseau coupé) avant l'étape 8 : proposition de séance.

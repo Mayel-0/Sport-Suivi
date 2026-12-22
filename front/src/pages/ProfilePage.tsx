@@ -1,7 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { apiPatch, apiPost, isUnauthorized, NetworkError, type Me, type Theme } from '../api';
-import { ME_KEY, useMe } from '../auth';
+import { forgetAccount, ME_KEY, useMe } from '../auth';
+import { flush } from '../workout/sync';
+import { readState } from '../workout/store';
 import { Page } from './Page';
 
 const THEME_OPTIONS: { value: Theme; label: string }[] = [
@@ -50,13 +53,23 @@ export function ProfilePage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
-  const leave = () => {
-    queryClient.clear(); // plus aucune donnée du compte en mémoire
+  // Séries pas encore envoyées au moment de la déconnexion : perdues si on confirme.
+  const [unsent, setUnsent] = useState(0);
+
+  const leave = async () => {
+    await forgetAccount(); // plus aucune donnée du compte sur le téléphone
+    queryClient.clear(); // ni en mémoire
     navigate('/login', { replace: true });
   };
   const logout = useMutation({
-    mutationFn: () => apiPost<void>('/auth/logout'),
-    onSuccess: leave,
+    mutationFn: async (force: boolean) => {
+      await flush(); // dernière chance d'envoyer ce qui attend
+      const pending = (await readState()).outbox.length;
+      if (pending > 0 && !force) return pending;
+      await apiPost<void>('/auth/logout');
+      return 0;
+    },
+    onSuccess: (pending) => (pending > 0 ? setUnsent(pending) : leave()),
     // Session déjà expirée : rien à fermer côté serveur, on sort quand même.
     onError: (err) => isUnauthorized(err) && leave(),
   });
@@ -72,9 +85,24 @@ export function ProfilePage() {
             : 'Déconnexion impossible pour le moment. Réessayez.'}
         </p>
       )}
-      <button type="button" onClick={() => logout.mutate()} disabled={logout.isPending}>
-        {logout.isPending ? 'Déconnexion…' : 'Se déconnecter'}
-      </button>
+      {unsent > 0 ? (
+        <div role="alert">
+          <p>
+            {unsent} modification{unsent > 1 ? 's' : ''} de séance pas encore envoyée{unsent > 1 ? 's' : ''} (pas de réseau ?). Se
+            déconnecter maintenant les efface de ce téléphone.
+          </p>
+          <button type="button" onClick={() => logout.mutate(true)} disabled={logout.isPending}>
+            Se déconnecter quand même
+          </button>
+          <button type="button" onClick={() => setUnsent(0)}>
+            Annuler
+          </button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => logout.mutate(false)} disabled={logout.isPending}>
+          {logout.isPending ? 'Déconnexion…' : 'Se déconnecter'}
+        </button>
+      )}
     </Page>
   );
 }

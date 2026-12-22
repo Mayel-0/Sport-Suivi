@@ -96,7 +96,12 @@ export const workouts = pgTable(
     finishedAt: timestamp('finished_at', { withTimezone: true }),
     note: text('note'),
   },
-  (t) => [index('workouts_user_started_idx').on(t.userId, t.startedAt)],
+  (t) => [
+    index('workouts_user_started_idx').on(t.userId, t.startedAt),
+    // Une seule séance en cours par compte.
+    uniqueIndex('workouts_one_active_idx').on(t.userId).where(sql`${t.finishedAt} is null`),
+    check('workouts_finished_after_start', sql`${t.finishedAt} is null or ${t.finishedAt} >= ${t.startedAt}`),
+  ],
 );
 
 export const workoutExercises = pgTable(
@@ -127,10 +132,12 @@ export const sets = pgTable(
       .notNull()
       .references(() => workoutExercises.id, { onDelete: 'cascade' }),
     position: integer('position').notNull(),
-    weightKg: numeric('weight_kg', { precision: 6, scale: 2 }),
+    weightKg: numeric('weight_kg', { precision: 6, scale: 2, mode: 'number' }),
     reps: integer('reps').notNull(),
     isWarmup: boolean('is_warmup').notNull().default(false),
     isValidated: boolean('is_validated').notNull().default(false),
+    // Heure de la série sur le téléphone (corrigée si dans le futur) : sert à clore une séance oubliée.
+    performedAt: timestamp('performed_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex('sets_position_idx').on(t.workoutExerciseId, t.position),

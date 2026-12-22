@@ -25,7 +25,8 @@ export function LoginPage() {
     },
   });
 
-  if (me.data) return <Navigate to={from} replace />;
+  // Pas sur une session refusée (401) : le compte en cache n'est plus valable.
+  if (me.data && !me.error) return <Navigate to={from} replace />;
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

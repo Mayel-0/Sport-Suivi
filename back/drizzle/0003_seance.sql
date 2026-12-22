@@ -1,0 +1,2 @@
+CREATE UNIQUE INDEX "workouts_one_active_idx" ON "workouts" USING btree ("user_id") WHERE "workouts"."finished_at" is null;--> statement-breakpoint
+ALTER TABLE "workouts" ADD CONSTRAINT "workouts_finished_after_start" CHECK ("workouts"."finished_at" is null or "workouts"."finished_at" >= "workouts"."started_at");
