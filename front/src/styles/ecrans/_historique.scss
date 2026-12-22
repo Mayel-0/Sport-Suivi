@@ -33,7 +33,6 @@
 // Détail d'une séance passée (pas de maquette : même trame que l'historique)
 .ecran-detail {
   .tete { --rouge: #{rouge(132px)}; }
-  .tete__sous { position: relative; padding: 4px 16px 0; color: var(--c-sur-rouge-2); font-weight: 500; }
   .detail__duree, .detail__note { padding: 8px 16px 0; color: var(--c-encre-2); }
   .detail__exo { padding: 16px 16px 0; }
   .detail__exo h2 { font: 600 1.375rem/1.2 var(--f-chiffres); }

@@ -1,5 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { apiGet, loadErrorText } from '../api';
+import { Alerte } from '../ui/Alerte';
+import { Icon } from '../ui/Icon';
 
 /** Télécharge le JSON renvoyé par l'API (même contenu que le serveur, rien d'ajouté). */
 function download(data: unknown, filename: string) {
@@ -12,18 +14,26 @@ function download(data: unknown, filename: string) {
 }
 
 /** Export de toutes les données du compte (RGPD). En ligne seulement : il vient du serveur. */
-export function ExportData() {
-  const run = useMutation({
+export function useExport() {
+  return useMutation({
     mutationFn: () => apiGet<{ exportedAt: string }>('/me/export'),
     onSuccess: (data) => download(data, `sport-suivi-${data.exportedAt.slice(0, 10)}.json`),
   });
+}
+
+export function ExportData({ run }: { run: ReturnType<typeof useExport> }) {
   return (
-    <div>
+    <>
       <button type="button" onClick={() => run.mutate()} disabled={run.isPending}>
         {run.isPending ? 'Préparation de l’export…' : 'Exporter mes données'}
+        <Icon name="suite" />
       </button>
-      {run.isSuccess && <p role="status">Export téléchargé (fichier JSON).</p>}
-      {run.error && <p role="alert">Export impossible. {loadErrorText(run.error)}</p>}
-    </div>
+      {run.isSuccess && (
+        <p className="ligne__note" role="status">
+          Export téléchargé (fichier JSON).
+        </p>
+      )}
+      {run.error && <Alerte bloc>Export impossible. {loadErrorText(run.error)}</Alerte>}
+    </>
   );
 }

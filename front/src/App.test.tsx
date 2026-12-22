@@ -99,7 +99,7 @@ describe('profil', () => {
   it('déconnecte et renvoie vers /login', async () => {
     loggedIn({ 'POST /api/auth/logout': { status: 204 } });
     const router = renderAt('/profil');
-    expect(await screen.findByText('Connecté avec mael@test.fr')).toBeInTheDocument();
+    expect(await screen.findByText('mael@test.fr')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
     expect(await screen.findByLabelText('Email')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');

@@ -188,7 +188,7 @@ describe('thème', () => {
   it('enregistre le thème choisi dans le compte et l’applique à la page', async () => {
     const fetchMock = loggedIn({ 'PATCH /api/me': { status: 200, body: { ...ME, theme: 'dark' } } });
     renderAt('/profil');
-    const system = await screen.findByRole('radio', { name: 'Comme le téléphone' });
+    const system = await screen.findByRole('radio', { name: 'Téléphone' });
     expect(system).toBeChecked();
     expect(document.documentElement.dataset.choix).toBe('systeme');
 
@@ -204,6 +204,6 @@ describe('thème', () => {
     renderAt('/profil');
     fireEvent.click(await screen.findByRole('radio', { name: 'Clair' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('thème non enregistré');
-    expect(screen.getByRole('radio', { name: 'Comme le téléphone' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Téléphone' })).toBeChecked();
   });
 });

@@ -1,66 +1,89 @@
 import { useMutation } from '@tanstack/react-query';
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState } from 'react';
 import { ApiError, apiDelete, loadErrorText } from '../api';
+import { Alerte } from '../ui/Alerte';
+import { Feuille } from '../ui/Feuille';
+import { Icon } from '../ui/Icon';
 
-const errorText = (err: unknown) => {
-  if (err instanceof ApiError && err.status === 403) return 'Mot de passe incorrect.';
-  if (err instanceof ApiError && err.status === 429) return 'Trop de tentatives, réessaie dans 15 minutes.';
-  return `Compte non supprimé. ${loadErrorText(err)}`;
-};
+function ErrorText({ err }: { err: unknown }) {
+  if (err instanceof ApiError && err.status === 403) {
+    return (
+      <>
+        <strong>Mot de passe incorrect.</strong> Le compte n’est pas supprimé.
+      </>
+    );
+  }
+  if (err instanceof ApiError && err.status === 429) return <>Trop de tentatives, réessaie dans 15 minutes.</>;
+  return <>Compte non supprimé. {loadErrorText(err)}</>;
+}
 
 /**
- * Suppression du compte : un geste pour ouvrir, le mot de passe redemandé, puis la confirmation.
+ * Suppression du compte : une ligne ouvre la feuille, le mot de passe est redemandé.
  * `onDeleted` efface ensuite tout du téléphone (comme la déconnexion).
+ * `onExport` : le lien « exporte tes données » de la feuille.
  */
-export function DeleteAccount({ onDeleted }: { onDeleted: () => Promise<void> }) {
+export function DeleteAccount({ onDeleted, onExport }: { onDeleted: () => Promise<void>; onExport: () => void }) {
   const id = useId();
   const [asking, setAsking] = useState(false);
   const [password, setPassword] = useState('');
   const remove = useMutation({
     mutationFn: () => apiDelete<{ deleted: true }>('/me', { password }),
     onSuccess: onDeleted,
+    onError: () => setPassword(''),
   });
-
-  if (!asking) {
-    return (
-      <button type="button" onClick={() => setAsking(true)}>
-        Supprimer mon compte et mes données
-      </button>
-    );
-  }
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    if (password && !remove.isPending) remove.mutate();
+  const close = () => {
+    setAsking(false);
+    setPassword('');
+    remove.reset();
   };
+
   return (
-    <form onSubmit={onSubmit} aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>Supprimer le compte</h2>
-      <p>
-        Toutes vos séances, séries, PR et machines perso seront effacés, sur le serveur et sur ce téléphone. C’est définitif :
-        exportez vos données avant si vous voulez les garder.
-      </p>
-      <label htmlFor={`${id}-password`}>Mot de passe</label>
-      <input
-        id={`${id}-password`}
-        type="password"
-        autoComplete="current-password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      {remove.error && <p role="alert">{errorText(remove.error)}</p>}
-      <button type="submit" disabled={!password || remove.isPending}>
-        {remove.isPending ? 'Suppression…' : 'Supprimer définitivement'}
+    <>
+      <button className="supprimer" type="button" onClick={() => setAsking(true)}>
+        Supprimer mon compte et mes données
+        <Icon name="suite" />
       </button>
-      <button
-        type="button"
-        onClick={() => {
-          setAsking(false);
-          setPassword('');
-          remove.reset();
-        }}
-      >
-        Annuler
-      </button>
-    </form>
+      {asking && (
+        <Feuille
+          titre="Supprimer ton compte ?"
+          onFermer={close}
+          onSubmit={() => password && !remove.isPending && remove.mutate()}
+          description={`${id}-texte`}
+        >
+          <p id={`${id}-texte`}>
+            Tes séances, tes séries et tes PR seront effacés pour de bon. Pour les garder,{' '}
+            <button className="lien lien--texte" type="button" onClick={onExport}>
+              exporte tes données
+            </button>{' '}
+            avant.
+          </p>
+          {remove.error && (
+            <Alerte bloc id={`${id}-erreur`}>
+              <ErrorText err={remove.error} />
+            </Alerte>
+          )}
+          <div className="champ">
+            <label htmlFor={`${id}-mdp`}>Ton mot de passe</label>
+            <input
+              id={`${id}-mdp`}
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              aria-invalid={remove.error ? true : undefined}
+              aria-describedby={remove.error ? `${id}-erreur` : undefined}
+            />
+          </div>
+          <div className="feuille__actions">
+            <button className="btn btn--encre" type="submit" disabled={!password || remove.isPending}>
+              {remove.isPending ? 'Suppression…' : 'Supprimer mon compte'}
+            </button>
+            <button className="btn btn--neutre" type="button" onClick={close}>
+              Garder mon compte
+            </button>
+          </div>
+        </Feuille>
+      )}
+    </>
   );
 }
