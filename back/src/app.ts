@@ -5,6 +5,7 @@ import type { Config } from './config.js';
 import type { Db } from './db/client.js';
 import { errorHandler, notFound } from './errors.js';
 import { loginRouter, sessionRouter } from './routes/auth.js';
+import { catalogRouter } from './routes/exercises.js';
 import { healthRouter, type DbCheck } from './routes/health.js';
 
 const JSON_BODY_LIMIT = '100kb';
@@ -30,6 +31,7 @@ export function createApp({ db, checkDb, config }: AppDeps) {
   app.use('/api/auth/login', loginRouter(db, { secureCookie }));
   app.use('/api', requireAuth(db));
   app.use('/api', sessionRouter(db, { secureCookie }));
+  app.use('/api', catalogRouter(db));
 
   app.use('/api', notFound);
   app.use(errorHandler);

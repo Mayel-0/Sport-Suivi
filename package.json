@@ -18,7 +18,8 @@
     "test": "npm run test --workspaces",
     "build": "npm run build --workspaces",
     "user:create": "npm run users -w back -- create",
-    "user:password": "npm run users -w back -- password"
+    "user:password": "npm run users -w back -- password",
+    "catalog:import": "npm run catalog:import -w back"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

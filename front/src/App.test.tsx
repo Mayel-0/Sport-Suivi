@@ -1,38 +1,6 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { routes } from './routes';
-
-const ME = { id: 'u1', email: 'mael@test.fr' };
-type Reply = { status: number; body?: unknown } | 'network-error';
-
-/** Fausse API : une réponse par « MÉTHODE /chemin ». */
-function mockApi(replies: Record<string, Reply>) {
-  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    const reply = replies[`${init?.method ?? 'GET'} ${url}`] ?? { status: 404, body: { error: 'Ressource introuvable' } };
-    if (reply === 'network-error') throw new TypeError('Failed to fetch');
-    return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), { status: reply.status });
-  });
-  vi.stubGlobal('fetch', fetchMock);
-  return fetchMock;
-}
-
-const loggedIn = (extra: Record<string, Reply> = {}) =>
-  mockApi({ 'GET /api/me': { status: 200, body: ME }, 'GET /api/health': { status: 200, body: { status: 'ok', db: 'ok' } }, ...extra });
-const loggedOut = (extra: Record<string, Reply> = {}) =>
-  mockApi({ 'GET /api/me': { status: 401, body: { error: 'Non connecté' } }, ...extra });
-
-function renderAt(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  return router;
-}
+import { loggedIn, loggedOut, ME, mockApi, renderAt } from './test-utils';
 
 function fillLogin(email: string, password: string) {
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: email } });
@@ -136,7 +104,7 @@ describe('routes', () => {
   it.each([
     ['/seance/1', 'Séance en cours'],
     ['/exercices', 'Exercices'],
-    ['/exercices/1', 'Fiche machine'],
+    ['/exercices/1', 'Exercice introuvable'],
     ['/historique', 'Historique'],
     ['/alimentation', 'Alimentation'],
     ['/profil', 'Profil'],
@@ -144,6 +112,6 @@ describe('routes', () => {
   ])('%s affiche « %s »', async (path, title) => {
     loggedIn();
     renderAt(path);
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(title);
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
   });
 });

@@ -22,6 +22,7 @@ cp .env.example .env        # puis changer POSTGRES_PASSWORD (et le reporter dan
 npm install
 npm run db:up               # PostgreSQL dans Docker, port 5433 de la machine
 npm run db:migrate          # crée les tables
+npm run catalog:import      # importe le catalogue d'exercices (relançable)
 npm run user:create -- mael@exemple.fr   # crée un compte, mot de passe demandé au clavier
 npm run dev                 # API sur :3000, front sur http://localhost:5173
 ```
@@ -50,6 +51,7 @@ Le port 5433 évite un conflit avec un PostgreSQL déjà installé sur la machin
 | `npm run build` | build de l'API (`back/dist`) et du front (`front/dist`) |
 | `npm run db:up` | démarre PostgreSQL |
 | `npm run db:migrate` | applique les migrations |
+| `npm run catalog:import` | importe free-exercise-db (version figée, empreinte vérifiée) ; relançable sans doublon, ne touche pas aux machines perso |
 | `npm run user:create -- <email>` | crée un compte (pas d'inscription publique) |
 | `npm run user:password -- <email>` | change le mot de passe et ferme les sessions du compte |
 | `npm run db:generate -w back -- --name <nom>` | génère une migration après modification de `back/src/db/schema.ts` |
@@ -59,13 +61,20 @@ Le port 5433 évite un conflit avec un PostgreSQL déjà installé sur la machin
 | Méthode | Route | Réponse |
 |---|---|---|
 | GET | `/api/health` | `200 {"status":"ok","db":"ok"}`, ou `503` si la base ne répond pas (public) |
-| POST | `/api/auth/login` | `{email, password}` → `200 {id, email}` + cookie `sid` ; `401` identifiants faux ; `429` trop d'essais (public) |
+| POST | `/api/auth/login` | `{email, password}` → `200 {id, email, theme}` + cookie `sid` ; `401` identifiants faux ; `429` trop d'essais (public) |
 | POST | `/api/auth/logout` | `204`, session supprimée, cookie effacé |
-| GET | `/api/me` | `200 {id, email}` |
+| GET | `/api/me` | `200 {id, email, theme}` |
+| PATCH | `/api/me` | `{theme: "system" \| "light" \| "dark"}` → `200 {id, email, theme}` |
+| GET | `/api/muscle-groups` | `200 [{slug, name}]` (15 groupes, `slug` = code pour colorier le corps) |
+| GET | `/api/exercises` | `?q=&muscle=<slug>&equipment=<code>&limit=30&offset=0` → `200 {items, total}` ; recherche sans accents, filtre sur le muscle principal ; machines perso puis noms français puis noms anglais |
+| GET | `/api/exercises/:id` | `200 {id, name, originalName, equipment, equipmentName, kind, isCustom, primaryMuscles, secondaryMuscles}` ; `404` si inexistant ou machine d'un autre compte |
+| POST | `/api/exercises` | machine perso `{name, equipment?, primaryMuscles, secondaryMuscles?}` → `201`, rattachée au compte connecté |
 
 Toute autre route `/api` répond `401` sans session. Les requêtes d'écriture (POST, PATCH, DELETE) doivent porter un en-tête `Origin` égal à `APP_ORIGIN`, sinon `403`.
 
-En production, la commande de comptes se lance depuis le build : `node --env-file=.env back/dist/cli/users.js create <email>`.
+En production, les commandes se lancent depuis le build : `node --env-file=.env back/dist/cli/users.js create <email>`, `node --env-file=.env back/dist/cli/import-exercises.js`.
+
+Catalogue : [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (domaine public, Unlicense), sans les étirements ni le cardio, sans les photos. Traductions dans `back/src/catalog/names-fr.ts`, groupes et matériel dans `back/src/catalog/reference.ts`.
 
 ## Sécurité
 

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { apiGet, isUnauthorized, type Me } from './api';
+import { useEffect } from 'react';
+import { apiGet, isUnauthorized, type Me, type Theme } from './api';
 
 export const ME_KEY = ['me'] as const;
 
@@ -12,4 +13,11 @@ export function useMe() {
     retry: (count, err) => !isUnauthorized(err) && count < 1,
     staleTime: Infinity,
   });
+}
+
+/** Pose le thème du compte sur <html data-theme="…"> ; les couleurs viennent de la charte de Léa. */
+export function useThemeAttribute(theme: Theme | undefined) {
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme ?? 'system';
+  }, [theme]);
 }

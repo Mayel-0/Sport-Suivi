@@ -1,8 +1,49 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import { apiPost, isUnauthorized, NetworkError } from '../api';
-import { useMe } from '../auth';
+import { apiPatch, apiPost, isUnauthorized, NetworkError, type Me, type Theme } from '../api';
+import { ME_KEY, useMe } from '../auth';
 import { Page } from './Page';
+
+const THEME_OPTIONS: { value: Theme; label: string }[] = [
+  { value: 'system', label: 'Comme le téléphone' },
+  { value: 'light', label: 'Clair' },
+  { value: 'dark', label: 'Sombre' },
+];
+
+/** Thème enregistré dans le compte : il suit l'utilisateur d'un appareil à l'autre. */
+function ThemeSetting({ current }: { current: Theme }) {
+  const queryClient = useQueryClient();
+  const save = useMutation({
+    mutationFn: (theme: Theme) => apiPatch<Me>('/me', { theme }),
+    onSuccess: (me) => queryClient.setQueryData(ME_KEY, me),
+  });
+  const shown = save.isPending ? save.variables : current;
+
+  return (
+    <fieldset disabled={save.isPending}>
+      <legend>Thème</legend>
+      {THEME_OPTIONS.map((option) => (
+        <label key={option.value}>
+          <input
+            type="radio"
+            name="theme"
+            value={option.value}
+            checked={shown === option.value}
+            onChange={() => save.mutate(option.value)}
+          />
+          {option.label}
+        </label>
+      ))}
+      {save.error && (
+        <p role="alert">
+          {save.error instanceof NetworkError
+            ? 'Pas de connexion réseau : thème non enregistré.'
+            : 'Thème non enregistré. Réessayez.'}
+        </p>
+      )}
+    </fieldset>
+  );
+}
 
 export function ProfilePage() {
   const { data: me } = useMe();
@@ -23,6 +64,7 @@ export function ProfilePage() {
   return (
     <Page title="Profil">
       {me && <p>Connecté avec {me.email}</p>}
+      {me && <ThemeSetting current={me.theme} />}
       {logout.error && !isUnauthorized(logout.error) && (
         <p role="alert">
           {logout.error instanceof NetworkError
