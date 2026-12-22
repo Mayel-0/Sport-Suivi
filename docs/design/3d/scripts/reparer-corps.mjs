@@ -12,8 +12,13 @@ const ENTREE = 'source/corps-hoik.glb';
 const SORTIE = 'modeles/corps.glb';
 
 // Nappe : grille cylindrique autour de l'axe du tronc (coordonnées du modèle, en m).
-const TRONC_BAS = 0.05;       // au-dessus des fessiers ; plus bas, le bord de la nappe se voit à la hanche
-const TRONC_HAUT = 0.44;      // hauteur des aisselles ; plus haut, le bord de la nappe dépasse entre pectoraux et clavicules
+const TRONC_BAS = -0.04;      // m : bas du bassin, juste au-dessus de la fourche (les adducteurs se rejoignent vers −0,06)
+const TRONC_HAUT = 0.5;       // m : haut des aisselles, sous les clavicules (côtés et dos)
+const HAUT_AVANT = 0.44;      // m : devant, la nappe s'arrête sous le bord haut des pectoraux, sinon elle les traverse
+const AVANT = Math.cos(Math.PI / 3); // secteurs à moins de 60° de l'axe avant
+const STERNUM = Math.cos(Math.PI / 24);  // sauf le sillon du sternum (±7,5°), fermé jusqu'en haut
+const BAS_COTES = -0.1;      // m : sur les flancs (±30° autour de l'axe latéral), la nappe descend sous la hanche
+const COTES = Math.sin(Math.PI / 3);
 const PAS_Y = 0.01;
 const SECTEURS = 144;         // découpage autour de l'axe
 const ELARGIR_Y = 2;          // cases voisines parcourues pour enjamber une fente (±)
@@ -22,7 +27,6 @@ const RETRAIT = 0.006;        // m : la nappe passe 6 mm sous la surface des mus
 const BRAS_X = 0.2;           // |x| au-delà : bras, ignorés pour mesurer le tronc
 const CODES_BRAS = new Set(['biceps', 'triceps', 'forearms', 'shoulders', 'peau']);
 const COULEUR_NAPPE = 0.74;   // entre l'occlusion des bords de fentes et le gris clair des muscles
-const MEDIANE = 0.015;        // m : ligne blanche et sillon du dos, vrais creux, laissés ouverts
 const LISSAGE_TETE = 3;       // passes de mélange des couleurs de sommets autour de la couture du crâne
 
 const SENS_MIN = 0.3;          // cosinus minimal entre deux normales fusionnées
@@ -48,13 +52,13 @@ function pointsMonde(noeud) {
 
 // Rayon de la surface externe du tronc, par hauteur et par angle.
 function rayons(doc) {
-  const lignes = Math.round((TRONC_HAUT - TRONC_BAS) / PAS_Y) + 1;
+  const lignes = Math.round((TRONC_HAUT - BAS_COTES) / PAS_Y) + 1;
   const r = Array.from({ length: lignes }, () => new Float32Array(SECTEURS));
   for (const n of doc.getRoot().listNodes()) {
     if (!n.getMesh() || CODES_BRAS.has(n.getName())) continue;
     for (const [x, y, z] of pointsMonde(n)) {
-      if (y < TRONC_BAS || y > TRONC_HAUT || Math.abs(x) > BRAS_X) continue;
-      const i = Math.round((y - TRONC_BAS) / PAS_Y);
+      if (y < BAS_COTES || y > TRONC_HAUT || Math.abs(x) > BRAS_X) continue;
+      const i = Math.round((y - BAS_COTES) / PAS_Y);
       const j = Math.floor(((Math.atan2(x, z) + Math.PI) / (2 * Math.PI)) * SECTEURS) % SECTEURS;
       r[i][j] = Math.max(r[i][j], Math.hypot(x, z));
     }
@@ -80,19 +84,26 @@ function fermer(r) {
   return voisinage(voisinage(r, Math.max), Math.min).map((ligne) => ligne.map((v) => (v > RETRAIT ? v - RETRAIT : 0)));
 }
 
+// Étendue de la nappe pour une bande (y = bas de la bande, a = angle, 0 = devant).
+function dansNappe(y, a) {
+  const c = Math.cos(a);
+  if (y < TRONC_BAS - 1e-6 && Math.abs(Math.sin(a)) < COTES) return false;  // sous le bassin : flancs seulement
+  return y + PAS_Y <= HAUT_AVANT + 1e-6 || c <= AVANT || c >= STERNUM;
+}
+
 function nappe(doc, r) {
   const pos = [];
   const idx = [];
   r.forEach((ligne, i) => ligne.forEach((rayon, j) => {
     const a = ((j + 0.5) / SECTEURS) * 2 * Math.PI - Math.PI;
-    pos.push(Math.sin(a) * rayon, TRONC_BAS + i * PAS_Y, Math.cos(a) * rayon);
+    pos.push(Math.sin(a) * rayon, BAS_COTES + i * PAS_Y, Math.cos(a) * rayon);
   }));
   const s = (i, j) => i * SECTEURS + (j % SECTEURS);
   for (let i = 0; i < r.length - 1; i++) {
     for (let j = 0; j < SECTEURS; j++) {
       // pas de triangle là où une case est vide (entre les jambes, sous les bras)
+      if (!dansNappe(BAS_COTES + i * PAS_Y, ((j + 1) / SECTEURS) * 2 * Math.PI - Math.PI)) continue;
       if (![r[i][j], r[i][(j + 1) % SECTEURS], r[i + 1][j], r[i + 1][(j + 1) % SECTEURS]].every((v) => v > 0)) continue;
-      if (Math.abs(pos[s(i, j) * 3]) < MEDIANE) continue;
       idx.push(s(i, j), s(i + 1, j), s(i, j + 1), s(i, j + 1), s(i + 1, j), s(i + 1, j + 1));
     }
   }

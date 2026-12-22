@@ -23,6 +23,7 @@ node scripts/reparer-corps.mjs       # source/corps-hoik.glb → modeles/corps.g
 npx esbuild module/corps3d.js --bundle --format=esm --minify --outfile=demo/corps3d.bundle.js
 python3 -m http.server 8765          # puis http://localhost:8765/demo/essai-corps.html?code=lats&theme=sombre
 node scripts/planche.mjs             # avec le serveur lancé ; utilise le Chrome installé
+node scripts/vues.mjs                # face, dos, trois quarts : captures/verif-trous-*.png
 ```
 
 `generer-corps.mjs` part de `muscles.glb` du dépôt hoik-muscle-model (commit et empreinte dans `ATTRIBUTION.md`).
@@ -55,6 +56,6 @@ corps.detruire();
 
 ## Retouche du modèle (`scripts/reparer-corps.mjs`)
 
-- Nappe neutre (`nappe`) placée 6 mm sous la surface du tronc, de la hanche aux aisselles : elle bouche les fentes de la taille, des aisselles et du bas du dos. Calcul : rayon de la surface externe par hauteur et par angle, puis fermeture morphologique (les creux étroits sont comblés, le reste colle à la surface). Ligne blanche et sillon du dos laissés ouverts : ce sont de vrais creux.
+- Nappe neutre (`nappe`) placée 6 mm sous la surface du tronc, de la fourche aux aisselles (et sous la hanche sur les flancs) : le fond ne se voit plus à travers la taille, les aisselles, le bas-ventre, le sternum, la colonne ni entre les fessiers. Calcul : rayon de la surface externe par hauteur et par angle, puis fermeture morphologique (les creux étroits sont comblés, le reste colle à la surface). Devant, elle s'arrête sous le haut des pectoraux, sauf dans le sillon du sternum, pour ne pas les traverser.
 - Couture du crâne : normales et occlusion (couleurs de sommets) mélangées de part et d'autre.
 - Aucun muscle n'est déplacé ni déformé.
