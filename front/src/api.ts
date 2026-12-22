@@ -42,6 +42,7 @@ const withBody = (method: 'POST' | 'PATCH', body?: unknown): RequestInit => ({
 
 export const apiPost = <T>(path: string, body?: unknown) => apiFetch<T>(path, withBody('POST', body));
 export const apiPatch = <T>(path: string, body: unknown) => apiFetch<T>(path, withBody('PATCH', body));
+export const apiDelete = <T>(path: string) => apiFetch<T>(path, { method: 'DELETE' });
 
 export interface Health {
   status: 'ok' | 'degraded';
@@ -105,6 +106,12 @@ export interface ExerciseStats {
   pr: BestSet | null;
   e1rm: (BestSet & { valueKg: number }) | null;
   history: WorkoutPerformance[];
+}
+
+/** GET /api/workouts : séances du compte, la plus récente d'abord. */
+export interface WorkoutPage {
+  items: { id: string; startedAt: string; finishedAt: string | null; note: string | null; exerciseCount: number }[];
+  total: number;
 }
 
 /** GET /api/workouts/:id */

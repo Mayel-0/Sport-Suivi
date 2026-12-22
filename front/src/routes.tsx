@@ -2,10 +2,12 @@ import type { RouteObject } from 'react-router';
 import { Layout } from './Layout';
 import { ExercisePage } from './pages/ExercisePage';
 import { ExercisesPage } from './pages/ExercisesPage';
+import { HistoryPage } from './pages/HistoryPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { Page } from './pages/Page';
 import { ProfilePage } from './pages/ProfilePage';
+import { WorkoutDetailPage } from './pages/WorkoutDetailPage';
 import { WorkoutPage } from './pages/WorkoutPage';
 import { RequireAuth } from './RequireAuth';
 
@@ -23,7 +25,8 @@ export const routes: RouteObject[] = [
           { path: 'seance/:id', element: <WorkoutPage /> },
           { path: 'exercices', element: <ExercisesPage /> },
           { path: 'exercices/:id', element: <ExercisePage /> },
-          { path: 'historique', element: <Page title="Historique" /> },
+          { path: 'historique', element: <HistoryPage /> },
+          { path: 'historique/:id', element: <WorkoutDetailPage /> },
           { path: 'alimentation', element: <Page title="Alimentation" /> },
           { path: 'profil', element: <ProfilePage /> },
           { path: '*', element: <Page title="Page introuvable" /> },

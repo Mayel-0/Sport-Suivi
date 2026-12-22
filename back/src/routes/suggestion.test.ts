@@ -102,6 +102,13 @@ describe.skipIf(!testDbUrl)('proposition de séance', () => {
     expect((await suggestion(mael)).status).toBe('choose');
   });
 
+  it('supprimer une séance de l’historique corrige la proposition', async () => {
+    const id = await doWorkout(mael, 2, [ids.pecDeck]);
+    expect((await suggestion(mael)).status).toBe('suggested');
+    expect((await mael.delete(`/api/workouts/${id}`)).status).toBe(200);
+    expect((await suggestion(mael)).status).toBe('choose');
+  });
+
   it('ne lit que le compte connecté', async () => {
     await doWorkout(autre, 2, [ids.pecDeck]);
     expect((await suggestion(mael)).status).toBe('choose');
