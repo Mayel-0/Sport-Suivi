@@ -4,7 +4,7 @@ import { ApiError, apiDelete, loadErrorText } from '../api';
 
 const errorText = (err: unknown) => {
   if (err instanceof ApiError && err.status === 403) return 'Mot de passe incorrect.';
-  if (err instanceof ApiError && err.status === 429) return 'Trop de tentatives, réessayez dans 15 minutes.';
+  if (err instanceof ApiError && err.status === 429) return 'Trop de tentatives, réessaie dans 15 minutes.';
   return `Compte non supprimé. ${loadErrorText(err)}`;
 };
 

@@ -240,7 +240,7 @@ function ExerciseBlock({ exercise, pending, onEditSet, children }: ExerciseBlock
             Avant : {formatSet(record.before)}
             {record.date ? `, le ${formatDay(record.date)}` : ', plus tôt dans la séance'}
           </p>
-          <Trame reglage={TRAME_PR} className="record__trame" />
+          <Trame reglage={TRAME_PR} />
         </section>
       ) : (
         <Reperes exercise={withPrevious} loading={stats.isPending} />

@@ -122,7 +122,7 @@ const countedSetOf = (userId: string) => sql`exists (
  * Dernière fois sur chaque exercice de la page : la meilleure série de la séance terminée la
  * plus récente. Une requête pour toute la page.
  */
-async function lastPerformances(db: Db, userId: string, rows: { id: number; kind: 'weighted' | 'bodyweight' }[]) {
+export async function lastPerformances(db: Db, userId: string, rows: { id: number; kind: 'weighted' | 'bodyweight' }[]) {
   const last = new Map<number, StatSet>();
   if (!rows.length) return last;
   const found = await db

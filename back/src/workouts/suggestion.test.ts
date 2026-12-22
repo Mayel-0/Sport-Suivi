@@ -70,7 +70,7 @@ describe('choix du groupe', () => {
 
   it('le groupe choisi par l’utilisateur l’emporte, même travaillé hier', () => {
     const history = [workout(hoursAgo(20), ex('quads'))];
-    expect(chooseSplit(history, NOW, 48, 'legs')).toMatchObject({ status: 'suggested', split: { slug: 'legs' }, reason: 'Votre choix. Jambes : travaillé il y a 20 h' });
+    expect(chooseSplit(history, NOW, 48, 'legs')).toMatchObject({ status: 'suggested', split: { slug: 'legs' }, reason: 'Ton choix. Jambes : travaillé il y a 20 h' });
     expect(chooseSplit([], NOW, 48, 'push')).toMatchObject({ status: 'suggested', split: { slug: 'push' } });
   });
 

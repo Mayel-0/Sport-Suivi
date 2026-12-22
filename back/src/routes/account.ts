@@ -36,7 +36,7 @@ export function accountRouter(db: Db, { secureCookie }: { secureCookie: boolean 
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     keyGenerator: (_req, res) => `delete:${currentUser(res).id}`,
-    message: { error: 'Trop de tentatives, réessayez dans 15 minutes' },
+    message: { error: 'Trop de tentatives, réessaie dans 15 minutes' },
   });
 
   router.delete('/me', deleteLimiter, async (req, res) => {

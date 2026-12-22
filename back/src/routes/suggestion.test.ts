@@ -59,8 +59,8 @@ describe.skipIf(!testDbUrl)('proposition de séance', () => {
     expect(first.splits.map((s: { slug: string }) => s.slug)).toEqual(['push', 'pull', 'legs', 'shoulders_abs']);
 
     const legs = await suggestion(mael, '?group=legs');
-    expect(legs).toMatchObject({ status: 'suggested', split: { slug: 'legs', name: 'Jambes' } });
-    expect(legs.exercises).toEqual([{ id: ids.presse, name: expect.any(String), kind: 'weighted', alreadyDone: false }]);
+    expect(legs).toMatchObject({ status: 'suggested', split: { slug: 'legs', name: 'Jambes', muscles: expect.arrayContaining(['quads', 'glutes']) } });
+    expect(legs.exercises).toEqual([{ id: ids.presse, name: expect.any(String), kind: 'weighted', alreadyDone: false, last: null }]);
   });
 
   it('après une séance pecs, propose un autre groupe et dit pourquoi', async () => {
@@ -80,9 +80,10 @@ describe.skipIf(!testDbUrl)('proposition de séance', () => {
     await doWorkout(mael, 24 * 5, [ids.pompes]);
     await doWorkout(mael, 24 * 3, [ids.tirage]);
     await doWorkout(mael, 24 * 2, [ids.presse]);
+    await doWorkout(autre, 1, [ids.pecDeck], { weightKg: 90, reps: 8 }); // jamais visible pour Mael
     const push = await suggestion(mael, '?group=push');
-    expect(push.exercises[0]).toMatchObject({ id: ids.pompes, alreadyDone: true });
-    expect(push.exercises.slice(1).every((e: { alreadyDone: boolean }) => !e.alreadyDone)).toBe(true);
+    expect(push.exercises[0]).toMatchObject({ id: ids.pompes, alreadyDone: true, last: { reps: 10 } });
+    expect(push.exercises.slice(1).every((e: { alreadyDone: boolean; last: unknown }) => !e.alreadyDone && e.last === null)).toBe(true);
   });
 
   it('écarte les groupes récents et prend celui qui attend depuis le plus longtemps', async () => {

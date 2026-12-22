@@ -21,7 +21,7 @@ describe('accès', () => {
   it('affiche la page demandée avec une session (rechargement)', async () => {
     loggedIn();
     renderAt('/');
-    expect(await screen.findByText('API : ok · base : ok')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Accueil' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('signale une coupure réseau sans renvoyer vers la connexion', async () => {

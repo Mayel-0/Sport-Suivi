@@ -108,10 +108,10 @@ export function chooseSplit(history: PastWorkout[], now: Date, restHours = REST_
 
   if (chosen) {
     const rest = splits.find((s) => s.slug === chosen)!;
-    return { status: 'suggested', split: splitOf(chosen), reason: `Votre choix. ${describe(rest)}`, allRecent: false, splits };
+    return { status: 'suggested', split: splitOf(chosen), reason: `Ton choix. ${describe(rest)}`, allRecent: false, splits };
   }
   if (splits.every((s) => !s.lastWorkedAt)) {
-    return { status: 'choose', reason: 'Première séance : choisissez le groupe à travailler.', splits };
+    return { status: 'choose', reason: 'Première séance : choisis le groupe à travailler.', splits };
   }
 
   const rested = splits.filter((s) => !s.lastWorkedAt || hoursSince(s.lastWorkedAt, now) >= restHours);

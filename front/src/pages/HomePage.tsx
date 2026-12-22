@@ -1,14 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { apiGet, type Suggestion } from '../api';
-import { HealthStatus } from '../HealthStatus';
-import { startSuggestedWorkout, startWorkout } from '../workout/actions';
+import { apiGet, type Suggestion, type WorkoutPage } from '../api';
+import { Alerte } from '../ui/Alerte';
+import { Bas } from '../ui/Bas';
+import { finishWorkout, startSuggestedWorkout, startWorkout } from '../workout/actions';
+import { formatDay, formatSet } from '../workout/format';
+import type { LocalWorkout } from '../workout/store';
 import { SuggestedWorkout } from '../workout/SuggestedWorkout';
-import { formatDay } from '../workout/format';
+import { Scene } from './Scene';
 import { useLocalState } from '../workout/useLocalState';
-import { Page } from './Page';
+import { useNow } from '../workout/useNow';
 
+const MINUTE_MS = 60_000;
 interface WorkoutSummary {
   id: string;
   startedAt: string;
@@ -27,24 +31,85 @@ function useServerActiveWorkout(enabled: boolean) {
 
 const startTime = (iso: string) =>
   `${formatDay(iso)} à ${new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
 
 export function HomePage() {
   const local = useLocalState();
+  if (!local) {
+    return (
+      <div className="ecran-accueil">
+        <Scene muscles={[]}>
+          <h1 id="accueil-titre">Accueil</h1>
+          <p className="scene__detail" role="status">
+            Chargement…
+          </p>
+        </Scene>
+      </div>
+    );
+  }
+  return local.active ? <PausedHome workout={local.active} /> : <SuggestionHome local={local} />;
+}
+
+/** Séance en pause sur le téléphone : elle passe avant la proposition. */
+function PausedHome({ workout }: { workout: LocalWorkout }) {
+  const minutes = Math.floor((useNow(MINUTE_MS) - new Date(workout.startedAt).getTime()) / MINUTE_MS);
+  const done = workout.exercises.filter((e) => e.sets.length > 0).length;
+  const left = workout.exercises.filter((e) => e.sets.length === 0);
+  return (
+    <div className="ecran-accueil">
+      <Scene muscles={workout.muscles ?? []}>
+        <h1 id="accueil-titre">{workout.title ?? 'Séance libre'}</h1>
+        <p className="scene__pourquoi">
+          En pause, {done} {done > 1 ? 'exercices' : 'exercice'} sur {workout.exercises.length}
+        </p>
+        <p className="scene__detail">Commencée il y a {minutes} min</p>
+      </Scene>
+      <div className="pause">
+        <button className="btn" type="button" onClick={() => void finishWorkout()}>
+          Terminer sans reprendre
+        </button>
+      </div>
+      {left.length > 0 && (
+        <section className="programme" aria-labelledby="programme-titre">
+          <h2 id="programme-titre">Reste à faire</h2>
+          <ol>
+            {left.map((e) => (
+              <li key={e.id}>
+                <span>{e.name}</span>
+                {e.previous?.last ? <b>{formatSet(e.previous.last.best)}</b> : <span className="nouveau">Première fois</span>}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      <LastWorkout />
+      <Bas
+        action={
+          <Link className="btn btn--action" to={`/seance/${workout.id}`}>
+            Reprendre la séance
+          </Link>
+        }
+      />
+    </div>
+  );
+}
+
+function SuggestionHome({ local }: { local: NonNullable<ReturnType<typeof useLocalState>> }) {
   const navigate = useNavigate();
   // Envois en attente : le serveur n'est pas à jour (une fin de séance peut encore attendre).
-  const serverActive = useServerActiveWorkout(local !== undefined && !local.active && local.outbox.length === 0).data;
+  const serverActive = useServerActiveWorkout(local.outbox.length === 0).data;
 
   // Une nouvelle séance clôt côté serveur celle restée ouverte, à sa dernière série : rien n'est perdu.
   const [starting, setStarting] = useState(false);
   const startingNow = useRef(false); // un double appui arrive avant le nouveau rendu
   const [startFailed, setStartFailed] = useState(false);
-  const start = async (exercises?: Suggestion['exercises']) => {
+  const start = async (exercises?: Suggestion['exercises'], split?: NonNullable<Suggestion['split']>) => {
     if (startingNow.current) return; // double appui : une seule séance
     startingNow.current = true;
     setStarting(true);
     setStartFailed(false);
     try {
-      const workout = exercises ? await startSuggestedWorkout(exercises) : await startWorkout();
+      const workout = exercises ? await startSuggestedWorkout(exercises, split) : await startWorkout();
       navigate(`/seance/${workout.id}`);
     } catch {
       setStartFailed(true); // écriture sur le téléphone refusée : rien n'a démarré
@@ -54,28 +119,57 @@ export function HomePage() {
     }
   };
 
-  if (local?.active) {
-    return (
-      <Page title="Accueil">
-        <Link to={`/seance/${local.active.id}`}>Reprendre la séance</Link>
-        <HealthStatus />
-      </Page>
-    );
-  }
   return (
-    <Page title="Accueil">
-      {serverActive && (
-        <p>
-          Séance du {startTime(serverActive.startedAt)} pas terminée.{' '}
-          <Link to={`/seance/${serverActive.id}`}>Reprendre cette séance</Link>
-        </p>
-      )}
-      {startFailed && <p role="alert">Séance non démarrée : le téléphone n’a pas pu l’enregistrer. Réessayez.</p>}
-      {local && <SuggestedWorkout local={local} onAccept={(exercises) => void start(exercises)} starting={starting} />}
-      <button type="button" onClick={() => void start()} disabled={!local || starting}>
-        {serverActive ? 'Commencer une nouvelle séance' : 'Commencer une séance'}
-      </button>
-      <HealthStatus />
-    </Page>
+    <div className="ecran-accueil">
+      <SuggestedWorkout
+        local={local}
+        starting={starting}
+        freeLabel={serverActive ? 'Commencer une nouvelle séance' : 'Commencer une séance'}
+        onAccept={(exercises, split) => void start(exercises, split)}
+        onFree={() => void start()}
+        after={<LastWorkout />}
+      >
+        {serverActive && (
+          <div className="pause">
+            <p>Séance du {startTime(serverActive.startedAt)} pas terminée.</p>
+            <Link className="btn" to={`/seance/${serverActive.id}`}>
+              Reprendre cette séance
+            </Link>
+          </div>
+        )}
+        {startFailed && (
+          <div className="accueil__alerte">
+            <Alerte bloc>Séance non démarrée : le téléphone n’a pas pu l’enregistrer. Réessaie.</Alerte>
+          </div>
+        )}
+      </SuggestedWorkout>
+    </div>
+  );
+}
+
+/** Dernière séance terminée. Rien d'affiché hors ligne : pas de chiffre inventé. */
+function LastWorkout() {
+  const { data } = useQuery({
+    queryKey: ['workouts', 'last'],
+    queryFn: () => apiGet<WorkoutPage>('/workouts?limit=5'),
+    select: (page) => page.items.find((w) => w.finishedAt) ?? null,
+  });
+  if (!data?.finishedAt) return null;
+  const minutes = Math.round((new Date(data.finishedAt).getTime() - new Date(data.startedAt).getTime()) / MINUTE_MS);
+  const day = new Date(data.startedAt).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+  return (
+    <section className="derniere" aria-labelledby="derniere-titre">
+      <h2 id="derniere-titre">Dernière séance</h2>
+      <p>
+        <strong>{data.split?.name ?? 'Séance libre'}</strong>
+        <span>{day}</span>
+      </p>
+      <p>
+        <span>
+          {plural(data.exerciseCount, 'exercice')}, {minutes} min
+        </span>
+        {data.hasPr && <span className="pr">PR battu</span>}
+      </p>
+    </section>
   );
 }

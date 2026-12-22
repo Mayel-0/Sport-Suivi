@@ -102,7 +102,7 @@ describe('suppression du compte', () => {
     await open();
     fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'faux' } });
     fireEvent.click(screen.getByRole('button', { name: 'Supprimer définitivement' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Trop de tentatives, réessayez dans 15 minutes.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Trop de tentatives, réessaie dans 15 minutes.');
   });
 
   it('annuler referme sans rien envoyer', async () => {

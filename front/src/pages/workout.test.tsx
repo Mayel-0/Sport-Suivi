@@ -53,6 +53,7 @@ function fakeServer() {
       if (method === 'GET' && path in server.extra) return json(200, server.extra[path]);
       if (method === 'GET' && path === '/workouts?active=true&limit=1') return json(200, { items: [], total: 0 });
       if (method === 'GET' && path.startsWith('/workouts/suggestion')) return json(200, NO_SUGGESTION);
+      if (method === 'GET' && path.startsWith('/workouts?limit=')) return json(200, { items: [], total: 0 });
       if (path === '/auth/logout') {
         server.loggedIn = false;
         return json(200, {});
@@ -74,6 +75,7 @@ function fakeServer() {
 
 async function startAndAddPecDeck(startLabel = 'Commencer une séance') {
   renderAt('/');
+  await screen.findByRole('heading', { level: 1, name: 'Quel groupe aujourd’hui ?' }); // proposition chargée
   const start = await screen.findByRole('button', { name: startLabel });
   await waitFor(() => expect(start).toBeEnabled()); // données locales lues
   fireEvent.click(start);
@@ -362,6 +364,7 @@ describe('séance restée ouverte sur le serveur', () => {
     server.extra['/workouts?active=true&limit=1'] = { items: [{ id: OPEN, startedAt: openWorkout.startedAt }], total: 1 };
     server.extra[`/workouts/${OPEN}`] = openWorkout;
     renderAt('/');
+    await screen.findByRole('heading', { level: 1, name: 'Quel groupe aujourd’hui ?' });
     fireEvent.click(await screen.findByRole('link', { name: 'Reprendre cette séance' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Pec deck (butterfly)' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Corriger la série 1, 55 kg × 12' })).toBeInTheDocument();

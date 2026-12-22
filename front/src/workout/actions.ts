@@ -29,9 +29,17 @@ const mapExercise = (workout: LocalWorkout, weId: string, fn: (e: LocalWorkout['
   exercises: workout.exercises.map((e) => (e.id === weId ? fn(e) : e)),
 });
 
+/** Groupe de la séance proposée : son nom et ses muscles. */
+type WorkoutSplit = { name: string; muscles: readonly string[] };
+
 /** Démarre une séance, sauf s'il y en a déjà une en cours (on la renvoie). */
-export async function startWorkout(title?: string): Promise<LocalWorkout> {
-  const workout: LocalWorkout = { id: newId(), startedAt: new Date().toISOString(), exercises: [], ...(title && { title }) };
+export async function startWorkout(split?: WorkoutSplit): Promise<LocalWorkout> {
+  const workout: LocalWorkout = {
+    id: newId(),
+    startedAt: new Date().toISOString(),
+    exercises: [],
+    ...(split && { title: split.name, muscles: [...split.muscles] }),
+  };
   const state = await transact((s) =>
     s.active
       ? s
@@ -46,8 +54,8 @@ export async function startWorkout(title?: string): Promise<LocalWorkout> {
 }
 
 /** Séance proposée acceptée : une séance avec ses exercices, enregistrée sur le téléphone d'abord. */
-export async function startSuggestedWorkout(exercises: Pick<Exercise, 'id' | 'name' | 'kind'>[], title?: string): Promise<LocalWorkout> {
-  const workout = await startWorkout(title);
+export async function startSuggestedWorkout(exercises: Pick<Exercise, 'id' | 'name' | 'kind'>[], split?: WorkoutSplit): Promise<LocalWorkout> {
+  const workout = await startWorkout(split);
   for (const exercise of exercises) await addExercise(exercise);
   return workout;
 }
