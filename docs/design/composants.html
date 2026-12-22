@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Composants de base — Sport-Suivi (planche)</title>
+<link rel="stylesheet" href="maquettes.css">
+<style>
+  body { background: #777b82; }
+  .planches { display: flex; flex-wrap: wrap; gap: 24px; padding: 24px; justify-content: center; }
+  .planche { width: 390px; background: var(--c-fond); color: var(--c-encre); padding: 20px 16px 24px; border-radius: 12px; display: grid; gap: 14px; align-content: start; }
+  .planche > h2 { font: 700 1.5625rem/1 var(--f-chiffres); }
+  .planche h3 { font: 600 .8125rem/1.2 var(--f-texte); color: var(--c-encre-2); margin-top: 8px; }
+  .palette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .palette div { height: 44px; border-radius: 4px; border: 1px solid var(--c-trait-doux); }
+  .palette p { font-size: .75rem; color: var(--c-encre-2); }
+  .type .chiffre { font-size: 3.5rem; font-weight: 700; }
+  .ligne { display: flex; gap: 8px; }
+  .ligne .btn { flex: 1; }
+  .planche .nav-bas { position: static; padding-bottom: 0; border-radius: 8px; }
+  .planche .series { margin: 0; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-moins" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></symbol>
+  <symbol id="i-nuage" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .7-7.9A6 6 0 0 0 6.2 9 4.5 4.5 0 0 0 7 18z"/><path d="M3 3l18 18"/></symbol>
+  <symbol id="i-pr" viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></symbol>
+  <symbol id="i-maison" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+  <symbol id="i-haltere" viewBox="0 0 24 24"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></symbol>
+  <symbol id="i-liste" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></symbol>
+  <symbol id="i-perso" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
+</svg>
+<div class="planches" id="planches"></div>
+<template id="modele">
+  <section class="planche">
+    <h2></h2>
+    <h3>Couleurs : fond, surface, encre, rouge / erreur, hors ligne, PR, trait</h3>
+    <div class="palette">
+      <div style="background:var(--c-fond)"></div><div style="background:var(--c-surface)"></div><div style="background:var(--c-encre)"></div><div style="background:var(--c-rouge)"></div>
+      <div style="background:var(--c-erreur)"></div><div style="background:var(--c-horsligne)"></div><div style="background:var(--c-pr)"></div><div style="background:var(--c-trait)"></div>
+    </div>
+    <h3>Typographie : Barlow Condensed (chiffres, titres) · Barlow (texte)</h3>
+    <div class="type"><span class="chiffre">67,5</span> <span class="chiffre" style="font-size:1.75rem;font-weight:700">Presse pectorale</span><p>Texte courant en Barlow 16 px, interligne 1,45.</p></div>
+    <h3>Boutons</h3>
+    <button class="btn btn--action">Valider <span class="btn__detail chiffre">60 kg × 8</span></button>
+    <div class="ligne"><button class="btn btn--second">Secondaire</button><button class="btn btn--action" style="min-height:48px;font-size:1.25rem" disabled>Désactivé</button></div>
+    <h3>Champ à pas (poids, répétitions)</h3>
+    <div class="pas">
+      <button aria-label="Retirer 2,5 kg"><svg class="ico"><use href="#i-moins"/></svg></button>
+      <label><span class="vh">Poids en kilos</span><input inputmode="decimal" value="62,5"><span class="unite">kg</span></label>
+      <button aria-label="Ajouter 2,5 kg"><svg class="ico"><use href="#i-plus"/></svg></button>
+    </div>
+    <div class="champ"><label>Email</label><input type="email" value="mael@exemple.fr"></div>
+    <h3>Repères dernière fois / PR</h3>
+    <dl class="reperes" style="margin:0">
+      <div class="repere"><dt>Dernière fois · 19 déc.</dt><dd>60 × 8 · 8 · 7</dd></div>
+      <div class="repere repere--pr"><dt>PR</dt><dd>65 kg × 5</dd></div>
+    </dl>
+    <h3>Lignes de série</h3>
+    <ol class="series">
+      <li class="serie"><span class="serie__n">S1</span><span class="serie__val">60 <span>kg ×</span> 8</span><span class="serie__etat"><svg class="ico"><use href="#i-ok"/></svg>Validée</span></li>
+      <li class="serie"><span class="serie__n">S2</span><span class="serie__val">60 <span>kg ×</span> 8</span><span class="serie__etat serie__etat--attente"><svg class="ico"><use href="#i-nuage"/></svg>En attente</span></li>
+      <li class="serie"><span class="serie__n">S3</span><span class="serie__val">60 <span>kg ×</span> 8</span><span class="serie__etat serie__etat--erreur"><svg class="ico"><use href="#i-alerte"/></svg>Non envoyée</span></li>
+      <li class="serie serie--pr"><span class="serie__n">S4</span><span class="serie__val">67,5 <span>kg ×</span> 5</span><span class="serie__etat"><svg class="ico"><use href="#i-pr"/></svg>PR</span></li>
+    </ol>
+    <h3>Bandeaux d'état</h3>
+    <div class="bandeau bandeau--erreur"><svg class="ico"><use href="#i-alerte"/></svg><p><strong>Erreur</strong>Ambre, icône triangle, texte explicite.</p></div>
+    <div class="bandeau bandeau--horsligne"><svg class="ico"><use href="#i-nuage"/></svg><p><strong>Hors connexion</strong>Bleu acier, nuage barré.</p></div>
+    <div class="bandeau bandeau--pr" style="animation:none"><svg class="ico"><use href="#i-pr"/></svg><p><strong>Nouveau PR</strong>Rouge de marque, étoile.</p></div>
+    <h3>Navigation basse</h3>
+    <nav class="nav-bas">
+      <a href="#" aria-current="page"><svg class="ico"><use href="#i-maison"/></svg>Accueil</a>
+      <a href="#"><svg class="ico"><use href="#i-haltere"/></svg>Exercices</a>
+      <a href="#"><svg class="ico"><use href="#i-liste"/></svg>Historique</a>
+      <a href="#"><svg class="ico"><use href="#i-perso"/></svg>Profil</a>
+    </nav>
+  </section>
+</template>
+<script>
+  // Même planche dans les deux thèmes, pour comparer.
+  const modele = document.getElementById("modele");
+  for (const [theme, titre] of [["sombre", "Salle (sombre, recommandé)"], ["clair", "Plein jour (clair)"]]) {
+    const planche = modele.content.cloneNode(true);
+    planche.querySelector(".planche").dataset.theme = theme;
+    planche.querySelector("h2").textContent = titre;
+    document.getElementById("planches").append(planche);
+  }
+</script>
+</body>
+</html>

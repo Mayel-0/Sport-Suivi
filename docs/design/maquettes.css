@@ -1,0 +1,194 @@
+/* Sport-Suivi — styles partagés des maquettes (Léa, MAEL-463).
+   Miroir CSS de tokens.scss pour les maquettes statiques. Ce n'est pas du code de prod :
+   Paul repart de tokens.scss et des fiches de passation. */
+
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap");
+
+:root, [data-theme="sombre"] {
+  --c-fond: #111214; --c-surface: #1b1d20; --c-surface-2: #26292d;
+  --c-trait: #6b7079; --c-trait-doux: #2e3135;
+  --c-encre: #f3f4f5; --c-encre-2: #a8aeb5;
+  --c-rouge: #d42219; --c-rouge-texte: #ff5b4f; --c-sur-rouge: #fff; --c-pr: #ff5b4f;
+  --c-erreur: #f4ab3e; --c-fond-erreur: #2c2213;
+  --c-horsligne: #9cc0e6; --c-fond-horsligne: #18212c;
+  --c-focus: #fff; --ombre: none;
+  color-scheme: dark;
+}
+[data-theme="clair"] {
+  --c-fond: #e9ebee; --c-surface: #fff; --c-surface-2: #f3f4f6;
+  --c-trait: #8d939b; --c-trait-doux: #dfe2e6;
+  --c-encre: #141619; --c-encre-2: #545b64;
+  --c-rouge: #c4161c; --c-rouge-texte: #b3141a; --c-sur-rouge: #fff; --c-pr: #b3141a;
+  --c-erreur: #7f4600; --c-fond-erreur: #fcefd9;
+  --c-horsligne: #23507d; --c-fond-horsligne: #e3ecf6;
+  --c-focus: #141619; --ombre: 0 1px 2px rgba(20, 22, 25, .12);
+  color-scheme: light;
+}
+
+:root {
+  --f-chiffres: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --f-texte: "Barlow", "Helvetica Neue", Arial, sans-serif;
+  --sure-haut: env(safe-area-inset-top, 0px);
+  --sure-bas: env(safe-area-inset-bottom, 0px);
+  --courbe: cubic-bezier(.2, .8, .2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100dvh;
+  background: var(--c-fond); color: var(--c-encre);
+  font: 400 1rem/1.45 var(--f-texte);
+  -webkit-tap-highlight-color: transparent;
+}
+/* Sur bureau : l'app reste une colonne de téléphone centrée, rien de plus. */
+.app { max-width: 480px; margin: 0 auto; overflow-x: clip; min-height: 100dvh; display: flex; flex-direction: column; position: relative; }
+h1, h2, h3, p, ol, ul, dl, dd { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.chiffre { font-family: var(--f-chiffres); font-variant-numeric: tabular-nums; line-height: 1.05; }
+svg.ico { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ── Boutons ─────────────────────────────────────── */
+.btn {
+  min-height: 48px; padding: 0 16px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: 600 1.25rem/1 var(--f-chiffres); letter-spacing: .01em;
+  border: 2px solid transparent; transition: transform 120ms var(--courbe);
+}
+.btn:active { transform: scale(.98); }
+.btn--action { background: var(--c-rouge); color: var(--c-sur-rouge); min-height: 64px; width: 100%; font-size: 1.5625rem; font-weight: 700; }
+.btn--action .btn__detail { font-weight: 500; opacity: .9; }
+.btn--second { background: transparent; border-color: var(--c-trait); color: var(--c-encre); }
+.btn--texte { background: none; color: var(--c-encre); text-decoration: underline; text-underline-offset: 4px; font-family: var(--f-texte); font-size: 1rem; font-weight: 500; }
+.btn-ico { width: 48px; height: 48px; border-radius: 8px; display: grid; place-items: center; background: none; border: 0; color: var(--c-encre); }
+
+/* ── Barre de statut simulée (captures seulement) ── */
+.statut-os { height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; font: 600 15px/1 -apple-system, sans-serif; }
+.statut-os__heure { letter-spacing: -.01em; }
+.statut-os__ico { display: flex; gap: 6px; align-items: center; }
+.statut-os__ico i { display: block; width: 18px; height: 10px; border-radius: 2px; background: currentColor; opacity: .9; }
+.statut-os__ico i:first-child { width: 16px; height: 9px; clip-path: polygon(0 100%, 100% 0, 100% 100%); border-radius: 0; }
+.indicateur-accueil { position: fixed; bottom: 8px; left: 50%; width: 134px; height: 5px; border-radius: 3px; background: var(--c-encre); transform: translateX(-50%); opacity: .8; z-index: 20; pointer-events: none; }
+
+/* ── Bandeaux d'état ─────────────────────────────── */
+.bandeau { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; font-size: 1rem; line-height: 1.35; }
+.bandeau strong { display: block; font-weight: 600; }
+.bandeau--erreur { background: var(--c-fond-erreur); color: var(--c-erreur); border-left: 4px solid var(--c-erreur); }
+.bandeau--horsligne { background: var(--c-fond-horsligne); color: var(--c-horsligne); }
+.bandeau .btn { margin-left: auto; min-height: 48px; color: inherit; border-color: currentColor; font-size: 1.125rem; align-self: center; }
+
+/* ── Navigation basse (hors séance) ──────────────── */
+.nav-bas { position: sticky; bottom: 0; background: var(--c-surface); border-top: 1px solid var(--c-trait-doux); padding-bottom: max(var(--sure-bas), 20px); display: grid; grid-template-columns: repeat(4, 1fr); box-shadow: var(--ombre); }
+.nav-bas a { min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--c-encre-2); text-decoration: none; font-size: .8rem; font-weight: 500; }
+.nav-bas a[aria-current="page"] { color: var(--c-encre); }
+.nav-bas a[aria-current="page"] svg { color: var(--c-rouge-texte); }
+
+/* ── Champs texte (connexion) ────────────────────── */
+.champ { display: grid; gap: 6px; }
+.champ label { font-size: .875rem; font-weight: 600; color: var(--c-encre-2); }
+.champ input { min-height: 56px; padding: 0 16px; border-radius: 8px; border: 2px solid var(--c-trait); background: var(--c-surface); font-size: 1.0625rem; width: 100%; }
+.champ input:focus-visible { border-color: var(--c-focus); outline-offset: 0; }
+.champ__mdp { position: relative; }
+.champ__mdp input { padding-right: 64px; }
+.champ__mdp .btn-ico { position: absolute; right: 4px; top: 4px; }
+
+/* ── Squelette (chargement) ──────────────────────── */
+.squelette { display: block; height: 1em; border-radius: 4px; background: var(--c-surface-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .squelette { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .55; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; animation: none !important; }
+}
+
+/* ══ Composants de l'écran séance ══ */
+/* ── En-tête de séance ── */
+.haut { position: sticky; top: 0; z-index: 5; background: var(--c-fond); }
+.haut__barre { display: flex; align-items: center; gap: 4px; padding: 0 8px 4px; }
+.haut__titre { flex: 1; min-width: 0; }
+.haut__titre h2 { font: 700 1.25rem/1.1 var(--f-chiffres); }
+.haut__titre p { font-size: .875rem; color: var(--c-encre-2); }
+.sync { display: flex; align-items: center; gap: 6px; padding: 0 8px; font-size: .875rem; font-weight: 500; color: var(--c-encre-2); min-height: 48px; }
+.sync svg { width: 18px; height: 18px; }
+.sync--attente { color: var(--c-horsligne); }
+.sync--erreur { color: var(--c-erreur); }
+
+/* ── Pastilles d'exercices (navigation dans la séance) ── */
+.exos { display: flex; gap: 8px; overflow-x: auto; padding: 4px 16px 12px; scrollbar-width: none; border-bottom: 1px solid var(--c-trait-doux); }
+.exos::-webkit-scrollbar { display: none; }
+.exos a { flex: none; min-height: 48px; display: flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: 8px; border: 2px solid var(--c-trait-doux); color: var(--c-encre-2); text-decoration: none; font: 600 1.0625rem/1 var(--f-chiffres); white-space: nowrap; }
+.exos a svg { width: 18px; height: 18px; }
+.exos a[aria-current="step"] { border-color: var(--c-encre); color: var(--c-encre); }
+.exos a.fait { color: var(--c-encre-2); }
+
+/* ── Exercice courant ── */
+main { flex: 1; padding: 12px 16px 24px; }
+.exo__nom { font: 700 1.75rem/1 var(--f-chiffres); letter-spacing: -.005em; }
+.exo__muscle { margin-top: 4px; color: var(--c-encre-2); font-size: .9375rem; }
+
+.reperes { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: 12px; background: var(--c-trait-doux); border-radius: 8px; overflow: hidden; }
+.repere { background: var(--c-surface); padding: 8px 12px 10px; box-shadow: var(--ombre); }
+.repere dt { font-size: .8125rem; font-weight: 600; color: var(--c-encre-2); }
+.repere dd { font: 600 1.5rem/1.1 var(--f-chiffres); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.repere small { display: block; font-size: .8125rem; color: var(--c-encre-2); margin-top: 2px; }
+.repere--pr dt { color: var(--c-pr); }
+.repere--pr.battu { background: var(--c-rouge); color: var(--c-sur-rouge); }
+.repere--pr.battu dt, .repere--pr.battu small { color: var(--c-sur-rouge); }
+
+/* ── Séries ── */
+.series { margin-top: 8px; }
+.serie { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; min-height: 48px; border-bottom: 1px solid var(--c-trait-doux); }
+.serie__n { font: 600 1rem/1 var(--f-chiffres); color: var(--c-encre-2); }
+.serie__val { font: 600 1.5625rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
+.serie__val span { font-size: 1.125rem; color: var(--c-encre-2); font-weight: 500; }
+.serie__etat { display: flex; align-items: center; gap: 6px; font-size: .875rem; color: var(--c-encre-2); }
+.serie__etat svg { width: 20px; height: 20px; }
+.serie__etat--attente { color: var(--c-horsligne); }
+.serie__etat--erreur { color: var(--c-erreur); font-weight: 600; }
+.serie--pr { border-left: 4px solid var(--c-pr); padding-left: 8px; margin-left: -12px; }
+.serie--pr .serie__etat { color: var(--c-pr); font-weight: 600; }
+.serie--echauf .serie__val { color: var(--c-encre-2); }
+
+/* ── Saisie de la série en cours ── */
+.saisie { display: grid; gap: 8px; }
+.saisie__tete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.saisie__tete h3 { font: 700 1.25rem/1.1 var(--f-chiffres); }
+.saisie__tete p { font-size: .875rem; color: var(--c-encre-2); }
+.saisie__tete b { color: var(--c-encre); font-weight: 600; }
+.pas { display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; align-items: center; }
+.pas button { height: 60px; border-radius: 8px; border: 2px solid var(--c-trait); background: var(--c-surface-2); display: grid; place-items: center; }
+.pas button svg { width: 26px; height: 26px; stroke-width: 2.5; }
+.pas label { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; height: 60px; border-radius: 8px; background: var(--c-fond); border: 2px solid var(--c-trait); }
+.pas label:focus-within { border-color: var(--c-focus); }
+.pas input { border: 0; background: none; padding: 0; text-align: right; font: 700 3.5rem/1 var(--f-chiffres); height: 52px; padding-top: 2px; width: 100%; text-align: center; font-variant-numeric: tabular-nums; outline: none; }
+.pas .unite { position: absolute; right: 12px; bottom: 12px; font: 500 1.25rem/1 var(--f-chiffres); color: var(--c-encre-2); }
+
+/* ── Zone d'actions (bas, au pouce) ── */
+.actions { position: sticky; bottom: 0; z-index: 5; background: var(--c-surface); border-top: 1px solid var(--c-trait-doux); border-radius: 12px 12px 0 0; padding: 12px 16px max(var(--sure-bas), 22px); display: grid; gap: 8px; box-shadow: var(--ombre); }
+.bascule { flex: none; font-family: var(--f-texte); font-size: 1rem; font-weight: 500; padding: 0 12px; }
+.bascule .case { width: 22px; height: 22px; border-radius: 4px; border: 2px solid var(--c-trait); }
+.btn--action[disabled] { background: var(--c-surface-2); color: var(--c-encre-2); }
+
+/* ── Bandeau PR ── */
+.bandeau--pr { background: var(--c-rouge); color: var(--c-sur-rouge); align-items: center; }
+.bandeau--pr .chiffre { font-size: 1.5rem; font-weight: 700; display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  .bandeau--pr { animation: tampon 600ms var(--courbe) both; }
+  @keyframes tampon { from { transform: scale(1.06); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+
+/* ── État vide ── */
+.vide__texte { margin-top: 8px; color: var(--c-encre-2); }
+.habituels { margin-top: 20px; }
+.habituels h3 { font: 600 1.0625rem/1.2 var(--f-texte); }
+.habituel { display: grid; grid-template-columns: 1fr 48px; align-items: center; gap: 8px; min-height: 64px; border-bottom: 1px solid var(--c-trait-doux); }
+.habituel b { display: block; font: 600 1.25rem/1.1 var(--f-chiffres); }
+.habituel span { font-size: .875rem; color: var(--c-encre-2); }
+.habituel .btn-ico { border: 2px solid var(--c-trait); }
+
+[hidden] { display: none !important; }

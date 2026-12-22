@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr" data-theme="sombre">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Accueil — Sport-Suivi (maquette)</title>
+<link rel="stylesheet" href="maquettes.css">
+<!-- Maquette statique. Thème : ?theme=clair. Données d'exemple inventées. -->
+<style>
+  main { flex: 1; padding: 8px 16px 24px; }
+  .date { font-size: .875rem; color: var(--c-encre-2); font-weight: 500; }
+  .page-titre { font: 700 1.25rem/1.1 var(--f-chiffres); margin-top: 2px; color: var(--c-encre-2); }
+
+  .prop { margin-top: 12px; }
+  .prop__groupe { font: 700 3.05rem/.95 var(--f-chiffres); letter-spacing: -.01em; }
+  .prop__raison { display: flex; gap: 8px; margin-top: 10px; font-size: 1rem; line-height: 1.35; }
+  .prop__raison svg { color: var(--c-rouge-texte); margin-top: 1px; width: 20px; height: 20px; }
+  .prop__raison b { font-weight: 600; }
+
+  .plan { margin-top: 16px; border-top: 1px solid var(--c-trait-doux); counter-reset: exo; }
+  .plan li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; min-height: 52px; border-bottom: 1px solid var(--c-trait-doux); counter-increment: exo; }
+  .plan li::before { content: counter(exo); font: 600 1rem/1 var(--f-chiffres); color: var(--c-encre-2); }
+  .plan b { font: 600 1.25rem/1.1 var(--f-chiffres); }
+  .plan span { font: 500 1.0625rem/1 var(--f-chiffres); color: var(--c-encre-2); font-variant-numeric: tabular-nums; text-align: right; }
+  .plan .nouveau { font-family: var(--f-texte); font-size: .875rem; }
+
+  .prop__autres { display: flex; gap: 8px; margin-top: 12px; }
+  .prop__autres .btn { flex: 1; font-family: var(--f-texte); font-size: 1rem; font-weight: 500; }
+
+  .derniere { margin-top: 28px; }
+  .derniere h2 { font: 600 1rem/1.2 var(--f-texte); color: var(--c-encre-2); }
+  .derniere a { display: block; margin-top: 8px; padding: 12px 14px; border-radius: 8px; background: var(--c-surface); color: inherit; text-decoration: none; box-shadow: var(--ombre); }
+  .derniere__tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .derniere__tete b { font: 700 1.25rem/1.1 var(--f-chiffres); }
+  .derniere__tete span { font-size: .875rem; color: var(--c-encre-2); }
+  .derniere p { margin-top: 4px; font-size: .9375rem; color: var(--c-encre-2); }
+  .derniere .pr { color: var(--c-pr); font-weight: 600; }
+
+  .bas { position: sticky; bottom: 0; z-index: 5; }
+  .bas .nav-bas { position: static; }
+  .depart { padding: 12px 16px; background: linear-gradient(to bottom, transparent, var(--c-fond) 12px); }
+</style>
+</head>
+<body>
+<div class="app">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-horloge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-maison" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+    <symbol id="i-haltere" viewBox="0 0 24 24"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></symbol>
+    <symbol id="i-liste" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></symbol>
+    <symbol id="i-perso" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
+  </svg>
+  <div class="statut-os" aria-hidden="true"><span class="statut-os__heure">18:02</span><span class="statut-os__ico"><i></i><i></i></span></div>
+
+  <main>
+    <p class="date">Mardi 22 décembre</p>
+    <h1 class="page-titre">Prochaine séance</h1>
+
+    <section class="prop" aria-labelledby="prop-groupe">
+      <p class="prop__groupe" id="prop-groupe">Dos / biceps</p>
+      <p class="prop__raison"><svg class="ico"><use href="#i-horloge"/></svg><span><b>Dos : pas travaillé depuis 6 jours.</b> Pecs et triceps faits hier, on les laisse récupérer.</span></p>
+
+      <ol class="plan" aria-label="Exercices proposés">
+        <li><b>Tirage vertical</b><span>55 kg × 10</span></li>
+        <li><b>Rowing assis machine</b><span>50 kg × 10</span></li>
+        <li><b>Tirage horizontal poulie</b><span>45 kg × 12</span></li>
+        <li><b>Curl haltères</b><span>14 kg × 10</span></li>
+        <li><b>Curl pupitre machine</b><span class="nouveau">Jamais fait</span></li>
+      </ol>
+
+      <div class="prop__autres">
+        <button class="btn btn--second">Autre groupe</button>
+        <button class="btn btn--second">Modifier la liste</button>
+      </div>
+    </section>
+
+    <section class="derniere" aria-labelledby="derniere-titre">
+      <h2 id="derniere-titre">Dernière séance</h2>
+      <a href="#">
+        <div class="derniere__tete"><b>Pecs / triceps</b><span>Hier · 52 min</span></div>
+        <p>4 exercices, 15 séries · <span class="pr">1 PR : presse pectorale 67,5 kg × 5</span></p>
+      </a>
+    </section>
+  </main>
+
+  <div class="bas">
+  <div class="depart">
+    <button class="btn btn--action">Commencer</button>
+  </div>
+  <nav class="nav-bas" aria-label="Navigation principale">
+    <a href="#" aria-current="page"><svg class="ico"><use href="#i-maison"/></svg>Accueil</a>
+    <a href="#"><svg class="ico"><use href="#i-haltere"/></svg>Exercices</a>
+    <a href="#"><svg class="ico"><use href="#i-liste"/></svg>Historique</a>
+    <a href="#"><svg class="ico"><use href="#i-perso"/></svg>Profil</a>
+  </nav>
+  </div>
+  <div class="indicateur-accueil" aria-hidden="true"></div>
+</div>
+<script>
+  const theme = new URLSearchParams(location.search).get("theme");
+  if (theme) document.documentElement.dataset.theme = theme;
+</script>
+</body>
+</html>

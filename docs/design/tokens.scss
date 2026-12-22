@@ -1,0 +1,127 @@
+// Sport-Suivi — tokens de design (Léa, MAEL-463)
+// Proposition à valider par Mael. Source de vérité pour Paul : à copier dans front/src/styles/.
+// Les maquettes HTML utilisent les mêmes valeurs en variables CSS (maquettes.css).
+//
+// Deux thèmes partagent les mêmes noms de rôles : on change de thème en changeant
+// l'attribut data-theme sur <html>, jamais les composants.
+
+// ─── Polices ─────────────────────────────────────────────────────────
+// Barlow Condensed : chiffres et titres. Dessin inspiré des panneaux routiers
+// et des marquages de machines, étroit : 3 chiffres de 48 px tiennent dans 90 px.
+// Barlow : textes courants, même squelette, plus lisible en petit.
+// Auto-hébergées (@fontsource/barlow, @fontsource/barlow-condensed), sous-ensemble latin.
+$font-chiffres: "Barlow Condensed", "Arial Narrow", sans-serif;
+$font-texte: "Barlow", "Helvetica Neue", Arial, sans-serif;
+
+$poids-normal: 400;
+$poids-moyen: 500;
+$poids-fort: 600;
+$poids-noir: 700;
+
+// Échelle : ratio 1,25 (tierce majeure) depuis 16 px. Mobile seulement, pas de fluide :
+// l'app sert à 360-430 px, le bureau garde les mêmes tailles.
+$taille-xs: 0.8rem;    // 12,8 px — mentions (date de la dernière fois)
+$taille-s: 0.875rem;   // 14 px — libellés de champs, méta
+$taille-m: 1rem;       // 16 px — texte courant, minimum des champs (évite le zoom iOS)
+$taille-l: 1.25rem;    // 20 px — boutons, valeurs de référence
+$taille-xl: 1.5625rem; // 25 px — nom de l'exercice
+$taille-2xl: 1.953rem; // 31 px — titres d'écran
+$taille-3xl: 2.441rem; // 39 px — valeurs des séries faites
+$taille-chiffre: 3.5rem; // 56 px — poids et reps en saisie, lisibles à bout de bras
+
+$interligne-serre: 1.05; // chiffres condensés
+$interligne-texte: 1.45;
+
+// ─── Couleurs : thème sombre « Salle » (recommandé) ──────────────────
+// Rouge disque : le rouge des disques de 25 kg en compétition. Marque et action, jamais erreur.
+// Ambre : erreurs. Bleu acier : hors connexion. Les deux viennent toujours avec icône + texte.
+$sombre: (
+  "fond": #111214,         // presque noir neutre : pas d'éblouissement en salle sombre, économie OLED
+  "surface": #1b1d20,      // cartes, zone d'actions
+  "surface-2": #26292d,    // champs, boutons secondaires
+  "trait": #6b7079,        // contours de champs et de boutons (3,4:1 sur surface)
+  "trait-doux": #2e3135,   // séparateurs décoratifs uniquement
+  "encre": #f3f4f5,        // texte principal (17,0:1 sur fond)
+  "encre-2": #a8aeb5,      // texte secondaire (6,5:1 sur surface-2)
+  "rouge": #d42219,        // fond des boutons d'action, blanc dessus 5,2:1 ; 3,6:1 contre le fond
+  "rouge-texte": #ff5b4f,  // rouge en texte ou icône sur fond sombre (6,1:1 sur fond, 5,5:1 sur surface)
+  "sur-rouge": #ffffff,
+  "pr": #ff5b4f,           // PR battu = moment de marque, même rouge
+  "erreur": #f4ab3e,       // ambre (8,0:1 sur fond-erreur)
+  "fond-erreur": #2c2213,
+  "horsligne": #9cc0e6,    // bleu acier (8,6:1 sur fond-horsligne)
+  "fond-horsligne": #18212c,
+  "focus": #ffffff,
+);
+
+// ─── Couleurs : thème clair « Plein jour » ───────────────────────────
+$clair: (
+  "fond": #e9ebee,         // gris béton froid, pas de crème
+  "surface": #ffffff,
+  "surface-2": #f3f4f6,
+  "trait": #8d939b,        // contours de champs (3,1:1 sur blanc)
+  "trait-doux": #dfe2e6,
+  "encre": #141619,
+  "encre-2": #545b64,      // 6,2:1 sur surface-2
+  "rouge": #c4161c,        // blanc dessus 6,0:1
+  "rouge-texte": #b3141a,  // 6,9:1 sur blanc
+  "sur-rouge": #ffffff,
+  "pr": #b3141a,
+  "erreur": #7f4600,       // 6,6:1 sur fond-erreur
+  "fond-erreur": #fcefd9,
+  "horsligne": #23507d,    // 7,0:1 sur fond-horsligne
+  "fond-horsligne": #e3ecf6,
+  "focus": #141619,
+);
+
+@mixin theme($couleurs) {
+  @each $nom, $valeur in $couleurs {
+    --c-#{$nom}: #{$valeur};
+  }
+}
+
+:root,
+[data-theme="sombre"] {
+  @include theme($sombre);
+  color-scheme: dark;
+}
+
+[data-theme="clair"] {
+  @include theme($clair);
+  color-scheme: light;
+}
+
+// ─── Espacements : base 4, rythme 8 ──────────────────────────────────
+$espace-1: 0.25rem; // 4
+$espace-2: 0.5rem;  // 8
+$espace-3: 0.75rem; // 12
+$espace-4: 1rem;    // 16 — marge latérale des écrans
+$espace-5: 1.5rem;  // 24
+$espace-6: 2rem;    // 32
+$espace-7: 3rem;    // 48
+
+// ─── Tailles tactiles ────────────────────────────────────────────────
+$cible-min: 48px;     // toute zone tactile
+$cible-pas: 56px;     // boutons − / + des champs de saisie
+$cible-action: 64px;  // bouton « Valider la série », « Commencer »
+
+// ─── Rayons et ombres ────────────────────────────────────────────────
+// Angles presque droits, comme du matériel de salle. Pas d'ombre en sombre :
+// la hiérarchie vient de la luminosité des surfaces.
+$rayon-s: 4px;  // puces, badges
+$rayon-m: 8px;  // champs, boutons, cartes
+$rayon-plein: 999px; // pastille de statut uniquement
+$ombre-clair: 0 1px 2px rgba(20, 22, 25, 0.12); // thème clair, cartes seulement
+
+// ─── Zones de sécurité iPhone ────────────────────────────────────────
+// <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+$sure-haut: env(safe-area-inset-top, 0px);
+$sure-bas: env(safe-area-inset-bottom, 0px);
+
+// ─── Mouvement ───────────────────────────────────────────────────────
+$duree-court: 120ms;  // appui sur un bouton
+$duree-moyen: 240ms;  // série validée qui rejoint la liste
+$duree-pr: 600ms;     // tampon « Nouveau PR »
+$courbe-sortie: cubic-bezier(0.2, 0.8, 0.2, 1);
+// Sous prefers-reduced-motion: reduce : aucune translation ni mise à l'échelle,
+// seulement un changement d'opacité de $duree-court. Le PR reste signalé par le texte.
