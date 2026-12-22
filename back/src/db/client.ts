@@ -11,3 +11,5 @@ export function createDb(databaseUrl: string) {
   };
   return { db, pool, checkDb };
 }
+
+export type Db = ReturnType<typeof createDb>['db'];

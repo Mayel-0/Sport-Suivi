@@ -95,6 +95,8 @@ export const workoutExercises = pgTable(
     workoutId: uuid('workout_id')
       .notNull()
       .references(() => workouts.id, { onDelete: 'cascade' }),
+    // restrict protège l'historique. Conséquence : un simple DELETE sur users échoue si
+    // l'utilisateur a utilisé ses machines perso ; passer par deleteUser (src/auth/users.ts).
     exerciseId: integer('exercise_id')
       .notNull()
       .references(() => exercises.id, { onDelete: 'restrict' }),
@@ -124,4 +126,18 @@ export const sets = pgTable(
     check('sets_reps_positive', sql`${t.reps} > 0`),
     check('sets_weight_non_negative', sql`${t.weightKg} is null or ${t.weightKg} >= 0`),
   ],
+);
+
+// Session de connexion : seul le hash SHA-256 du jeton est stocké, le jeton reste dans le cookie.
+export const sessions = pgTable(
+  'sessions',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('sessions_user_idx').on(t.userId), index('sessions_expires_idx').on(t.expiresAt)],
 );
