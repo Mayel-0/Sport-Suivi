@@ -23,6 +23,7 @@ export function SetForm({ exercise }: { exercise: LocalExercise }) {
   // Une série par formulaire : un double appui ne l'enregistre pas deux fois. Le formulaire
   // est remonté (key) dès que la série est enregistrée, prêt pour la suivante.
   const submitted = useRef(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const weightKg = bodyweight ? null : parseNumber(weight);
   const repsCount = parseNumber(reps);
@@ -36,8 +37,14 @@ export function SetForm({ exercise }: { exercise: LocalExercise }) {
     event.preventDefault();
     if (!valid || submitted.current) return;
     submitted.current = true;
+    setSaveFailed(false);
     const rounded = weightKg === null ? null : Math.round(weightKg * 100) / 100;
-    void addSet(exercise.id, { weightKg: rounded, reps: repsCount, isWarmup });
+    // Écriture sur le téléphone refusée (stockage plein, navigation privée…) : rien n'est
+    // enregistré, on le dit et on laisse revalider.
+    addSet(exercise.id, { weightKg: rounded, reps: repsCount, isWarmup }).catch(() => {
+      submitted.current = false;
+      setSaveFailed(true);
+    });
   };
 
   return (
@@ -54,6 +61,9 @@ export function SetForm({ exercise }: { exercise: LocalExercise }) {
         <input type="checkbox" checked={isWarmup} onChange={(e) => setIsWarmup(e.target.checked)} />
         Échauffement
       </label>
+      {saveFailed && (
+        <p role="alert">Série non enregistrée sur le téléphone. Vérifiez l’espace libre puis validez à nouveau.</p>
+      )}
       <button type="submit" disabled={!valid}>
         {valid ? `Valider ${formatSet({ weightKg, reps: repsCount })}` : 'Valider la série'}
       </button>

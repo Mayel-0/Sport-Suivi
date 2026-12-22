@@ -277,6 +277,27 @@ describe('refus et pannes du serveur', () => {
     expect(outbox.filter((op) => op.path.endsWith('/sets'))).toHaveLength(1);
     expect(block.getAllByRole('listitem')).toHaveLength(1);
   });
+
+  it('une écriture refusée par le téléphone est signalée et la série peut être revalidée', async () => {
+    fakeServer();
+    const block = within(await startAndAddPecDeck());
+    const validate = await block.findByRole('button', { name: 'Valider 60 kg × 10' });
+    // Stockage du téléphone plein au moment d'écrire la série.
+    const put = IDBObjectStore.prototype.put;
+    const refuse = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, key) {
+      const ops = (value as { outbox?: { path: string }[] }).outbox ?? [];
+      if (ops.some((op) => op.path.endsWith('/sets'))) throw new DOMException('Quota dépassé', 'QuotaExceededError');
+      return put.call(this, value, key);
+    });
+    fireEvent.click(validate);
+    expect(await block.findByRole('alert')).toHaveTextContent('Série non enregistrée');
+    expect((await readState()).active!.exercises[0].sets).toHaveLength(0);
+
+    refuse.mockRestore();
+    fireEvent.click(validate);
+    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+    expect(block.queryByRole('alert')).toBeNull();
+  });
 });
 
 describe('séance restée ouverte sur le serveur', () => {
