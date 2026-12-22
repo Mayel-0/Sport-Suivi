@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { getExercise } from '../catalog/exercises.js';
 import type { Db } from '../db/client.js';
 import { exercises, sets, workoutExercises, workouts } from '../db/schema.js';
@@ -132,9 +132,13 @@ export async function createWorkout(db: Db, userId: string, input: NewWorkout) {
     .catch(translateDbError);
 }
 
-export async function listWorkouts(db: Db, userId: string, page: { limit: number; offset: number; active?: boolean }) {
+export async function listWorkouts(db: Db, userId: string, page: { limit: number; offset: number; active?: boolean; from?: Date }) {
   // active : seulement la séance en cours (l'accueil propose de la reprendre).
-  const where = and(eq(workouts.userId, userId), page.active ? isNull(workouts.finishedAt) : undefined);
+  const where = and(
+    eq(workouts.userId, userId),
+    page.active ? isNull(workouts.finishedAt) : undefined,
+    page.from ? gte(workouts.startedAt, page.from) : undefined,
+  );
   const [items, total] = await Promise.all([
     db
       .select({

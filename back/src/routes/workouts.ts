@@ -53,6 +53,8 @@ const newSet = z.strictObject({
 const setChanges = z.strictObject(setFields).partial().refine((c) => Object.keys(c).length > 0, 'Rien à modifier');
 const pageQuery = z.object({
   active: z.enum(['true']).transform(() => true).optional(),
+  // Séances commencées depuis cette date (calendrier du mois dans l'historique).
+  from: z.iso.datetime({ offset: true }).transform((s) => new Date(s)).optional(),
   limit: z.coerce.number().int().min(1).max(PAGE_MAX).default(PAGE_DEFAULT),
   offset: z.coerce.number().int().min(0).default(0),
 });
