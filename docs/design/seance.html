@@ -39,14 +39,21 @@
   .alerte button { flex: none; min-height: 48px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--c-sur-alerte); color: var(--c-alerte); font: 700 1rem var(--f-texte); }
 
   .series { padding: 14px 16px 0; }
-  .series li { display: grid; grid-template-columns: 1fr auto; align-items: center; height: 52px; border-bottom: 1px solid var(--c-filet); font: 600 1.5rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
-  .series li small { font-size: 1rem; font-weight: 500; }
+  /* Chaque série validée est un bouton : la toucher ouvre la correction (modifier, échauffement, supprimer). */
+  .series li { border-bottom: 1px solid var(--c-filet); }
+  .serie { width: 100%; min-height: 48px; padding: 0; border: 0; background: none; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; text-align: left; font: 600 1.5rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
+  .serie small { font-size: 1rem; font-weight: 500; }
+  .serie--echauffement { color: var(--c-encre-2); font-size: 1.25rem; }
+  .serie .tag { font: 500 .9375rem/1 var(--f-texte); color: var(--c-encre-2); }
   .series .ico { color: var(--c-encre-2); }
   .series .marque-pr { font: 700 1rem/1 var(--f-chiffres); padding: 5px 8px; border-radius: 4px; background: var(--c-rouge); color: var(--c-sur-rouge); }
   .series .attente { display: flex; align-items: center; gap: 4px; font: 500 .875rem/1 var(--f-texte); color: var(--c-encre-2); }
 
   .saisie { padding: 14px 16px 0; }
-  .saisie h2 { font: 600 1.25rem/1.2 var(--f-chiffres); margin-bottom: 8px; }
+  .saisie__tete { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .saisie h2 { font: 600 1.25rem/1.2 var(--f-chiffres); }
+  .bascule { min-height: 48px; padding: 0 14px; border: 0; border-radius: 24px; background: var(--c-surface-2); color: var(--c-encre); font: 500 .9375rem var(--f-texte); }
+  .bascule[aria-pressed="true"] { background: var(--c-encre); color: var(--c-fond); font-weight: 600; }
   .saisie__champs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .reglage { display: grid; grid-template-columns: 1fr 1fr; border-radius: 10px; overflow: hidden; background: var(--c-surface-2); }
   .reglage label { grid-column: 1 / -1; display: grid; grid-template-rows: auto 1fr; padding: 8px 12px 0; cursor: text; }
@@ -58,7 +65,26 @@
   .saisie__avant { margin-top: 8px; color: var(--c-encre-2); }
   .saisie__avant b { color: var(--c-encre); font-weight: 600; }
 
-  .suivant { margin: 16px 16px 20px; width: calc(100% - 32px); justify-content: space-between; background: var(--c-surface-2); color: var(--c-encre); font-weight: 500; }
+  .apres { display: grid; grid-template-columns: 1fr 56px; gap: 8px; margin: 16px 16px 20px; }
+  .suivant, .ajouter { justify-content: space-between; background: var(--c-surface-2); color: var(--c-encre); font-weight: 500; }
+  .ajouter { padding: 0; justify-content: center; }
+  .suivant { min-width: 0; }
+  .suivant span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Feuille du bas : correction d'une série, ajout d'un exercice. Fond assombri uni, sans flou. */
+  .voile { position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / .55); display: flex; align-items: flex-end; justify-content: center; }
+  .feuille { width: 100%; max-width: 480px; padding: 8px 16px max(var(--sure-bas), 24px); border-radius: 16px 16px 0 0; background: var(--c-surface); display: grid; gap: 14px; }
+  .feuille__tete { display: flex; justify-content: space-between; align-items: center; }
+  .feuille h2 { font: 600 1.5rem/1.2 var(--f-chiffres); }
+  .feuille .reglage { background: var(--c-surface-2); }
+  .feuille .reglage button { background: var(--c-fond); }
+  .feuille__actions { display: grid; gap: 8px; }
+  .feuille__actions .btn--action { min-height: 56px; font-size: 1.375rem; }
+  .btn--neutre { width: 100%; background: var(--c-surface-2); color: var(--c-encre); }
+  .feuille .champ input { background: var(--c-surface-2); }
+  .choix li { border-top: 1px solid var(--c-filet); }
+  .choix button { width: 100%; min-height: 56px; padding: 0; border: 0; background: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; font: 500 1.0625rem var(--f-texte); }
+  .choix small { display: block; font-size: .9375rem; color: var(--c-encre-2); }
   .suivant b { font-weight: 600; }
   .bas__action { padding-bottom: max(var(--sure-bas), 20px); }
   .valider small { font: 600 1.25rem/1 var(--f-chiffres); margin-left: 4px; opacity: .9; }
@@ -75,6 +101,10 @@
     <symbol id="i-attente" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
     <symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></symbol>
     <symbol id="i-fleche" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-crayon" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-croix" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-poubelle" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
   </svg>
 
   <header class="entete zone-rouge">
@@ -101,7 +131,7 @@
   </section>
 
   <section class="saisie" aria-labelledby="titre-saisie">
-    <h2 id="titre-saisie">Série <span id="num">3</span></h2>
+    <div class="saisie__tete"><h2 id="titre-saisie">Série <span id="num">3</span></h2><button class="bascule" id="echauffement" type="button" aria-pressed="false">Échauffement</button></div>
     <div class="saisie__champs">
       <div class="reglage">
         <label><span>kg</span><input id="kg" inputmode="decimal" value="60" aria-describedby="avant"></label>
@@ -117,7 +147,11 @@
     <p class="saisie__avant" id="avant">Série 3 la dernière fois : <b>60 × 7</b></p>
   </section>
 
-  <button class="btn suivant" type="button"><span>Ensuite : <b>Écarté à la poulie</b></span><svg class="ico"><use href="#i-fleche"/></svg></button>
+  <div class="apres">
+    <button class="btn suivant" type="button"><span>Ensuite : <b>Écarté à la poulie</b></span><svg class="ico"><use href="#i-fleche"/></svg></button>
+    <button class="btn ajouter" id="ajouter" type="button" aria-label="Ajouter un exercice à la séance"><svg class="ico"><use href="#i-plus"/></svg></button>
+  </div>
+  <div id="feuille"></div>
 
   <div class="bas">
     <div class="bas__action"><button class="btn btn--action valider" id="valider" type="button"></button></div>
@@ -130,18 +164,28 @@
   const nombre = (v) => String(v).replace(".", ",");
   const lu = (i) => parseFloat($(i).value.replace(",", ".")) || 0;
 
-  /* Données d'exemple selon l'état demandé : ?etat=pr | hors-ligne | envoi-arrete */
+  /* Données d'exemple selon l'état demandé : ?etat=pr | hors-ligne | envoi-arrete | echauffement | corriger | ajouter
+     L'échauffement est une série comme les autres, marquée : elle ne compte ni dans le numéro ni dans le PR. */
+  const ECHAUFFEMENT = { kg: 40, reps: 12, echauffement: true };
   const faites = etat === "pr"
-    ? [{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }, { kg: 67.5, reps: 5, pr: true }]
-    : [{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }];
+    ? [ECHAUFFEMENT, { kg: 60, reps: 8 }, { kg: 60, reps: 8 }, { kg: 67.5, reps: 5, pr: true }]
+    : etat === "echauffement" ? [] : [ECHAUFFEMENT, { kg: 60, reps: 8 }, { kg: 60, reps: 8 }];
   const enAttente = etat === "hors-ligne" || etat === "envoi-arrete" ? 2 : 0;
   if (etat === "pr") { $("kg").value = "67,5"; $("reps").value = "5"; $("avant").innerHTML = "Série 4 la dernière fois : <b>57,5 × 8</b>"; }
-  $("num").textContent = faites.length + 1;
+  const travail = faites.filter((f) => !f.echauffement).length;
+  $("num").textContent = travail + 1;
+  if (etat === "echauffement") { $("echauffement").setAttribute("aria-pressed", "true"); $("kg").value = "40"; $("reps").value = "12"; $("avant").innerHTML = "Échauffement la dernière fois : <b>40 × 12</b>"; }
+  const titreSaisie = () => { const e = $("echauffement").getAttribute("aria-pressed") === "true"; $("titre-saisie").innerHTML = e ? "Échauffement" : `Série <span id="num">${travail + 1}</span>`; };
+  titreSaisie();
 
-  $("series").innerHTML = faites.map((s, i) => `<li><span>${nombre(s.kg)} <small>kg</small> × ${s.reps}</span>${
-    s.pr ? '<span class="marque-pr">PR</span>'
-    : i >= faites.length - enAttente ? '<span class="attente"><svg class="ico"><use href="#i-attente"/></svg>sur le téléphone</span>'
-    : '<svg class="ico" role="img" aria-label="Validée"><use href="#i-ok"/></svg>'}</li>`).join("");
+  let n = 0;
+  $("series").innerHTML = faites.map((s, i) => {
+    const nom = s.echauffement ? "échauffement" : `série ${++n}`;
+    const fin = s.pr ? '<span class="marque-pr">PR</span>'
+      : i >= faites.length - enAttente ? '<span class="attente"><svg class="ico"><use href="#i-attente"/></svg>sur le téléphone</span>'
+      : s.echauffement ? '<span class="tag">Échauffement</span>' : '<svg class="ico"><use href="#i-crayon"/></svg>';
+    return `<li><button class="serie${s.echauffement ? " serie--echauffement" : ""}" type="button" data-i="${i}" aria-label="Corriger ${nom}, ${nombre(s.kg)} kg × ${s.reps}"><span>${nombre(s.kg)} <small>kg</small> × ${s.reps}</span>${fin}</button></li>`;
+  }).join("");
 
   if (etat === "pr") {
     $("reperes").outerHTML = `<section class="record" aria-live="polite"><h2>Nouveau PR</h2><p class="record__val">67,5 kg × 5</p><p class="record__ancien">Avant : 65 kg × 5, le 2 déc.</p><canvas id="trame-pr" aria-hidden="true"></canvas></section>`;
@@ -156,8 +200,40 @@
     $(b.dataset.champ).value = nombre(v); libelle();
   });
   ["kg", "reps"].forEach((i) => $(i).addEventListener("input", libelle));
-  $("valider").onclick = () => { $("annonce").textContent = `Série ${$("num").textContent} validée, ${nombre(lu("kg"))} kilos, ${lu("reps")} répétitions`; };
+  $("valider").onclick = () => { $("annonce").textContent = `${$("titre-saisie").textContent} validée, ${nombre(lu("kg"))} kilos, ${lu("reps")} répétitions`; };
   libelle();
+  $("echauffement").onclick = (e) => { const b = e.currentTarget; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); titreSaisie(); };
+
+  /* Feuilles du bas. En prod : <dialog> modal, fermeture au geste vers le bas, focus rendu au bouton d'origine. */
+  const fermer = () => { $("feuille").innerHTML = ""; };
+  const tete = (titre) => `<div class="feuille__tete"><h2 id="titre-feuille">${titre}</h2><button class="btn-ico" type="button" data-fermer aria-label="Fermer"><svg class="ico"><use href="#i-croix"/></svg></button></div>`;
+  function corriger(i) {
+    const s = faites[i];
+    $("feuille").innerHTML = `<div class="voile" data-fermer><div class="feuille" role="dialog" aria-modal="true" aria-labelledby="titre-feuille">
+      ${tete(s.echauffement ? "Corriger l'échauffement" : "Corriger la série " + faites.slice(0, i + 1).filter((f) => !f.echauffement).length)}
+      <div class="saisie__champs">
+        <div class="reglage"><label><span>kg</span><input inputmode="decimal" value="${nombre(s.kg)}"></label><button type="button" aria-label="Moins 2,5 kg">−</button><button type="button" aria-label="Plus 2,5 kg">+</button></div>
+        <div class="reglage"><label><span>reps</span><input inputmode="numeric" value="${s.reps}"></label><button type="button" aria-label="Une répétition de moins">−</button><button type="button" aria-label="Une répétition de plus">+</button></div>
+      </div>
+      <button class="bascule" type="button" aria-pressed="${!!s.echauffement}" style="justify-self:start">Échauffement</button>
+      <div class="feuille__actions">
+        <button class="btn btn--action" type="button" data-fermer>Enregistrer</button>
+        <button class="btn btn--neutre" type="button" data-fermer><svg class="ico"><use href="#i-poubelle"/></svg>Supprimer la série</button>
+      </div></div></div>`;
+  }
+  function ajouter() {
+    const choix = [["Écarté couché haltères", "Haltères", "12 kg × 12"], ["Dips", "Poids du corps", "PDC × 10"], ["Pec deck", "Machine", null]];
+    $("feuille").innerHTML = `<div class="voile" data-fermer><div class="feuille" role="dialog" aria-modal="true" aria-labelledby="titre-feuille">
+      ${tete("Ajouter un exercice")}
+      <div class="champ"><label for="q" class="visuellement-cache" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Chercher</label><input id="q" type="search" placeholder="Chercher une machine"></div>
+      <ul class="choix">${choix.map(([nom, mat, perf]) => `<li><button type="button" data-fermer><span>${nom}<small>${mat}${perf ? ", dernière fois " + perf : ""}</small></span><svg class="ico"><use href="#i-plus"/></svg></button></li>`).join("")}</ul>
+      </div></div>`;
+  }
+  $("series").addEventListener("click", (e) => { const b = e.target.closest(".serie"); if (b) corriger(+b.dataset.i); });
+  $("ajouter").onclick = ajouter;
+  $("feuille").addEventListener("click", (e) => { const f = e.target.closest("[data-fermer]"); if (f && (f === e.target || f.tagName === "BUTTON")) fermer(); });
+  if (etat === "corriger") corriger(1);
+  if (etat === "ajouter") ajouter();
 
   /* Trame : bande courte et régulière sous l'en-tête ; sous le PR battu, elle « coule » un peu plus loin */
   const dessiner = () => {

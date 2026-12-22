@@ -9,7 +9,7 @@ Pour voir les maquettes : `python3 -m http.server 8791 --bind 127.0.0.1` dans ce
 | Fichier | Écran | Paramètres de maquette |
 |---|---|---|
 | `fiche-machine.html` | Fiche machine | `?nom=long` (nom de 33 signes), `?secours=1` (corps 2D) |
-| `seance.html` | Séance en cours | `?etat=pr`, `?etat=hors-ligne`, `?etat=envoi-arrete` |
+| `seance.html` | Séance en cours | `?etat=pr`, `?etat=hors-ligne`, `?etat=envoi-arrete`, `?etat=echauffement`, `?etat=corriger`, `?etat=ajouter` |
 | `accueil.html` | Accueil | `?etat=reprendre` (séance en pause) |
 | `connexion.html` | Connexion | `?etat=erreur` |
 | `catalogue.html` | Catalogue | `?etat=vide` (recherche sans résultat) |
@@ -50,6 +50,10 @@ Une seule fonction, réglée écran par écran : où l'aplat rouge s'arrête (`-
 - **PR battu.** Les repères laissent la place à un aplat rouge « Nouveau PR » qui se dissout en trame, avec l'ancien PR dessous. La série porte une marque PR. Annonce pour lecteur d'écran.
 - **Hors connexion.** Bandeau neutre avec icône ; les séries non envoyées portent « sur le téléphone ».
 - **Envoi arrêté.** Bandeau jaune ambre, icône triangle, texte et bouton Réessayer. Jamais le rouge de marque pour une erreur.
+- **Échauffement.** Une bascule de 48 px à côté du numéro de série. Activée, le titre devient « Échauffement » et la série ne compte ni dans la numérotation ni dans le PR. Les échauffements faits sont en plus petit, en encre secondaire.
+- **Corriger ou supprimer.** Chaque série validée est un bouton de 48 px (crayon à droite). Il ouvre une feuille en bas : kg et reps, bascule échauffement, Enregistrer, Supprimer la série. Pas de confirmation à la suppression : un message « Série supprimée » avec Annuler, pendant 5 s, suffit (à confirmer avec Paul).
+- **Ajouter un exercice.** Un bouton + de 56 × 48 px à droite de « Ensuite ». Il ouvre une feuille avec recherche et les exercices du groupe, avec la dernière performance.
+- **Le geste principal ne change pas** : Valider reste le seul bouton rouge et le seul en bas.
 
 ## Accueil
 
