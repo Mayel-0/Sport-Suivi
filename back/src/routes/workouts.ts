@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { currentUser } from '../auth/middleware.js';
 import type { Db } from '../db/client.js';
 import { HttpError } from '../errors.js';
+import { workoutSuggestion } from '../workouts/suggestion-query.js';
+import { DEFAULT_REST_HOURS, SPLIT_SLUGS } from '../workouts/suggestion.js';
 import * as w from '../workouts/workouts.js';
 
 const PAGE_DEFAULT = 20;
@@ -11,6 +13,7 @@ const NOTE_MAX = 1000;
 const REPS_MAX = 1000;
 const WEIGHT_MAX_KG = 1000;
 const OLDEST_DATE = new Date('2000-01-01T00:00:00Z');
+const REST_HOURS_MAX = 168;
 
 const uuid = z.uuid();
 const exerciseId = z.number().int().positive().max(2_147_483_647);
@@ -53,6 +56,10 @@ const pageQuery = z.object({
   limit: z.coerce.number().int().min(1).max(PAGE_MAX).default(PAGE_DEFAULT),
   offset: z.coerce.number().int().min(0).default(0),
 });
+const suggestionQuery = z.object({
+  group: z.enum(SPLIT_SLUGS).optional(),
+  rest: z.coerce.number().int().min(0).max(REST_HOURS_MAX).default(DEFAULT_REST_HOURS),
+});
 const statsParams = z.coerce.number().pipe(exerciseId);
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -82,6 +89,11 @@ export function workoutsRouter(db: Db): Router {
   });
   router.post('/workouts', async (req, res) => {
     sendCreated(res, await w.createWorkout(db, user(res), parse(newWorkout, req.body)));
+  });
+  // Avant /workouts/:id, sinon « suggestion » serait lu comme un id.
+  router.get('/workouts/suggestion', async (req, res) => {
+    const { group, rest } = parse(suggestionQuery, req.query);
+    res.json(await workoutSuggestion(db, user(res), { restHours: rest, group }));
   });
   router.get('/workouts/:id', async (req, res) => {
     res.json(await w.getWorkout(db, user(res), idParam(req.params.id, 'Séance')));
