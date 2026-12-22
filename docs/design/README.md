@@ -11,6 +11,7 @@ Pour voir les maquettes : `python3 -m http.server 8791 --bind 127.0.0.1` dans ce
 | `fiche-machine.html` | Fiche machine | `?nom=long` (nom de 33 signes), `?secours=1` (corps 2D) |
 | `seance.html` | Séance en cours | `?etat=pr`, `?etat=hors-ligne`, `?etat=envoi-arrete` |
 | `accueil.html` | Accueil | `?etat=reprendre` (séance en pause) |
+| `connexion.html` | Connexion | `?etat=erreur` |
 
 ## Fichiers communs
 
@@ -52,6 +53,12 @@ Une seule fonction, réglée écran par écran : où l'aplat rouge s'arrête (`-
 - **Même scène que la fiche**, en 2D pour s'ouvrir tout de suite : le corps de face et de dos montre ce que la séance proposée travaille, le groupe est en titre dans le rouge, la raison juste dessous (« Pas travaillé depuis 6 jours »). « Changer » ouvre le choix du groupe en un geste.
 - **Au programme** : les exercices proposés avec la dernière performance, « Première fois » sinon. Puis la dernière séance.
 - **Séance en pause.** Elle remplace la proposition : même scène, « En pause, 2 exercices sur 5 », bouton « Reprendre la séance » à la place de « Commencer », « Terminer sans reprendre » à côté.
+
+## Connexion
+
+- **Le moment de marque.** Le seul écran où la trame descend loin, sur toute la largeur, sous le nom de l'app en grand. Pas de logo à part : le nom et la trame suffisent.
+- **Formulaire** sur fond uni, champs pleins de 56 px, « Voir » pour le mot de passe, bouton sous le pouce. L'espace vide au milieu laisse la place au clavier.
+- **Erreur** : bandeau ambre avec icône au-dessus des champs, mot de passe vidé et relié au message (`aria-describedby`).
 
 ## Licences
 

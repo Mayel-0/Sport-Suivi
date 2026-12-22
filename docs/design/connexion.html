@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Connexion — Sport-Suivi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="v3.css">
+<script src="commun.js"></script>
+<style>
+  /* Connexion : le seul écran où la trame peut prendre de la place. Le nom de l'app dans le rouge,
+     les points qui descendent loin, le formulaire sur fond uni, le bouton sous le pouce. */
+  .marque { height: 300px; --rouge: 200px; }
+  .marque h1 { position: relative; padding: 52px 16px 0; color: var(--c-sur-rouge); font: 700 4rem/.86 var(--f-chiffres); }
+  form { display: grid; gap: 16px; padding: 8px 16px 0; flex: 1; align-content: start; }
+  .mdp { position: relative; }
+  .mdp input { width: 100%; padding-right: 64px; }
+  .mdp button { position: absolute; right: 4px; bottom: 4px; min-height: 48px; padding: 0 10px; border: 0; background: none; font: 600 .9375rem var(--f-texte); text-decoration: underline 2px var(--c-rouge); text-underline-offset: 4px; }
+  .note { padding: 4px 16px 0; color: var(--c-encre-2); }
+  .alerte { margin: 0 16px; border-radius: 8px; }
+  .bas__action { padding-bottom: max(var(--sure-bas), 24px); }
+  @media (max-height: 800px) { .marque { height: 260px; --rouge: 180px; } .marque h1 { padding-top: 40px; font-size: 3.5rem; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  </svg>
+  <header class="marque zone-rouge">
+    <div class="zone-rouge__aplat"></div>
+    <canvas class="trame" id="trame" aria-hidden="true"></canvas>
+    <div class="statut-os" aria-hidden="true"><span>17:58</span><span class="statut-os__ico"><i></i><i></i></span></div>
+    <h1>Sport-<br>Suivi</h1>
+  </header>
+
+  <div id="erreur"></div>
+  <form id="form" novalidate>
+    <div class="champ"><label for="email">Email</label><input id="email" type="email" autocomplete="email" inputmode="email" value="mael@exemple.fr"></div>
+    <div class="champ mdp"><label for="mdp">Mot de passe</label><input id="mdp" type="password" autocomplete="current-password" value="motdepasse"><button type="button" id="voir" aria-pressed="false">Voir</button></div>
+  </form>
+  <p class="note">Les comptes sont créés par Maël.</p>
+
+  <div class="bas">
+    <div class="bas__action"><button class="btn btn--action" type="submit" form="form">Se connecter</button></div>
+  </div>
+  <div class="indicateur-accueil" aria-hidden="true"></div>
+</div>
+<script>
+  const $ = (i) => document.getElementById(i), { trame: pointiller, suivre, etat } = window.SS;
+  if (etat === "erreur") {
+    $("erreur").innerHTML = `<p class="alerte" role="alert" id="msg"><svg class="ico"><use href="#i-alerte"/></svg><span><strong>Email ou mot de passe incorrect.</strong> Vérifie et réessaie.</span></p>`;
+    $("mdp").setAttribute("aria-invalid", "true"); $("mdp").setAttribute("aria-describedby", "msg"); $("mdp").value = "";
+  }
+  $("voir").onclick = () => {
+    const voir = $("mdp").type === "password";
+    $("mdp").type = voir ? "text" : "password";
+    $("voir").setAttribute("aria-pressed", String(voir)); $("voir").textContent = voir ? "Cacher" : "Voir";
+  };
+  $("form").onsubmit = (e) => e.preventDefault();
+  /* Trame longue et régulière sur toute la largeur : elle porte l'identité de l'app. */
+  const dessiner = () => pointiller($("trame"), { portee: () => 92, rMax: 7, grisJusqua: 1e4 });
+  suivre(dessiner, $("trame"));
+  dessiner();
+  window.SS.pret();
+</script>
+</body>
+</html>
