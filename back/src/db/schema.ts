@@ -1,0 +1,127 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  numeric,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
+
+export const exerciseKind = pgEnum('exercise_kind', ['weighted', 'bodyweight']);
+export const muscleRole = pgEnum('muscle_role', ['primary', 'secondary']);
+
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    email: text('email').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('users_email_lower_idx').on(sql`lower(${t.email})`)],
+);
+
+export const muscleGroups = pgTable('muscle_groups', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  slug: text('slug').notNull().unique(),
+  name: text('name').notNull(),
+});
+
+export const exercises = pgTable(
+  'exercises',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    name: text('name').notNull(),
+    equipment: text('equipment'),
+    kind: exerciseKind('kind').notNull().default('weighted'),
+    imageUrl: text('image_url'),
+    // Identifiant dans la source importée (free-exercise-db), null pour une machine perso.
+    source: text('source'),
+    sourceId: text('source_id'),
+    // null = catalogue commun, sinon machine créée par un utilisateur.
+    ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('exercises_owner_idx').on(t.ownerId),
+    uniqueIndex('exercises_source_idx').on(t.source, t.sourceId),
+  ],
+);
+
+export const exerciseMuscles = pgTable(
+  'exercise_muscles',
+  {
+    exerciseId: integer('exercise_id')
+      .notNull()
+      .references(() => exercises.id, { onDelete: 'cascade' }),
+    muscleGroupId: integer('muscle_group_id')
+      .notNull()
+      .references(() => muscleGroups.id, { onDelete: 'restrict' }),
+    role: muscleRole('role').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.exerciseId, t.muscleGroupId] }),
+    index('exercise_muscles_group_idx').on(t.muscleGroupId),
+  ],
+);
+
+export const workouts = pgTable(
+  'workouts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+    note: text('note'),
+  },
+  (t) => [index('workouts_user_started_idx').on(t.userId, t.startedAt)],
+);
+
+export const workoutExercises = pgTable(
+  'workout_exercises',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    workoutId: uuid('workout_id')
+      .notNull()
+      .references(() => workouts.id, { onDelete: 'cascade' }),
+    exerciseId: integer('exercise_id')
+      .notNull()
+      .references(() => exercises.id, { onDelete: 'restrict' }),
+    position: integer('position').notNull(),
+  },
+  (t) => [
+    uniqueIndex('workout_exercises_position_idx').on(t.workoutId, t.position),
+    index('workout_exercises_exercise_idx').on(t.exerciseId),
+  ],
+);
+
+export const sets = pgTable(
+  'sets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    workoutExerciseId: uuid('workout_exercise_id')
+      .notNull()
+      .references(() => workoutExercises.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    weightKg: numeric('weight_kg', { precision: 6, scale: 2 }),
+    reps: integer('reps').notNull(),
+    isWarmup: boolean('is_warmup').notNull().default(false),
+    isValidated: boolean('is_validated').notNull().default(false),
+  },
+  (t) => [
+    uniqueIndex('sets_position_idx').on(t.workoutExerciseId, t.position),
+    check('sets_reps_positive', sql`${t.reps} > 0`),
+    check('sets_weight_non_negative', sql`${t.weightKg} is null or ${t.weightKg} >= 0`),
+  ],
+);
