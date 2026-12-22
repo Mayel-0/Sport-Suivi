@@ -36,19 +36,13 @@ export interface Suggestion {
 }
 
 /**
- * Dernières séances terminées du compte, la plus récente en premier, avec les exercices
- * réellement faits (au moins une série validée hors échauffement) et leurs muscles principaux.
- * Deux requêtes, pas de N+1.
+ * Exercices réellement faits (au moins une série validée hors échauffement) de ces séances,
+ * avec leurs muscles principaux, dans l'ordre de la séance. Une requête pour toutes les séances.
+ * Les ids doivent déjà être filtrés sur le compte connecté.
  */
-async function loadHistory(db: Db, userId: string): Promise<PastWorkout[]> {
-  const recent = await db
-    .select({ id: workouts.id, finishedAt: workouts.finishedAt })
-    .from(workouts)
-    .where(and(eq(workouts.userId, userId), isNotNull(workouts.finishedAt)))
-    .orderBy(desc(workouts.finishedAt))
-    .limit(HISTORY_WORKOUTS);
-  if (!recent.length) return [];
-
+export async function doneExercises(db: Db, workoutIds: string[]): Promise<Map<string, PastExercise[]>> {
+  const byWorkout = new Map<string, Map<number, PastExercise>>(workoutIds.map((id) => [id, new Map()]));
+  if (!workoutIds.length) return new Map();
   const rows = await db
     .select({
       workoutId: workoutExercises.workoutId,
@@ -63,7 +57,7 @@ async function loadHistory(db: Db, userId: string): Promise<PastWorkout[]> {
     .innerJoin(muscleGroups, eq(muscleGroups.id, exerciseMuscles.muscleGroupId))
     .where(
       and(
-        inArray(workoutExercises.workoutId, recent.map((w) => w.id)),
+        inArray(workoutExercises.workoutId, workoutIds),
         exists(
           db
             .select({ one: sql`1` })
@@ -74,20 +68,30 @@ async function loadHistory(db: Db, userId: string): Promise<PastWorkout[]> {
     )
     .orderBy(asc(workoutExercises.position));
 
-  return recent.map((w) => {
-    const byExercise = new Map<number, PastExercise>();
-    for (const row of rows.filter((r) => r.workoutId === w.id)) {
-      const seen = byExercise.get(row.exerciseId);
-      const muscle = row.muscle as MuscleSlug;
-      byExercise.set(
-        row.exerciseId,
-        seen
-          ? { ...seen, primaryMuscles: [...seen.primaryMuscles, muscle] }
-          : { exerciseId: row.exerciseId, name: row.name, kind: row.kind, primaryMuscles: [muscle] },
-      );
-    }
-    return { finishedAt: w.finishedAt!, exercises: [...byExercise.values()] };
-  });
+  for (const row of rows) {
+    const exercisesOf = byWorkout.get(row.workoutId)!;
+    const seen = exercisesOf.get(row.exerciseId);
+    const muscle = row.muscle as MuscleSlug;
+    exercisesOf.set(
+      row.exerciseId,
+      seen
+        ? { ...seen, primaryMuscles: [...seen.primaryMuscles, muscle] }
+        : { exerciseId: row.exerciseId, name: row.name, kind: row.kind, primaryMuscles: [muscle] },
+    );
+  }
+  return new Map([...byWorkout].map(([id, list]) => [id, [...list.values()]]));
+}
+
+/** Dernières séances terminées du compte, la plus récente en premier. Deux requêtes, pas de N+1. */
+async function loadHistory(db: Db, userId: string): Promise<PastWorkout[]> {
+  const recent = await db
+    .select({ id: workouts.id, finishedAt: workouts.finishedAt })
+    .from(workouts)
+    .where(and(eq(workouts.userId, userId), isNotNull(workouts.finishedAt)))
+    .orderBy(desc(workouts.finishedAt))
+    .limit(HISTORY_WORKOUTS);
+  const done = await doneExercises(db, recent.map((w) => w.id));
+  return recent.map((w) => ({ finishedAt: w.finishedAt!, exercises: done.get(w.id) ?? [] }));
 }
 
 /** Proposition de la prochaine séance pour le compte connecté (règles dans suggestion.ts). */

@@ -26,7 +26,7 @@ describe.skipIf(!testDbUrl)('connexion', () => {
 
     const res = await login(app, { email: 'Mael@Test.fr ', password: PASSWORD });
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ id: user.id, email: EMAIL, theme: 'system' });
+    expect(res.body).toEqual({ id: user.id, email: EMAIL, theme: 'system', restHours: 48 });
 
     const cookie = sessionCookie(res);
     expect(cookie).toMatch(/HttpOnly/);
@@ -35,7 +35,7 @@ describe.skipIf(!testDbUrl)('connexion', () => {
 
     const me = await request(app).get('/api/me').set('Cookie', cookie.split(';')[0]);
     expect(me.status).toBe(200);
-    expect(me.body).toEqual({ id: user.id, email: EMAIL, theme: 'system' });
+    expect(me.body).toEqual({ id: user.id, email: EMAIL, theme: 'system', restHours: 48 });
   });
 
   it('stocke le jeton haché, jamais en clair', async () => {

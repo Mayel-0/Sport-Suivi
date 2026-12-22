@@ -4,6 +4,7 @@ import type { Db } from '../db/client.js';
 import { exercises, sets, workoutExercises, workouts } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { computeStats, type ExerciseStats } from './stats.js';
+import { summarizeWorkouts } from './summary.js';
 
 /**
  * Séances. Toutes les requêtes passent par workouts.user_id : une séance, un exercice de séance
@@ -148,7 +149,9 @@ export async function listWorkouts(db: Db, userId: string, page: { limit: number
       .offset(page.offset),
     db.$count(workouts, where),
   ]);
-  return { items, total };
+  // Pour l'historique : groupe travaillé et PR battu (page entière, pas une requête par séance).
+  const summaries = await summarizeWorkouts(db, userId, items);
+  return { items: items.map((w) => ({ ...w, ...summaries.get(w.id)! })), total };
 }
 
 /** Séance complète : exercices dans l'ordre, séries dans l'ordre. Deux requêtes, pas de N+1. */

@@ -1,0 +1,2 @@
+ALTER TABLE "users" ADD COLUMN "rest_hours" integer DEFAULT 48 NOT NULL;--> statement-breakpoint
+ALTER TABLE "users" ADD CONSTRAINT "users_rest_hours_range" CHECK ("users"."rest_hours" between 0 and 168);

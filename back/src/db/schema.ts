@@ -20,6 +20,9 @@ export const exerciseKind = pgEnum('exercise_kind', ['weighted', 'bodyweight']);
 export const muscleRole = pgEnum('muscle_role', ['primary', 'secondary']);
 export const THEMES = ['system', 'light', 'dark'] as const;
 export const themePreference = pgEnum('theme_preference', THEMES);
+/** Repos avant de reproposer un groupe (section 5) : réglable dans le profil. */
+export const REST_HOURS_DEFAULT = 48;
+export const REST_HOURS_MAX = 168;
 
 export const users = pgTable(
   'users',
@@ -28,9 +31,13 @@ export const users = pgTable(
     email: text('email').notNull(),
     passwordHash: text('password_hash').notNull(),
     theme: themePreference('theme').notNull().default('system'),
+    restHours: integer('rest_hours').notNull().default(REST_HOURS_DEFAULT),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex('users_email_lower_idx').on(sql`lower(${t.email})`)],
+  (t) => [
+    uniqueIndex('users_email_lower_idx').on(sql`lower(${t.email})`),
+    check('users_rest_hours_range', sql`${t.restHours} between 0 and ${sql.raw(String(REST_HOURS_MAX))}`),
+  ],
 );
 
 export const muscleGroups = pgTable('muscle_groups', {

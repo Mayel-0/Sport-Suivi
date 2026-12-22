@@ -5,9 +5,17 @@ import { loggedIn, renderAt, type Reply } from '../test-utils';
 
 const W1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const W2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-const summary = (id: string, startedAt: string, finishedAt: string | null, exerciseCount: number) => ({ id, startedAt, finishedAt, note: null, exerciseCount });
+const summary = (id: string, startedAt: string, finishedAt: string | null, exerciseCount: number, hasPr = false) => ({
+  id,
+  startedAt,
+  finishedAt,
+  note: null,
+  exerciseCount,
+  split: { slug: 'push' as const, name: 'Pecs / triceps' },
+  hasPr,
+});
 const PAGE: WorkoutPage = {
-  items: [summary(W2, '2026-12-20T17:00:00.000Z', '2026-12-20T18:05:00.000Z', 3), summary(W1, '2026-12-18T17:00:00.000Z', '2026-12-18T17:45:00.000Z', 1)],
+  items: [summary(W2, '2026-12-20T17:00:00.000Z', '2026-12-20T18:05:00.000Z', 3, true), summary(W1, '2026-12-18T17:00:00.000Z', '2026-12-18T17:45:00.000Z', 1)],
   total: 2,
 };
 const DETAIL: Workout = {
@@ -41,8 +49,9 @@ describe('historique', () => {
     renderAt('/historique');
     const links = await screen.findAllByRole('link', { name: /décembre/ });
     expect(links.map((l) => l.getAttribute('href'))).toEqual([`/historique/${W2}`, `/historique/${W1}`]);
-    expect(rows()[0]).toHaveTextContent('3 exercices · 1 h 05');
-    expect(rows()[1]).toHaveTextContent('1 exercice · 45 min');
+    expect(rows()[0]).toHaveTextContent('Pecs / triceps · 3 exercices · 1 h 05 PR');
+    expect(rows()[1]).toHaveTextContent('Pecs / triceps · 1 exercice · 45 min');
+    expect(rows()[1]).not.toHaveTextContent('PR');
     expect(screen.queryByRole('button', { name: 'Voir plus' })).toBeNull();
   });
 

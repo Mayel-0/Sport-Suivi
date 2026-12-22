@@ -2,6 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { apiPatch, apiPost, isUnauthorized, NetworkError, type Me, type Theme } from '../api';
+import { DeleteAccount } from '../account/DeleteAccount';
+import { ExportData } from '../account/ExportData';
+import { REST_HOURS_DEFAULT, RestSetting } from '../account/RestSetting';
 import { forgetAccount, ME_KEY, useMe } from '../auth';
 import { flush } from '../workout/sync';
 import { readState } from '../workout/store';
@@ -78,6 +81,9 @@ export function ProfilePage() {
     <Page title="Profil">
       {me && <p>Connecté avec {me.email}</p>}
       {me && <ThemeSetting current={me.theme} />}
+      {/* Compte en cache d'avant ce réglage : la valeur par défaut du serveur. */}
+      {me && <RestSetting current={me.restHours ?? REST_HOURS_DEFAULT} />}
+      <ExportData />
       {logout.error && !isUnauthorized(logout.error) && (
         <p role="alert">
           {logout.error instanceof NetworkError
@@ -103,6 +109,7 @@ export function ProfilePage() {
           {logout.isPending ? 'Déconnexion…' : 'Se déconnecter'}
         </button>
       )}
+      <DeleteAccount onDeleted={leave} />
     </Page>
   );
 }

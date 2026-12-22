@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 import { routes } from './routes';
 
 /** Fausse API et rendu de l'app à une adresse donnée, partagés par les tests. */
-export const ME = { id: 'u1', email: 'mael@test.fr', theme: 'system' };
+export const ME = { id: 'u1', email: 'mael@test.fr', theme: 'system', restHours: 48 };
 export type Reply = { status: number; body?: unknown } | 'network-error';
 
 export function mockApi(replies: Record<string, Reply>) {
