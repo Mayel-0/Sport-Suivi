@@ -11,7 +11,7 @@
   },
   "scripts": {
     "dev": "npm run dev -w back & npm run dev -w front",
-    "db:up": "docker compose up -d db",
+    "db:up": "docker compose up -d --wait db",
     "db:migrate": "npm run db:migrate -w back",
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces",
