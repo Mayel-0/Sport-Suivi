@@ -112,7 +112,17 @@ export interface ExerciseStats {
 
 /** GET /api/workouts : séances du compte, la plus récente d'abord. */
 export interface WorkoutPage {
-  items: { id: string; startedAt: string; finishedAt: string | null; note: string | null; exerciseCount: number }[];
+  items: {
+    id: string;
+    startedAt: string;
+    finishedAt: string | null;
+    note: string | null;
+    exerciseCount: number;
+    /** Groupe travaillé ; null si aucune série. */
+    split: { slug: SplitSlug; name: string } | null;
+    /** Un PR y a été battu. */
+    hasPr: boolean;
+  }[];
   total: number;
 }
 

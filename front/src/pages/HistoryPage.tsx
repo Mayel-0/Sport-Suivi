@@ -47,9 +47,10 @@ export function HistoryPage() {
               <Link to={`/historique/${w.id}`}>{formatDateTime(w.startedAt)}</Link>
               <span>
                 {' '}
-                · {w.exerciseCount} exercice{w.exerciseCount > 1 ? 's' : ''}
+                · {w.split?.name ?? 'Séance libre'} · {w.exerciseCount} exercice{w.exerciseCount > 1 ? 's' : ''}
                 {duration ? ` · ${duration}` : ' · en cours'}
               </span>
+              {w.hasPr && <strong className="history__pr"> PR</strong>}
             </li>
           );
         })}
