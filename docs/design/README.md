@@ -10,6 +10,7 @@ Pour voir les maquettes : `python3 -m http.server 8791 --bind 127.0.0.1` dans ce
 |---|---|---|
 | `fiche-machine.html` | Fiche machine | `?nom=long` (nom de 33 signes), `?secours=1` (corps 2D) |
 | `seance.html` | Séance en cours | `?etat=pr`, `?etat=hors-ligne`, `?etat=envoi-arrete` |
+| `accueil.html` | Accueil | `?etat=reprendre` (séance en pause) |
 
 ## Fichiers communs
 
@@ -45,6 +46,12 @@ Une seule fonction, réglée écran par écran : où l'aplat rouge s'arrête (`-
 - **PR battu.** Les repères laissent la place à un aplat rouge « Nouveau PR » qui se dissout en trame, avec l'ancien PR dessous. La série porte une marque PR. Annonce pour lecteur d'écran.
 - **Hors connexion.** Bandeau neutre avec icône ; les séries non envoyées portent « sur le téléphone ».
 - **Envoi arrêté.** Bandeau jaune ambre, icône triangle, texte et bouton Réessayer. Jamais le rouge de marque pour une erreur.
+
+## Accueil
+
+- **Même scène que la fiche**, en 2D pour s'ouvrir tout de suite : le corps de face et de dos montre ce que la séance proposée travaille, le groupe est en titre dans le rouge, la raison juste dessous (« Pas travaillé depuis 6 jours »). « Changer » ouvre le choix du groupe en un geste.
+- **Au programme** : les exercices proposés avec la dernière performance, « Première fois » sinon. Puis la dernière séance.
+- **Séance en pause.** Elle remplace la proposition : même scène, « En pause, 2 exercices sur 5 », bouton « Reprendre la séance » à la place de « Commencer », « Terminer sans reprendre » à côté.
 
 ## Licences
 

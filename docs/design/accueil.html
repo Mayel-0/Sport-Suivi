@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Accueil — Sport-Suivi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="v3.css">
+<script src="commun.js"></script>
+<style>
+  /* Accueil : même scène que la fiche (corps à gauche, texte à droite), en 2D pour s'ouvrir vite.
+     Le corps montre ce que la séance proposée va travailler. */
+  .scene { height: 384px; --rouge: 176px; }
+  .scene .corps { position: absolute; left: 4px; top: 56px; bottom: 14px; height: auto; width: 53%; z-index: 2; gap: 2px; }
+  .scene .corps__figure { flex: 1; min-width: 0; }
+  .scene .corps__vue { width: 100%; height: 100%; }
+  .scene__texte { position: absolute; left: 54%; right: 16px; top: 0; bottom: 0; z-index: 3; }
+  .scene h1 { height: var(--rouge); padding-bottom: 14px; display: flex; flex-direction: column; justify-content: flex-end; color: var(--c-sur-rouge); font: 700 2.5rem/.94 var(--f-chiffres); }
+  .scene__pourquoi { margin-top: 34px; font: 600 1.375rem/1.1 var(--f-chiffres); }
+  .scene__detail { margin-top: 6px; color: var(--c-encre-2); }
+  .scene__changer { margin-top: 10px; margin-left: -4px; padding: 0 4px; min-height: 48px; border: 0; background: none; font: 600 1rem var(--f-texte); text-decoration: underline 2px var(--c-rouge); text-underline-offset: 5px; }
+
+  .programme { padding: 16px 16px 8px; }
+  .programme h2, .derniere h2 { font: 600 1.25rem/1.2 var(--f-chiffres); margin-bottom: 4px; }
+  .programme li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; border-top: 1px solid var(--c-filet); }
+  .programme li span { font-weight: 500; }
+  .programme li b { font: 600 1.25rem/1 var(--f-chiffres); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .programme li .nouveau { font: 500 .9375rem/1 var(--f-texte); color: var(--c-encre-2); }
+
+  .derniere { margin: 12px 16px 20px; padding: 14px 16px; border-radius: 10px; background: var(--c-surface-2); }
+  .derniere p { display: flex; justify-content: space-between; gap: 12px; }
+  .derniere p + p { margin-top: 2px; color: var(--c-encre-2); }
+  .derniere strong { color: var(--c-encre); font-weight: 600; }
+  [data-theme="sombre"] .derniere .pr { color: var(--c-muscle-principal); }
+  .derniere .pr { color: var(--c-rouge); font-weight: 600; }
+
+  /* Séance en pause : elle passe avant la proposition */
+  .pause { position: relative; z-index: 4; display: grid; gap: 8px; padding: 0 16px 4px; }
+  .pause .btn { width: 100%; background: var(--c-surface-2); color: var(--c-encre); }
+  @media (max-height: 800px) { .scene { height: 356px; --rouge: 164px; } .scene__pourquoi { margin-top: 28px; } }
+  @media (max-width: 370px) { .scene h1 { font-size: 2.25rem; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-maison" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+    <symbol id="i-haltere" viewBox="0 0 24 24"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></symbol>
+    <symbol id="i-liste" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></symbol>
+    <symbol id="i-perso" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
+  </svg>
+
+  <section class="scene zone-rouge" aria-labelledby="titre">
+    <div class="zone-rouge__aplat"></div>
+    <canvas class="trame" id="trame" aria-hidden="true"></canvas>
+    <div class="statut-os" aria-hidden="true"><span>18:05</span><span class="statut-os__ico"><i></i><i></i></span></div>
+    <div class="corps" id="corps" role="img"></div>
+    <div class="scene__texte" id="texte"></div>
+  </section>
+
+  <div id="pause"></div>
+
+  <section class="programme" aria-labelledby="titre-prog">
+    <h2 id="titre-prog">Au programme</h2>
+    <ol id="programme"></ol>
+  </section>
+
+  <section class="derniere" aria-labelledby="titre-derniere">
+    <h2 id="titre-derniere">Dernière séance</h2>
+    <p><strong>Pecs et triceps</strong><span>jeu. 19 déc.</span></p>
+    <p><span>5 exercices, 52 min</span><span class="pr">1 PR</span></p>
+  </section>
+
+  <div class="bas">
+    <div class="bas__action"><a class="btn btn--action" id="action" href="seance.html" style="text-decoration:none"></a></div>
+    <nav class="nav-bas" aria-label="Navigation principale">
+      <a href="#" aria-current="page"><svg class="ico"><use href="#i-maison"/></svg>Accueil</a>
+      <a href="fiche-machine.html"><svg class="ico"><use href="#i-haltere"/></svg>Exercices</a>
+      <a href="#"><svg class="ico"><use href="#i-liste"/></svg>Historique</a>
+      <a href="#"><svg class="ico"><use href="#i-perso"/></svg>Profil</a>
+    </nav>
+  </div>
+  <div class="indicateur-accueil" aria-hidden="true"></div>
+</div>
+<script>
+  const $ = (i) => document.getElementById(i), { trame: pointiller, suivre, etat } = window.SS;
+
+  /* ?etat=reprendre : une séance a été mise en pause, elle passe en premier. */
+  const pause = etat === "reprendre";
+  const corps = $("corps");
+  if (pause) {
+    Object.assign(corps.dataset, { principal: "Chest", secondaires: "Shoulders Triceps", vues: "face" });
+    corps.setAttribute("aria-label", "Corps de face : pecs en rouge vif, épaules et triceps en rouge foncé");
+    $("texte").innerHTML = `<h1 id="titre">Pecs et triceps</h1>
+      <p class="scene__pourquoi">En pause, 2 exercices sur 5</p><p class="scene__detail">Commencée il y a 32 min</p>`;
+    $("pause").innerHTML = `<div class="pause"><button class="btn" type="button">Terminer sans reprendre</button></div>`;
+    $("titre-prog").textContent = "Reste à faire";
+    $("action").textContent = "Reprendre la séance";
+  } else {
+    Object.assign(corps.dataset, { principal: "Back", secondaires: "Biceps Forearms" });
+    corps.setAttribute("aria-label", "Corps de face et de dos : dos en rouge vif, biceps et avant-bras en rouge foncé");
+    $("texte").innerHTML = `<h1 id="titre">Dos et biceps</h1>
+      <p class="scene__pourquoi">Pas travaillé depuis 6 jours</p><p class="scene__detail">5 exercices, 50 min environ</p>
+      <button class="scene__changer" type="button">Changer</button>`;
+    $("action").textContent = "Commencer";
+  }
+  const exos = pause
+    ? [["Écarté à la poulie", "15 kg × 12"], ["Dips", "PDC × 10"], ["Extension triceps poulie", "25 kg × 12"]]
+    : [["Tirage vertical", "55 kg × 10"], ["Rowing machine", "50 kg × 10"], ["Tirage horizontal", "45 kg × 12"], ["Curl pupitre", "20 kg × 10"], ["Curl marteau", null]];
+  $("programme").innerHTML = exos.map(([n, p]) => `<li><span>${n}</span>${p ? `<b>${p}</b>` : '<span class="nouveau">Première fois</span>'}</li>`).join("");
+
+  /* Trame de la fiche : longue à gauche derrière le corps, courte sous le texte, ombre sous les pieds. */
+  const dessiner = () => pointiller($("trame"), {
+    portee: (x, w) => (x < w * .45 ? 1 : Math.max(.14, 1 - (x / w - .45) * 8)) * 120,
+    pieds: { x: .28, rx: .25, bas: 14, ry: 20 },
+  });
+  suivre(dessiner, $("trame"));
+  dessiner();
+</script>
+<script src="illustrations/corps.js"></script>
+<script>window.SS.pret();</script>
+</body>
+</html>
