@@ -6,6 +6,7 @@ import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { Page } from './pages/Page';
 import { ProfilePage } from './pages/ProfilePage';
+import { WorkoutPage } from './pages/WorkoutPage';
 import { RequireAuth } from './RequireAuth';
 
 // Routes de la section 4 du contexte. Tout est privé sauf /login.
@@ -19,7 +20,7 @@ export const routes: RouteObject[] = [
         element: <Layout />,
         children: [
           { index: true, element: <HomePage /> },
-          { path: 'seance/:id', element: <Page title="Séance en cours" /> },
+          { path: 'seance/:id', element: <WorkoutPage /> },
           { path: 'exercices', element: <ExercisesPage /> },
           { path: 'exercices/:id', element: <ExercisePage /> },
           { path: 'historique', element: <Page title="Historique" /> },

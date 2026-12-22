@@ -1,28 +1,29 @@
+import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { isUnauthorized, NetworkError } from './api';
+import { isUnauthorized, loadErrorText } from './api';
 import { useMe, useThemeAttribute } from './auth';
+import { adoptUser } from './workout/sync';
 
-/** Garde des routes privées : redirige vers /login sans session. */
+/** Garde des routes privées : redirige vers /login sans session ; hors ligne, garde le dernier compte connu. */
 export function RequireAuth() {
   const { data: me, isPending, error, refetch } = useMe();
   const location = useLocation();
   useThemeAttribute(me?.theme);
+  const userId = isUnauthorized(error) ? undefined : me?.id;
 
-  if (isPending) return <p role="status">Chargement…</p>;
+  useEffect(() => {
+    if (userId) void adoptUser(userId);
+  }, [userId]);
+
   if (isUnauthorized(error)) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  if (error) {
-    return (
-      <main className="page">
-        <p role="alert">
-          {error instanceof NetworkError
-            ? 'Pas de connexion réseau. Vérifiez votre connexion puis réessayez.'
-            : 'Le serveur ne répond pas. Réessayez dans un instant.'}
-        </p>
-        <button type="button" onClick={() => refetch()}>
-          Réessayer
-        </button>
-      </main>
-    );
-  }
-  return <Outlet />;
+  if (me) return <Outlet />;
+  if (isPending) return <p role="status">Chargement…</p>;
+  return (
+    <main className="page">
+      <p role="alert">{loadErrorText(error)}</p>
+      <button type="button" onClick={() => refetch()}>
+        Réessayer
+      </button>
+    </main>
+  );
 }

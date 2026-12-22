@@ -21,7 +21,19 @@ export default defineConfig({
         theme_color: '#222222',
         icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },
-      workbox: { navigateFallbackDenylist: [/^\/api\//] },
+      workbox: {
+        navigateFallbackDenylist: [/^\/api\//],
+        // Catalogue et stats déjà consultés : disponibles en salle sans réseau.
+        // Cache vidé à la déconnexion (API_CACHE dans src/auth.ts).
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, request }) =>
+              request.method === 'GET' && /^\/api\/(exercises|muscle-groups)(\/|\?|$)/.test(url.pathname + url.search),
+            handler: 'NetworkFirst',
+            options: { cacheName: 'api-catalogue', networkTimeoutSeconds: 4, expiration: { maxEntries: 300 } },
+          },
+        ],
+      },
     }),
   ],
   // Même origine qu'en production (sport.mael-llado.com/api) : pas de CORS.

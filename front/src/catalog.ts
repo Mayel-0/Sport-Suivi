@@ -1,6 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { apiGet, ApiError, type Exercise, type ExercisePage, type Muscle } from './api';
+import { apiGet, ApiError, type Exercise, type ExercisePage, type ExerciseStats, type Muscle } from './api';
 
 const PAGE_SIZE = 30;
 
@@ -53,4 +53,14 @@ export function useDebounced<T>(value: T, delayMs: number): T {
     return () => clearTimeout(timer);
   }, [value, delayMs]);
   return debounced;
+}
+
+/** Dernière fois, PR et historique d'un exercice. */
+export function useExerciseStats(id: number | string | undefined) {
+  return useQuery({
+    queryKey: ['exercise-stats', String(id)],
+    queryFn: () => apiGet<ExerciseStats>(`/exercises/${id}/stats`),
+    enabled: id !== undefined,
+    retry: (count, err) => !(err instanceof ApiError && err.status === 404) && count < 1,
+  });
 }

@@ -4,9 +4,11 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { routes } from './routes';
 import './styles/main.scss';
+import { startSync } from './workout/sync';
 
 const queryClient = new QueryClient();
 const router = createBrowserRouter(routes);
+startSync();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -102,7 +102,7 @@ describe('profil', () => {
 
 describe('routes', () => {
   it.each([
-    ['/seance/1', 'Séance en cours'],
+    ['/seance/1', 'Séance introuvable'],
     ['/exercices', 'Exercices'],
     ['/exercices/1', 'Exercice introuvable'],
     ['/historique', 'Historique'],
