@@ -12,7 +12,7 @@ const ENTREE = 'source/corps-hoik.glb';
 const SORTIE = 'modeles/corps.glb';
 
 // Nappe : grille cylindrique autour de l'axe du tronc (coordonnées du modèle, en m).
-const TRONC_BAS = -0.02;      // haut des cuisses
+const TRONC_BAS = 0.05;       // au-dessus des fessiers ; plus bas, le bord de la nappe se voit à la hanche
 const TRONC_HAUT = 0.44;      // hauteur des aisselles ; plus haut, le bord de la nappe dépasse entre pectoraux et clavicules
 const PAS_Y = 0.01;
 const SECTEURS = 144;         // découpage autour de l'axe
@@ -107,7 +107,7 @@ function nappe(doc, r) {
     .setAttribute('COLOR_0', acc('VEC4', couleurs))
     .setIndices(acc('SCALAR', new Uint32Array(idx)))
     .setMaterial(materiau);
-  doc.getRoot().listScenes()[0].addChild(doc.createNode('neutre').setMesh(doc.createMesh('neutre').addPrimitive(prim)));
+  doc.getRoot().listScenes()[0].addChild(doc.createNode('nappe').setMesh(doc.createMesh('nappe').addPrimitive(prim)));
   return idx.length / 3;
 }
 

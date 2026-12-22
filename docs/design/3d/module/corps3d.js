@@ -33,8 +33,13 @@ export const CODES_MUSCLES = [
 export const ANGLE_PAR_MUSCLE = {
   chest: -0.3, shoulders: -0.75, biceps: -0.45, triceps: Math.PI - 0.5, forearms: -0.6,
   traps: Math.PI, lats: Math.PI - 0.35, lower_back: Math.PI, abs: -0.2, glutes: Math.PI - 0.3,
-  quads: -0.3, hamstrings: Math.PI, adductors: -0.35, abductors: -1.25, calves: Math.PI - 0.3,
+  quads: -0.3, hamstrings: Math.PI, adductors: -0.35, abductors: -2.3, calves: Math.PI - 0.3,
 };
+
+// Muscles cachés sous d'autres : quand on les montre, ce qui les couvre devient translucide.
+// Les lombaires sont sous l'aponévrose du grand dorsal (et sous la nappe qui bouche les fentes).
+const VOILES = { lower_back: ['lats', 'nappe'] };
+const OPACITE_VOILE = 0.22;
 
 const codeDe = (objet) => objet.name.replace(/_\d+$/, ''); // GLTFLoader renomme les doublons (lats_1…)
 
@@ -214,8 +219,14 @@ export async function monterCorps(boite, source, { calme = false, auToucher = ()
 
   return {
     peindre({ neutre, principal, secondaire }, principaux, secondaires) {
+      const voiles = new Set([...principaux, ...secondaires].flatMap((c) => VOILES[c] ?? []));
       for (const [code, m] of materiaux) {
         m.color = new Color(principaux.includes(code) ? principal : secondaires.includes(code) ? secondaire : neutre);
+        const voile = voiles.has(code) && !principaux.includes(code);
+        m.transparent = voile || code === 'peau';
+        m.opacity = voile ? OPACITE_VOILE : 1;
+        m.depthWrite = !voile;
+        m.needsUpdate = true;
       }
       demander();
     },

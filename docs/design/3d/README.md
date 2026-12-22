@@ -50,3 +50,11 @@ corps.detruire();
 - La boîte doit avoir une taille fixée par la page ; le canevas prend 100 % et son fond est transparent.
 - Glisser horizontal = tourner (le défilement vertical reste à la page) ; toucher court = `auToucher(code)`.
 - Lumière et couleurs : celles de la maquette validée (`corps3d-source.js`), inchangées.
+- Lombaires : dans le modèle, elles sont sous l'aponévrose du grand dorsal. Quand `lower_back` est principal ou secondaire, le grand dorsal et la nappe deviennent translucides (`VOILES` dans le module).
+- Orientation de départ par muscle : `ANGLE_PAR_MUSCLE`, vérifiée sur `captures/planche-*.png`.
+
+## Retouche du modèle (`scripts/reparer-corps.mjs`)
+
+- Nappe neutre (`nappe`) placée 6 mm sous la surface du tronc, de la hanche aux aisselles : elle bouche les fentes de la taille, des aisselles et du bas du dos. Calcul : rayon de la surface externe par hauteur et par angle, puis fermeture morphologique (les creux étroits sont comblés, le reste colle à la surface). Ligne blanche et sillon du dos laissés ouverts : ce sont de vrais creux.
+- Couture du crâne : normales et occlusion (couleurs de sommets) mélangées de part et d'autre.
+- Aucun muscle n'est déplacé ni déformé.
