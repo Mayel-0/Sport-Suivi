@@ -18,6 +18,8 @@ const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull(
 
 export const exerciseKind = pgEnum('exercise_kind', ['weighted', 'bodyweight']);
 export const muscleRole = pgEnum('muscle_role', ['primary', 'secondary']);
+export const THEMES = ['system', 'light', 'dark'] as const;
+export const themePreference = pgEnum('theme_preference', THEMES);
 
 export const users = pgTable(
   'users',
@@ -25,6 +27,7 @@ export const users = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     email: text('email').notNull(),
     passwordHash: text('password_hash').notNull(),
+    theme: themePreference('theme').notNull().default('system'),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('users_email_lower_idx').on(sql`lower(${t.email})`)],
@@ -32,15 +35,23 @@ export const users = pgTable(
 
 export const muscleGroups = pgTable('muscle_groups', {
   id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  // Code stable (chest, lats…) : le front s'en sert pour colorier le corps.
   slug: text('slug').notNull().unique(),
   name: text('name').notNull(),
+  sortOrder: integer('sort_order').notNull().default(0),
 });
 
 export const exercises = pgTable(
   'exercises',
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    // Nom d'origine (anglais pour le catalogue importé, saisi par l'utilisateur pour une machine perso).
     name: text('name').notNull(),
+    // Traduction française, null si pas encore traduit : affiché à la place de name.
+    nameFr: text('name_fr'),
+    // Noms en minuscules sans accents, pour la recherche (voir catalog/search.ts).
+    search: text('search').notNull().default(''),
+    // Code du matériel (barbell, machine…), libellé français dans catalog/equipment.ts.
     equipment: text('equipment'),
     kind: exerciseKind('kind').notNull().default('weighted'),
     imageUrl: text('image_url'),

@@ -1,11 +1,12 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { isUnauthorized, NetworkError } from './api';
-import { useMe } from './auth';
+import { useMe, useThemeAttribute } from './auth';
 
 /** Garde des routes privées : redirige vers /login sans session. */
 export function RequireAuth() {
-  const { isPending, error, refetch } = useMe();
+  const { data: me, isPending, error, refetch } = useMe();
   const location = useLocation();
+  useThemeAttribute(me?.theme);
 
   if (isPending) return <p role="status">Chargement…</p>;
   if (isUnauthorized(error)) return <Navigate to="/login" replace state={{ from: location.pathname }} />;

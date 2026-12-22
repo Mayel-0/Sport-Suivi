@@ -10,7 +10,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=../.env src/db/migrate.ts",
-    "users": "tsx --env-file-if-exists=../.env src/cli/users.ts"
+    "users": "tsx --env-file-if-exists=../.env src/cli/users.ts",
+    "catalog:import": "tsx --env-file-if-exists=../.env src/cli/import-exercises.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

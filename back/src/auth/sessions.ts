@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { and, eq, gt, lt } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
-import { sessions, users } from '../db/schema.js';
+import { sessions, users, type THEMES } from '../db/schema.js';
 
 export const SESSION_DAYS = 30;
 const SESSION_MS = SESSION_DAYS * 24 * 60 * 60 * 1000;
@@ -10,6 +10,7 @@ const TOKEN_BYTES = 32;
 export interface SessionUser {
   id: string;
   email: string;
+  theme: (typeof THEMES)[number];
 }
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -25,7 +26,7 @@ export async function createSession(db: Db, userId: string) {
 
 export async function findSessionUser(db: Db, token: string): Promise<SessionUser | undefined> {
   const [row] = await db
-    .select({ id: users.id, email: users.email })
+    .select({ id: users.id, email: users.email, theme: users.theme })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, new Date())));
