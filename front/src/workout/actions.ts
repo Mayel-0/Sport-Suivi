@@ -1,4 +1,4 @@
-import type { Exercise, ExerciseStats, SetValues, Workout } from '../api';
+import type { Exercise, ExerciseStats, SetValues, Suggestion, Workout } from '../api';
 import { flush } from './sync';
 import { transact, type LocalState, type LocalWorkout, type Op } from './store';
 
@@ -43,6 +43,18 @@ export async function startWorkout(): Promise<LocalWorkout> {
   );
   void flush();
   return state.active!;
+}
+
+/** Séance proposée acceptée : une séance avec ses exercices, enregistrée sur le téléphone d'abord. */
+export async function startSuggestedWorkout(exercises: Pick<Exercise, 'id' | 'name' | 'kind'>[]): Promise<LocalWorkout> {
+  const workout = await startWorkout();
+  for (const exercise of exercises) await addExercise(exercise);
+  return workout;
+}
+
+/** Garde la proposition reçue pour l'afficher hors ligne. */
+export async function rememberSuggestion(suggestion: Suggestion): Promise<void> {
+  await transact((s) => ({ ...s, suggestion }));
 }
 
 export const addExercise = (exercise: Pick<Exercise, 'id' | 'name' | 'kind'>) =>

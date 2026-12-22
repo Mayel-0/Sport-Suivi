@@ -128,3 +128,18 @@ export const loadErrorText = (err: unknown) =>
   err instanceof NetworkError
     ? 'Pas de connexion réseau. Vérifiez votre connexion puis réessayez.'
     : 'Le serveur ne répond pas. Réessayez dans un instant.';
+
+export type SplitSlug = 'push' | 'pull' | 'legs' | 'shoulders_abs';
+
+/** GET /api/workouts/suggestion : prochaine séance proposée et pourquoi. */
+export interface Suggestion {
+  /** choose : pas d'historique, l'utilisateur choisit son groupe. */
+  status: 'choose' | 'suggested';
+  split: { slug: SplitSlug; name: string } | null;
+  reason: string;
+  /** Tout a été travaillé il y a moins de restHours : la raison le dit. */
+  allRecent: boolean;
+  restHours: number;
+  exercises: { id: number; name: string; kind: ExerciseKind; alreadyDone: boolean }[];
+  splits: { slug: SplitSlug; name: string; lastWorkedAt: string | null }[];
+}

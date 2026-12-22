@@ -12,6 +12,8 @@ const STATS: ExerciseStats = {
   e1rm: { weightKg: 60, reps: 10, valueKg: 80, workoutId: 'w0', date: '2026-12-18T18:00:00.000Z' },
   history: [],
 };
+/** Proposition d'un compte sans historique (testée dans home.test.tsx). */
+const NO_SUGGESTION = { status: 'choose', split: null, reason: 'Première séance', allRecent: false, restHours: 48, exercises: [], splits: [] };
 /** Réponse de notre API : du JSON, comme Express. */
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
@@ -50,6 +52,7 @@ function fakeServer() {
       if (path === '/exercises/7/stats') return json(200, STATS);
       if (method === 'GET' && path in server.extra) return json(200, server.extra[path]);
       if (method === 'GET' && path === '/workouts?active=true&limit=1') return json(200, { items: [], total: 0 });
+      if (method === 'GET' && path.startsWith('/workouts/suggestion')) return json(200, NO_SUGGESTION);
       if (path === '/auth/logout') {
         server.loggedIn = false;
         return json(200, {});

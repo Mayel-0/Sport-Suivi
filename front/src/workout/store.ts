@@ -1,5 +1,5 @@
 import { createStore, get, set, update } from 'idb-keyval';
-import type { ExerciseKind, ExerciseStats } from '../api';
+import type { ExerciseKind, ExerciseStats, Suggestion } from '../api';
 
 /**
  * Données locales du téléphone (IndexedDB) : la séance en cours et la file des envois.
@@ -49,6 +49,8 @@ export interface LocalState {
    * l'utilisateur relance. Jamais de série supprimée à cause d'un refus.
    */
   blocked: string | null;
+  /** Dernière proposition de séance reçue : affichée sans réseau, effacée avec le reste. */
+  suggestion?: Suggestion;
 }
 
 const KEY = 'state';
