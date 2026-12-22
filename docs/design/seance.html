@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Séance en cours — Sport-Suivi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="v3.css">
+<script src="commun.js"></script>
+<style>
+  /* Séance : la lisibilité passe avant. Aplat rouge court, une bande de trame étroite et sans points gris,
+     puis fond uni sous tous les chiffres. */
+  .entete { --rouge: 150px; height: calc(var(--rouge) + 26px); color: var(--c-sur-rouge); }
+  .entete__barre { position: relative; display: flex; align-items: center; gap: 4px; padding: 0 8px; height: 48px; }
+  .entete__seance { flex: 1; font: 600 1.0625rem/1.2 var(--f-texte); }
+  .entete__seance span { color: var(--c-sur-rouge-2); font-weight: 400; margin-left: 6px; }
+  .entete__fin { min-height: 48px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--c-rouge-fonce); color: var(--c-sur-rouge); font: 600 1rem var(--f-texte); }
+  .entete__exo { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 16px 0; }
+  .entete h1 { font: 700 2.125rem/1 var(--f-chiffres); }
+  .entete__exo p { font: 600 1.25rem/1 var(--f-chiffres); color: var(--c-sur-rouge-2); white-space: nowrap; }
+
+  .reperes { display: grid; grid-template-columns: 1fr 1fr; }
+  .repere { padding: 10px 16px 12px; }
+  .repere h2 { font: 600 .9375rem/1.2 var(--f-texte); }
+  .repere p { font: 700 1.75rem/1.1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
+  .repere--derniere { background: var(--c-surface-2); }
+  .repere--pr { background: var(--c-rouge-fonce); color: var(--c-sur-rouge); }
+
+  /* PR battu : un aplat rouge pleine largeur qui se dissout en trame, à la place des repères */
+  .record { position: relative; margin-bottom: 30px; padding: 12px 16px 6px; background: var(--c-rouge); color: var(--c-sur-rouge); }
+  .record h2 { font: 600 1.0625rem/1.2 var(--f-texte); }
+  .record__val { font: 700 2.75rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
+  .record__ancien { color: var(--c-sur-rouge-2); font-weight: 500; }
+  .record canvas { position: absolute; left: 0; top: 100%; width: 100%; height: 30px; pointer-events: none; }
+
+  .info { display: flex; gap: 10px; align-items: center; padding: 10px 16px; font-weight: 500; }
+  .info--hors { background: var(--c-surface-2); }
+  .alerte { justify-content: space-between; }
+  .alerte p { display: flex; gap: 10px; align-items: center; }
+  .alerte button { flex: none; min-height: 48px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--c-sur-alerte); color: var(--c-alerte); font: 700 1rem var(--f-texte); }
+
+  .series { padding: 14px 16px 0; }
+  .series li { display: grid; grid-template-columns: 1fr auto; align-items: center; height: 52px; border-bottom: 1px solid var(--c-filet); font: 600 1.5rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
+  .series li small { font-size: 1rem; font-weight: 500; }
+  .series .ico { color: var(--c-encre-2); }
+  .series .marque-pr { font: 700 1rem/1 var(--f-chiffres); padding: 5px 8px; border-radius: 4px; background: var(--c-rouge); color: var(--c-sur-rouge); }
+  .series .attente { display: flex; align-items: center; gap: 4px; font: 500 .875rem/1 var(--f-texte); color: var(--c-encre-2); }
+
+  .saisie { padding: 14px 16px 0; }
+  .saisie h2 { font: 600 1.25rem/1.2 var(--f-chiffres); margin-bottom: 8px; }
+  .saisie__champs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .reglage { display: grid; grid-template-columns: 1fr 1fr; border-radius: 10px; overflow: hidden; background: var(--c-surface-2); }
+  .reglage label { grid-column: 1 / -1; display: grid; grid-template-rows: auto 1fr; padding: 8px 12px 0; cursor: text; }
+  .reglage label span { font: 500 .9375rem/1 var(--f-texte); color: var(--c-encre-2); }
+  .reglage input { width: 100%; height: 64px; padding: 0; border: 0; background: none; color: var(--c-encre); text-align: center; font: 700 3rem/64px var(--f-chiffres); font-variant-numeric: tabular-nums; }
+  .reglage input:focus-visible { outline: 3px solid var(--c-focus); outline-offset: -3px; border-radius: 6px; }
+  .reglage button { height: 52px; border: 0; background: var(--c-surface); color: var(--c-encre); font: 600 1.75rem/1 var(--f-chiffres); }
+  .reglage button + button { border-left: 1px solid var(--c-fond); }
+  .saisie__avant { margin-top: 8px; color: var(--c-encre-2); }
+  .saisie__avant b { color: var(--c-encre); font-weight: 600; }
+
+  .suivant { margin: 16px 16px 20px; width: calc(100% - 32px); justify-content: space-between; background: var(--c-surface-2); color: var(--c-encre); font-weight: 500; }
+  .suivant b { font-weight: 600; }
+  .bas__action { padding-bottom: max(var(--sure-bas), 20px); }
+  .valider small { font: 600 1.25rem/1 var(--f-chiffres); margin-left: 4px; opacity: .9; }
+  @media (max-width: 370px) { .entete h1 { font-size: 1.875rem; } .reglage input { font-size: 2.625rem; } }
+  @media (prefers-reduced-motion: no-preference) { .record { animation: monte .35s cubic-bezier(.2, .8, .2, 1); } @keyframes monte { from { transform: translateY(8px); opacity: 0; } } }
+</style>
+</head>
+<body>
+<div class="app">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-hors" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 017 0M5 12.8a10 10 0 014.2-2.4M19 12.8a10 10 0 00-3-1.9M2 9a15 15 0 014.5-2.8M22 9a15 15 0 00-11-3.9M12 20h.01"/></symbol>
+    <symbol id="i-attente" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
+    <symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></symbol>
+    <symbol id="i-fleche" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  </svg>
+
+  <header class="entete zone-rouge">
+    <div class="zone-rouge__aplat"></div>
+    <canvas class="trame" id="trame" aria-hidden="true"></canvas>
+    <div class="statut-os" aria-hidden="true"><span>18:42</span><span class="statut-os__ico"><i></i><i></i></span></div>
+    <div class="entete__barre">
+      <a class="btn-ico" href="accueil.html" aria-label="Mettre la séance en pause"><svg class="ico"><use href="#i-retour"/></svg></a>
+      <p class="entete__seance">Pecs et triceps<span>32 min</span></p>
+      <button class="entete__fin" type="button">Terminer</button>
+    </div>
+    <div class="entete__exo"><h1>Presse pectorale</h1><p>2 sur 5</p></div>
+  </header>
+
+  <div id="bandeau"></div>
+
+  <section class="reperes" id="reperes" aria-label="Repères">
+    <div class="repere repere--derniere"><h2>Dernière fois</h2><p>60 kg × 8</p></div>
+    <div class="repere repere--pr"><h2>PR</h2><p>65 kg × 5</p></div>
+  </section>
+
+  <section class="series" aria-label="Séries faites">
+    <ol id="series"></ol>
+  </section>
+
+  <section class="saisie" aria-labelledby="titre-saisie">
+    <h2 id="titre-saisie">Série <span id="num">3</span></h2>
+    <div class="saisie__champs">
+      <div class="reglage">
+        <label><span>kg</span><input id="kg" inputmode="decimal" value="60" aria-describedby="avant"></label>
+        <button type="button" data-champ="kg" data-pas="-2.5" aria-label="Moins 2,5 kg">−</button>
+        <button type="button" data-champ="kg" data-pas="2.5" aria-label="Plus 2,5 kg">+</button>
+      </div>
+      <div class="reglage">
+        <label><span>reps</span><input id="reps" inputmode="numeric" value="8" aria-describedby="avant"></label>
+        <button type="button" data-champ="reps" data-pas="-1" aria-label="Une répétition de moins">−</button>
+        <button type="button" data-champ="reps" data-pas="1" aria-label="Une répétition de plus">+</button>
+      </div>
+    </div>
+    <p class="saisie__avant" id="avant">Série 3 la dernière fois : <b>60 × 7</b></p>
+  </section>
+
+  <button class="btn suivant" type="button"><span>Ensuite : <b>Écarté à la poulie</b></span><svg class="ico"><use href="#i-fleche"/></svg></button>
+
+  <div class="bas">
+    <div class="bas__action"><button class="btn btn--action valider" id="valider" type="button"></button></div>
+  </div>
+  <p class="visuellement-cache" id="annonce" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+  <div class="indicateur-accueil" aria-hidden="true"></div>
+</div>
+<script>
+  const $ = (i) => document.getElementById(i), { trame: pointiller, suivre, etat } = window.SS;
+  const nombre = (v) => String(v).replace(".", ",");
+  const lu = (i) => parseFloat($(i).value.replace(",", ".")) || 0;
+
+  /* Données d'exemple selon l'état demandé : ?etat=pr | hors-ligne | envoi-arrete */
+  const faites = etat === "pr"
+    ? [{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }, { kg: 67.5, reps: 5, pr: true }]
+    : [{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }];
+  const enAttente = etat === "hors-ligne" || etat === "envoi-arrete" ? 2 : 0;
+  if (etat === "pr") { $("kg").value = "67,5"; $("reps").value = "5"; $("avant").innerHTML = "Série 4 la dernière fois : <b>57,5 × 8</b>"; }
+  $("num").textContent = faites.length + 1;
+
+  $("series").innerHTML = faites.map((s, i) => `<li><span>${nombre(s.kg)} <small>kg</small> × ${s.reps}</span>${
+    s.pr ? '<span class="marque-pr">PR</span>'
+    : i >= faites.length - enAttente ? '<span class="attente"><svg class="ico"><use href="#i-attente"/></svg>sur le téléphone</span>'
+    : '<svg class="ico" role="img" aria-label="Validée"><use href="#i-ok"/></svg>'}</li>`).join("");
+
+  if (etat === "pr") {
+    $("reperes").outerHTML = `<section class="record" aria-live="polite"><h2>Nouveau PR</h2><p class="record__val">67,5 kg × 5</p><p class="record__ancien">Avant : 65 kg × 5, le 2 déc.</p><canvas id="trame-pr" aria-hidden="true"></canvas></section>`;
+  }
+  if (etat === "hors-ligne") $("bandeau").outerHTML = `<p class="info info--hors" role="status"><svg class="ico"><use href="#i-hors"/></svg>Hors connexion. Les séries attendent sur le téléphone.</p>`;
+  if (etat === "envoi-arrete") $("bandeau").outerHTML = `<div class="alerte" role="alert"><p><svg class="ico"><use href="#i-alerte"/></svg><span><strong>Envoi arrêté.</strong> 2 séries sont sur le téléphone.</span></p><button type="button">Réessayer</button></div>`;
+
+  /* Bouton du bas : une touche valide la série affichée, identique à la précédente par défaut */
+  const libelle = () => { $("valider").innerHTML = `Valider <small>${nombre(lu("kg"))} kg × ${lu("reps")}</small>`; };
+  document.querySelectorAll("[data-pas]").forEach((b) => b.onclick = () => {
+    const v = Math.max(0, lu(b.dataset.champ) + parseFloat(b.dataset.pas));
+    $(b.dataset.champ).value = nombre(v); libelle();
+  });
+  ["kg", "reps"].forEach((i) => $(i).addEventListener("input", libelle));
+  $("valider").onclick = () => { $("annonce").textContent = `Série ${$("num").textContent} validée, ${nombre(lu("kg"))} kilos, ${lu("reps")} répétitions`; };
+  libelle();
+
+  /* Trame : bande courte et régulière sous l'en-tête ; sous le PR battu, elle « coule » un peu plus loin */
+  const dessiner = () => {
+    pointiller($("trame"), { portee: () => 26, rMax: 5.6, gris: false });
+    if ($("trame-pr")) pointiller($("trame-pr"), { haut: 0, portee: () => 30, rMax: 6, gris: false });
+  };
+  suivre(dessiner, $("trame"));
+  dessiner();
+  window.SS.pret();
+</script>
+</body>
+</html>

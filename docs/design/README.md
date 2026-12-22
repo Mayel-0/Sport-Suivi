@@ -9,6 +9,7 @@ Pour voir les maquettes : `python3 -m http.server 8791 --bind 127.0.0.1` dans ce
 | Fichier | Écran | Paramètres de maquette |
 |---|---|---|
 | `fiche-machine.html` | Fiche machine | `?nom=long` (nom de 33 signes), `?secours=1` (corps 2D) |
+| `seance.html` | Séance en cours | `?etat=pr`, `?etat=hors-ligne`, `?etat=envoi-arrete` |
 
 ## Fichiers communs
 
@@ -34,6 +35,16 @@ Une seule fonction, réglée écran par écran : où l'aplat rouge s'arrête (`-
 - **Corps 2D de secours.** Sans WebGL, ou si le modèle ne charge pas, le corps 2D prend la place du 3D, mêmes couleurs. Une vue à la fois : toucher « Triceps » montre le dos.
 - **Modèle.** Chargé avec `fetch("fiche3d/corps.glb")` à l'ouverture, plus de base64.
 - **Retiré de la référence.** Le bouton de thème et les crédits du bas de page : ils vont dans le profil.
+
+## Séance en cours
+
+- **Lisibilité d'abord.** Aplat rouge court (nom de l'exercice, rang dans la séance), une bande de trame étroite sans points gris, puis fond uni sous tous les chiffres. Pas de navigation basse pendant la séance : le pouce n'a que le bouton Valider en bas. Le chevron met la séance en pause et ramène à l'accueil, qui propose de la reprendre.
+- **Un geste.** Les champs sont préremplis avec la série précédente : une touche sur « Valider 60 kg × 8 » suffit pour refaire la même. Le bouton affiche toujours ce qu'il va enregistrer.
+- **Saisie.** Chiffres de 3 rem centrés dans leur champ, pavé numérique au toucher, − et + de 52 px sous chaque champ (2,5 kg et 1 rep). Aplats pleins, pas de contour gris.
+- **Repères.** Dernière fois et PR en deux blocs, comme la fiche. Sous la saisie, la même série la dernière fois.
+- **PR battu.** Les repères laissent la place à un aplat rouge « Nouveau PR » qui se dissout en trame, avec l'ancien PR dessous. La série porte une marque PR. Annonce pour lecteur d'écran.
+- **Hors connexion.** Bandeau neutre avec icône ; les séries non envoyées portent « sur le téléphone ».
+- **Envoi arrêté.** Bandeau jaune ambre, icône triangle, texte et bouton Réessayer. Jamais le rouge de marque pour une erreur.
 
 ## Licences
 
