@@ -1,5 +1,5 @@
 import type { RouteObject } from 'react-router';
-import { Layout } from './Layout';
+import { Cadre, Layout } from './Layout';
 import { ExercisePage } from './pages/ExercisePage';
 import { ExercisesPage } from './pages/ExercisesPage';
 import { HistoryPage } from './pages/HistoryPage';
@@ -14,15 +14,16 @@ import { RequireAuth } from './RequireAuth';
 // Routes de la section 4 du contexte. Tout est privé sauf /login.
 // /alimentation (lot 2) est déclarée mais absente de la barre de navigation.
 export const routes: RouteObject[] = [
-  { path: '/login', element: <LoginPage /> },
+  { element: <Cadre />, children: [{ path: '/login', element: <LoginPage /> }] },
   {
     element: <RequireAuth />,
     children: [
+      // Séance : pas de navigation basse, le pouce n'a que Valider.
+      { element: <Cadre />, children: [{ path: 'seance/:id', element: <WorkoutPage /> }] },
       {
         element: <Layout />,
         children: [
           { index: true, element: <HomePage /> },
-          { path: 'seance/:id', element: <WorkoutPage /> },
           { path: 'exercices', element: <ExercisesPage /> },
           { path: 'exercices/:id', element: <ExercisePage /> },
           { path: 'historique', element: <HistoryPage /> },

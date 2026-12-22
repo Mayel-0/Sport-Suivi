@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
-import { ApiError, apiGet, isUnauthorized, type Me, type Theme } from './api';
+import { ApiError, apiGet, isUnauthorized, type Me } from './api';
 import { forgetLocalData, pauseSync } from './workout/sync';
 
 export const ME_KEY = ['me'] as const;
@@ -51,11 +50,4 @@ export async function forgetAccount(): Promise<void> {
   localStorage.removeItem(ME_CACHE);
   await forgetLocalData();
   if ('caches' in window) await caches.delete(API_CACHE);
-}
-
-/** Pose le thème du compte sur <html data-theme="…"> ; les couleurs viennent de la charte de Léa. */
-export function useThemeAttribute(theme: Theme | undefined) {
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme ?? 'system';
-  }, [theme]);
 }

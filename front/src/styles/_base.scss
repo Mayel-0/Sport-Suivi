@@ -1,0 +1,114 @@
+@use 'tokens' as *;
+// Base commune des écrans (docs/design/v3.css de Léa, sans les éléments propres aux maquettes).
+:root {
+  --f-chiffres: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --f-texte: "Barlow", "Helvetica Neue", Arial, sans-serif;
+  --sure-bas: env(safe-area-inset-bottom, 0px);
+  // Haut d'écran : les maquettes simulent une barre d'état de 47 px ; l'app garde l'encoche du téléphone.
+  --haut: max(env(safe-area-inset-top, 0px), 16px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--c-fond);
+  color: var(--c-encre);
+  font: 400 1rem/1.45 var(--f-texte);
+  -webkit-tap-highlight-color: transparent;
+}
+::selection { background: var(--c-rouge); color: var(--c-sur-rouge); }
+#root { min-height: 100dvh; }
+.app { max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; overflow-x: clip; }
+h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .55; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.chiffre { font-family: var(--f-chiffres); font-variant-numeric: tabular-nums; }
+.visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+svg.ico { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+// ── Boutons : pleins, sans contour gris ──
+.btn {
+  min-height: $cible-min; padding: 0 16px; border: 0; border-radius: $rayon;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: 600 1.125rem/1 var(--f-texte); text-decoration: none;
+}
+.btn--action { width: 100%; min-height: $bouton-action; background: var(--c-rouge); color: var(--c-sur-rouge); font: 700 1.5625rem/1 var(--f-chiffres); }
+.btn--neutre { width: 100%; background: var(--c-surface-2); color: var(--c-encre); }
+.btn--encre { width: 100%; min-height: $champ; background: var(--c-encre); color: var(--c-fond); }
+.btn-ico { width: $cible-min; height: $cible-min; border: 0; border-radius: $rayon; background: none; display: grid; place-items: center; color: inherit; flex: none; }
+.lien { min-height: $cible-min; padding: 0 4px; border: 0; background: none; font: 600 1rem var(--f-texte); text-decoration: underline 2px var(--c-rouge); text-underline-offset: 5px; }
+
+// ── Champs ──
+.champ { display: grid; gap: 6px; }
+.champ label { font-weight: 600; }
+.champ input, .champ select {
+  width: 100%; min-height: $champ; padding: 0 16px; border: 0; border-radius: $rayon;
+  background: var(--c-surface-2); color: var(--c-encre); font: 500 1.125rem var(--f-texte);
+}
+.champ input:focus-visible { outline-offset: 0; }
+
+// ── Messages : erreurs en ambre avec icône, jamais le rouge de marque ──
+.alerte { display: flex; gap: 10px; align-items: center; padding: 12px 16px; background: var(--c-alerte); color: var(--c-sur-alerte); font-weight: 500; }
+.alerte strong { font-weight: 700; }
+.alerte--bloc { border-radius: $rayon; }
+.alerte__texte { flex: 1; }
+.alerte button { flex: none; min-height: $cible-min; padding: 0 14px; border: 0; border-radius: $rayon; background: var(--c-sur-alerte); color: var(--c-alerte); font: 700 1rem var(--f-texte); }
+.info { display: flex; gap: 10px; align-items: center; padding: 10px 16px; font-weight: 500; background: var(--c-surface-2); }
+.etat { padding: 16px; color: var(--c-encre-2); }
+
+// ── Trame : un canvas posé sur une zone qui déclare --rouge (hauteur de l'aplat) ──
+.zone-rouge { position: relative; background: var(--c-fond); flex: none; }
+.zone-rouge__aplat { position: absolute; inset: 0 0 auto; height: var(--rouge); background: var(--c-rouge); }
+.trame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.zone-rouge__haut { position: relative; height: var(--haut); }
+
+// ── Bas d'écran : bouton d'action et navigation dans un seul bloc collant ──
+.bas { position: sticky; bottom: 0; z-index: 5; margin-top: auto; }
+.bas__action { padding: 12px 16px; background: var(--c-fond); }
+.bas--seul .bas__action { padding-bottom: max(var(--sure-bas), 20px); }
+.nav-bas { background: var(--c-surface); padding-bottom: max(var(--sure-bas), 20px); display: grid; grid-template-columns: repeat(4, 1fr); }
+.nav-bas a { min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--c-encre-2); text-decoration: none; font-size: .8125rem; font-weight: 500; }
+.nav-bas a[aria-current="page"] { color: var(--c-encre); font-weight: 600; }
+.nav-bas a[aria-current="page"] svg { color: var(--c-rouge); }
+[data-theme="sombre"] .nav-bas a[aria-current="page"] svg { color: var(--c-muscle-principal); }
+
+// ── Feuille du bas (correction, ajout, confirmation). Fond assombri uni, sans flou ──
+.voile { position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / .55); display: flex; align-items: flex-end; justify-content: center; }
+.feuille { width: 100%; max-width: 480px; max-height: 92dvh; overflow-y: auto; padding: 8px 16px max(var(--sure-bas), 24px); border-radius: 16px 16px 0 0; background: var(--c-surface); display: grid; gap: 14px; }
+.feuille__tete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.feuille h2 { font: 600 1.5rem/1.15 var(--f-chiffres); }
+.feuille__actions { display: grid; gap: 8px; }
+.feuille__actions .btn--action { min-height: $champ; font-size: 1.375rem; }
+.feuille .champ input { background: var(--c-surface-2); }
+
+// Message bref en bas (« Série supprimée », Annuler)
+.toast { position: fixed; left: 50%; bottom: calc(96px + var(--sure-bas)); z-index: 20; width: calc(100% - 32px); max-width: 448px; transform: translateX(-50%); display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 4px 4px 16px; border-radius: $rayon; background: var(--c-encre); color: var(--c-fond); font-weight: 500; }
+.toast button { min-height: $cible-min; padding: 0 14px; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline 2px; text-underline-offset: 4px; }
+
+// ── Corps face / dos (tracés MoveKit, MIT) : couleurs du thème ──
+.corps { display: flex; gap: 4px; justify-content: center; height: 100%; }
+.corps__figure { display: grid; justify-items: center; height: 100%; margin: 0; }
+.corps__vue { display: block; height: 100%; width: auto; }
+.corps__peau { fill: var(--m-neutre); }
+.corps__muscle { fill: var(--m-neutre); stroke: var(--c-fond); stroke-width: 1.6; stroke-linejoin: round; }
+.corps__muscle--secondaire { fill: var(--m-secondaire); }
+.corps__muscle--principal { fill: var(--m-principal); }
+.corps__accent { fill: none; stroke: var(--c-fond); stroke-width: 1.6; }
+.corps__trait { fill: none; stroke: var(--c-fond); stroke-width: 1.6; stroke-linecap: round; }
+
+// En-tête court des écrans de liste (exercices, historique, profil)
+.tete { --rouge: #{rouge(108px)}; height: calc(var(--rouge) + 22px); color: var(--c-sur-rouge); }
+.tete h1 { position: relative; padding: 4px 16px 0; font: 700 2.25rem/1 var(--f-chiffres); }
+.tete__retour { position: relative; margin-left: -8px; }
+.marque-pr { font: 700 1rem/1 var(--f-chiffres); padding: 5px 8px; border-radius: 4px; background: var(--c-rouge); color: var(--c-sur-rouge); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

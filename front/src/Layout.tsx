@@ -1,29 +1,21 @@
-import { NavLink, Outlet } from 'react-router';
+import { Outlet } from 'react-router';
 import { SyncStatus } from './workout/SyncStatus';
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Accueil' },
-  { to: '/exercices', label: 'Exercices' },
-  { to: '/historique', label: 'Historique' },
-  { to: '/profil', label: 'Profil' },
-] as const;
-
+/** Cadre des écrans (480 px au plus). La navigation basse est rendue par chaque écran, avec son action. */
 export function Layout() {
   return (
-    <>
+    <div className="app">
       <SyncStatus />
       <Outlet />
-      <nav className="bottom-nav" aria-label="Navigation principale">
-        <ul>
-          {NAV_ITEMS.map((item) => (
-            <li key={item.to}>
-              <NavLink to={item.to} end={item.to === '/'}>
-                {item.label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </>
+    </div>
+  );
+}
+
+/** Cadre sans bandeau d'envoi : la séance affiche le sien, la connexion n'en a pas. */
+export function Cadre() {
+  return (
+    <div className="app">
+      <Outlet />
+    </div>
   );
 }

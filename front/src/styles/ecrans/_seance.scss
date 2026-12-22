@@ -1,0 +1,89 @@
+@use '../tokens' as *;
+
+// Séance (maquette seance.html) : aplat rouge court, trame étroite sans points gris, fond uni sous les chiffres.
+.ecran-seance {
+  display: flex; flex-direction: column; flex: 1;
+
+  .entete { --rouge: #{rouge(150px)}; height: calc(var(--rouge) + 26px); color: var(--c-sur-rouge); }
+  .entete--court { --rouge: #{rouge(108px)}; height: calc(var(--rouge) + 22px); }
+  .entete__barre { position: relative; display: flex; align-items: center; gap: 4px; padding: 0 8px; height: 48px; }
+  .entete__seance { flex: 1; min-width: 0; font: 600 1.0625rem/1.2 var(--f-texte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .entete__seance span { color: var(--c-sur-rouge-2); font-weight: 400; margin-left: 6px; }
+  .entete__fin { min-height: 48px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--c-rouge-fonce); color: var(--c-sur-rouge); font: 600 1rem var(--f-texte); }
+  .entete__exo { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 16px 0; }
+  .entete h1 { font: 700 2.125rem/1 var(--f-chiffres); }
+  .entete__exo p { font: 600 1.25rem/1 var(--f-chiffres); color: var(--c-sur-rouge-2); white-space: nowrap; }
+
+  .exercice { display: contents; }
+  .reperes { display: grid; grid-template-columns: 1fr 1fr; }
+  .repere { padding: 10px 16px 12px; }
+  .repere h2 { font: 600 .9375rem/1.2 var(--f-texte); }
+  .repere p { font: 700 1.75rem/1.1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
+  .repere p.repere__vide { font: 500 1.0625rem/1.6 var(--f-texte); }
+  .repere--derniere { background: var(--c-surface-2); }
+  .repere--pr { background: var(--c-rouge-fonce); color: var(--c-sur-rouge); }
+
+  // PR battu : aplat rouge pleine largeur qui se dissout en trame, à la place des repères.
+  .record { position: relative; margin-bottom: 30px; padding: 12px 16px 6px; background: var(--c-rouge); color: var(--c-sur-rouge); }
+  .record h2 { font: 600 1.0625rem/1.2 var(--f-texte); }
+  .record__val { font: 700 2.75rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
+  .record__ancien { color: var(--c-sur-rouge-2); font-weight: 500; }
+  .record .trame { top: 100%; height: 30px; }
+
+  .series { padding: 14px 16px 0; }
+  .series li { border-bottom: 1px solid var(--c-filet); }
+  .serie { width: 100%; min-height: 48px; padding: 0; border: 0; background: none; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; text-align: left; font: 600 1.5rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
+  .serie--echauffement { color: var(--c-encre-2); font-size: 1.25rem; }
+  .serie .tag { font: 500 .9375rem/1 var(--f-texte); color: var(--c-encre-2); }
+  .series .ico { color: var(--c-encre-2); }
+  .series .attente { display: flex; align-items: center; gap: 4px; font: 500 .875rem/1 var(--f-texte); color: var(--c-encre-2); }
+  .series .attente .ico { width: 18px; height: 18px; }
+
+  .saisie-form { display: contents; }
+  .saisie { padding: 14px 16px 0; display: grid; gap: 0; }
+  .saisie .alerte { margin-top: 12px; }
+  .saisie__tete { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .saisie h2 { font: 600 1.25rem/1.2 var(--f-chiffres); }
+  .saisie__avant { margin-top: 8px; color: var(--c-encre-2); }
+  .saisie__avant b { color: var(--c-encre); font-weight: 600; }
+
+  .apres { display: grid; grid-template-columns: 1fr 56px; gap: 8px; margin: 16px 16px 8px; }
+  .apres__seul { align-self: center; color: var(--c-encre-2); }
+  .suivant, .ajouter { justify-content: space-between; background: var(--c-surface-2); color: var(--c-encre); font-weight: 500; }
+  .ajouter { padding: 0; justify-content: center; }
+  .suivant { min-width: 0; }
+  .suivant span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .suivant b { font-weight: 600; }
+  .retirer { padding: 0 16px 12px; }
+  .retirer > button { color: var(--c-encre-2); }
+  .valider small { font: 600 1.25rem/1 var(--f-chiffres); margin-left: 4px; opacity: .9; }
+}
+
+// Réglage kg / reps (saisie et feuille de correction)
+.saisie__champs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.saisie__champs--seul { grid-template-columns: 1fr; }
+.bascule { min-height: 48px; padding: 0 14px; border: 0; border-radius: 24px; background: var(--c-surface-2); color: var(--c-encre); font: 500 .9375rem var(--f-texte); }
+.bascule[aria-pressed="true"] { background: var(--c-encre); color: var(--c-fond); font-weight: 600; }
+.bascule--gauche { justify-self: start; }
+.reglage { display: grid; grid-template-columns: 1fr 1fr; border-radius: 10px; overflow: hidden; background: var(--c-surface-2); }
+.reglage label { grid-column: 1 / -1; display: grid; grid-template-rows: auto 1fr; padding: 8px 12px 0; cursor: text; }
+.reglage label span { font: 500 .9375rem/1 var(--f-texte); color: var(--c-encre-2); }
+.reglage input { width: 100%; height: 64px; padding: 0; border: 0; background: none; color: var(--c-encre); text-align: center; font: 700 3rem/64px var(--f-chiffres); font-variant-numeric: tabular-nums; }
+.reglage input:focus-visible { outline: 3px solid var(--c-focus); outline-offset: -3px; border-radius: 6px; }
+.reglage button { height: 52px; border: 0; background: var(--c-surface); color: var(--c-encre); font: 600 1.75rem/1 var(--f-chiffres); }
+.reglage button + button { border-left: 1px solid var(--c-fond); }
+.feuille .reglage button { background: var(--c-fond); }
+
+// Liste de choix (ajout d'exercice)
+.choix li { border-top: 1px solid var(--c-filet); }
+.choix button { width: 100%; min-height: 56px; padding: 0; border: 0; background: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; font: 500 1.0625rem var(--f-texte); }
+.choix small { display: block; font-size: .9375rem; color: var(--c-encre-2); }
+
+@media (max-width: 370px) {
+  .ecran-seance .entete h1 { font-size: 1.875rem; }
+  .reglage input { font-size: 2.625rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ecran-seance .record { animation: monte .35s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes monte { from { transform: translateY(8px); opacity: 0; } }
+}

@@ -49,7 +49,7 @@ describe('séance proposée sur l’accueil', () => {
     expect(card.getByText(/Curl haltères/)).toHaveTextContent('(nouveau)');
 
     fireEvent.click(card.getByRole('button', { name: 'Commencer : Dos / biceps' }));
-    await screen.findByRole('heading', { level: 1, name: 'Séance en cours' });
+    await screen.findByRole('button', { name: 'Terminer' }); // écran de séance
     const { active } = await readState();
     expect(active!.exercises.map((e) => [e.exerciseId, e.name])).toEqual([
       [3, 'Tirage horizontal'],
@@ -63,7 +63,7 @@ describe('séance proposée sur l’accueil', () => {
     fireEvent.click(card.getByRole('button', { name: 'Retirer Curl haltères' }));
     expect(card.queryByText(/Curl haltères/)).toBeNull();
     fireEvent.click(card.getByRole('button', { name: 'Commencer : Dos / biceps' }));
-    await screen.findByRole('heading', { level: 1, name: 'Séance en cours' });
+    await screen.findByRole('button', { name: 'Terminer' }); // écran de séance
     expect((await readState()).active!.exercises.map((e) => e.exerciseId)).toEqual([3]);
   });
 
@@ -104,7 +104,7 @@ describe('séance proposée sur l’accueil', () => {
     expect(card.getByRole('status')).toHaveTextContent('Hors ligne : dernière proposition reçue.');
     expect(card.getByRole('button', { name: 'Jambes' })).toBeDisabled();
     fireEvent.click(card.getByRole('button', { name: 'Commencer : Dos / biceps' }));
-    await screen.findByRole('heading', { level: 1, name: 'Séance en cours' });
+    await screen.findByRole('button', { name: 'Terminer' }); // écran de séance
     expect((await readState()).active!.exercises).toHaveLength(2);
   });
 

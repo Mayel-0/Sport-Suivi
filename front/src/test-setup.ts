@@ -9,3 +9,6 @@ afterEach(async () => {
   localStorage.clear();
   await forgetLocalData();
 });
+
+// jsdom n'a pas de canvas : la trame décorative ne se dessine simplement pas.
+HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;

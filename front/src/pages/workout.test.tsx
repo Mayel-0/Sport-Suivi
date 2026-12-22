@@ -78,9 +78,16 @@ async function startAndAddPecDeck(startLabel = 'Commencer une séance') {
   await waitFor(() => expect(start).toBeEnabled()); // données locales lues
   fireEvent.click(start);
   await screen.findByRole('heading', { level: 1, name: 'Séance en cours' });
-  fireEvent.change(screen.getByLabelText('Rechercher'), { target: { value: 'pec' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Ajouter un exercice' }));
+  fireEvent.change(screen.getByLabelText('Chercher'), { target: { value: 'pec' } });
   fireEvent.click(await screen.findByRole('button', { name: 'Ajouter Pec deck (butterfly)' }));
   return screen.findByRole('region', { name: 'Pec deck (butterfly)' });
+}
+
+/** Terminer puis enregistrer, depuis la feuille de fin. */
+async function finish() {
+  fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Terminer et enregistrer' }));
 }
 
 const pendingText = () => screen.getAllByRole('status').map((s) => s.textContent).join(' ');
@@ -92,9 +99,10 @@ describe('séance en cours sans réseau', () => {
     fakeServer();
     const block = within(await startAndAddPecDeck());
 
-    expect(await block.findByText('60 kg × 10 · 60 kg × 8')).toBeInTheDocument();
-    expect(block.getByText('70 kg × 4')).toBeInTheDocument();
-    expect(block.getByText('80 kg')).toBeInTheDocument();
+    const reperes = within(await block.findByRole('region', { name: 'Repères' }));
+    expect(await reperes.findByText('60 kg × 10')).toBeInTheDocument();
+    expect(reperes.getByText('70 kg × 4')).toBeInTheDocument();
+    expect(block.getByText('60 kg × 10', { selector: 'b' })).toBeInTheDocument(); // série 1 la dernière fois
 
     // Prérempli avec la première série de la dernière fois.
     fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 10' }));
@@ -107,7 +115,9 @@ describe('séance en cours sans réseau', () => {
     fireEvent.change(block.getByLabelText('Répétitions'), { target: { value: '4' } });
     fireEvent.click(block.getByRole('button', { name: 'Valider 72,5 kg × 4' }));
     expect(await block.findByText('Nouveau PR : 72,5 kg × 4')).toBeInTheDocument();
-    expect(block.getAllByText(/Nouveau PR/)).toHaveLength(2); // la ligne de la série + l'annonce
+    expect(block.getAllByText(/Nouveau PR/)).toHaveLength(2); // le bloc record + l'annonce
+    expect(block.getByText('Avant : 70 kg × 4, le 18 déc.')).toBeInTheDocument();
+    expect(block.getByRole('button', { name: 'Corriger la série 3, 72,5 kg × 4' })).toHaveTextContent('PR');
   });
 
   it('une séance saisie réseau coupé arrive une seule fois, dans l’ordre, quand le réseau revient', async () => {
@@ -117,7 +127,7 @@ describe('séance en cours sans réseau', () => {
     await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
     fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 10' }));
     await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(2));
-    fireEvent.click(screen.getByRole('button', { name: 'Terminer la séance' }));
+    await finish();
 
     await screen.findByRole('button', { name: 'Commencer une séance' });
     await waitFor(() => expect(pendingText()).toContain('5 modifications en attente d’envoi'));
@@ -163,14 +173,46 @@ describe('séance en cours sans réseau', () => {
     expect(await screen.findAllByText('60 kg × 10')).not.toHaveLength(0);
   });
 
-  it('supprimer une série la retire et envoie la suppression', async () => {
+  it('supprimer une série la retire tout de suite, « Annuler » la rend, sinon la suppression part', async () => {
     fakeServer();
     const block = within(await startAndAddPecDeck());
     fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
-    fireEvent.click(await block.findByRole('button', { name: 'Supprimer la série 1' }));
+    fireEvent.click(await block.findByRole('button', { name: 'Corriger la série 1, 60 kg × 10' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer la série' }));
     await waitFor(() => expect(block.queryAllByRole('listitem')).toHaveLength(0));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+    expect((await readState()).outbox.some((op) => op.method === 'DELETE')).toBe(false);
+
+    fireEvent.click(block.getByRole('button', { name: 'Corriger la série 1, 60 kg × 10' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer la série' }));
+    expect(await screen.findByText('Série supprimée')).toBeInTheDocument();
+    await finish(); // terminer confirme la suppression en attente
     const { outbox } = await readState();
-    expect(outbox.at(-1)).toMatchObject({ method: 'DELETE', path: expect.stringMatching(/^\/sets\//) });
+    expect(outbox.at(-2)).toMatchObject({ method: 'DELETE', path: expect.stringMatching(/^\/sets\//) });
+  });
+
+  it('une série validée, échauffement compris, se corrige : poids, reps et échauffement', async () => {
+    fakeServer();
+    const block = within(await startAndAddPecDeck());
+    await block.findByRole('button', { name: 'Valider 60 kg × 10' }); // dernière fois arrivée
+    fireEvent.click(block.getByRole('button', { name: 'Échauffement', pressed: false }));
+    fireEvent.change(block.getByLabelText('Poids (kg)'), { target: { value: '30' } });
+    fireEvent.click(block.getByRole('button', { name: 'Valider 30 kg × 10' }));
+    const warmup = await block.findByRole('button', { name: 'Corriger l’échauffement, 30 kg × 10' });
+
+    // Correction de l'échauffement : 35 kg, et ce n'en était pas un.
+    fireEvent.click(warmup);
+    const sheet = within(screen.getByRole('dialog', { name: 'Corriger l’échauffement' }));
+    fireEvent.change(sheet.getByLabelText('Poids (kg)'), { target: { value: '35' } });
+    fireEvent.click(sheet.getByRole('button', { name: 'Échauffement', pressed: true }));
+    fireEvent.click(sheet.getByRole('button', { name: 'Enregistrer' }));
+    expect(await block.findByRole('button', { name: 'Corriger la série 1, 35 kg × 10' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const { outbox, active } = await readState();
+    expect(active!.exercises[0].sets[0]).toMatchObject({ weightKg: 35, reps: 10, isWarmup: false });
+    expect(outbox.at(-1)).toMatchObject({ method: 'PATCH', body: { weightKg: 35, reps: 10, isWarmup: false } });
   });
 });
 
@@ -186,7 +228,8 @@ describe('compte et données locales', () => {
   it('prévient avant la déconnexion s’il reste des envois, puis efface tout', async () => {
     fakeServer();
     await startAndAddPecDeck();
-    fireEvent.click(screen.getByRole('link', { name: 'Profil' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Mettre la séance en pause' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Profil' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('2 modifications de séance pas encore envoyées');
@@ -221,7 +264,7 @@ async function offlineWorkoutWithTwoSets() {
   await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
   fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 10' }));
   await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(2));
-  fireEvent.click(screen.getByRole('button', { name: 'Terminer la séance' }));
+  await finish();
   await waitFor(() => expect(pendingText()).toContain('5 modifications en attente d’envoi'));
 }
 
@@ -234,13 +277,13 @@ describe('refus et pannes du serveur', () => {
     server.network = 'up';
     server.nextWrites.push(json(409, { error: 'Identifiant déjà utilisé' }));
     await flush();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Envoi arrêté, le serveur a refusé : Identifiant déjà utilisé');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Envoi arrêté. 5 modifications sont sur le téléphone. Le serveur a refusé : Identifiant déjà utilisé.');
     // Rien n'est parti après le refus, rien n'est supprimé, et la file ne repart pas seule.
     await flush();
     expect(server.received).toEqual([]);
     expect((await readState()).outbox).toEqual(before.outbox);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Réessayer l’envoi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     await waitFor(() => expect(server.received).toHaveLength(5));
     expect(server.received[0]).toMatchObject({ method: 'POST', path: '/workouts' });
     expect(screen.queryByRole('alert')).toBeNull();
@@ -320,8 +363,8 @@ describe('séance restée ouverte sur le serveur', () => {
     server.extra[`/workouts/${OPEN}`] = openWorkout;
     renderAt('/');
     fireEvent.click(await screen.findByRole('link', { name: 'Reprendre cette séance' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Séance en cours' })).toBeInTheDocument();
-    expect(await screen.findByText('55 kg × 12')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Pec deck (butterfly)' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Corriger la série 1, 55 kg × 12' })).toBeInTheDocument();
     expect((await readState()).active?.id).toBe(OPEN);
   });
 

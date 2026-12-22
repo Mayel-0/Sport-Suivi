@@ -77,6 +77,8 @@ export interface Exercise {
   isCustom: boolean;
   primaryMuscles: Muscle[];
   secondaryMuscles: Muscle[];
+  /** Liste seulement : meilleure série de la dernière séance terminée sur cet exercice. */
+  last?: SetValues | null;
 }
 
 export interface ExercisePage {

@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { isUnauthorized, loadErrorText } from './api';
-import { useMe, useThemeAttribute } from './auth';
+import { useMe } from './auth';
+import { useThemeAttribute } from './theme';
 import { adoptUser } from './workout/sync';
 
 /** Garde des routes privées : redirige vers /login sans session ; hors ligne, garde le dernier compte connu. */

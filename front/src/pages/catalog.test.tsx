@@ -139,10 +139,10 @@ describe('thème', () => {
     renderAt('/profil');
     const system = await screen.findByRole('radio', { name: 'Comme le téléphone' });
     expect(system).toBeChecked();
-    expect(document.documentElement.dataset.theme).toBe('system');
+    expect(document.documentElement.dataset.choix).toBe('systeme');
 
     fireEvent.click(screen.getByRole('radio', { name: 'Sombre' }));
-    await vi.waitFor(() => expect(document.documentElement.dataset.theme).toBe('dark'));
+    await vi.waitFor(() => expect(document.documentElement.dataset.theme).toBe('sombre'));
     expect(screen.getByRole('radio', { name: 'Sombre' })).toBeChecked();
     const [, init] = fetchMock.mock.calls.find(([url, i]) => url === '/api/me' && i?.method === 'PATCH')!;
     expect(JSON.parse(String(init?.body))).toEqual({ theme: 'dark' });

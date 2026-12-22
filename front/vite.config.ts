@@ -10,22 +10,30 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      // Couleurs et icônes provisoires : à remplacer par la charte de Léa.
       manifest: {
         name: 'Sport-Suivi',
         short_name: 'Sport',
         lang: 'fr',
         start_url: '/',
         display: 'standalone',
-        background_color: '#ffffff',
-        theme_color: '#222222',
+        background_color: '#120f0e',
+        theme_color: '#d42219',
         icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },
       workbox: {
         navigateFallbackDenylist: [/^\/api\//],
+        // Polices au précache (woff2 seulement, lu par tous les navigateurs visés). Le corps 3D
+        // (three.js et le modèle) n'y entre pas : chargé à la demande, puis gardé en cache.
+        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        globIgnores: ['**/corps3d-*.js'],
         // Catalogue et stats déjà consultés : disponibles en salle sans réseau.
         // Cache vidé à la déconnexion (API_CACHE dans src/auth.ts).
         runtimeCaching: [
+          {
+            urlPattern: ({ url }) => /^\/(modeles\/corps\.glb|assets\/corps3d-[\w-]+\.js)$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'corps3d', expiration: { maxEntries: 4 } },
+          },
           {
             urlPattern: ({ url, request }) =>
               request.method === 'GET' && /^\/api\/(exercises|muscle-groups)(\/|\?|$)/.test(url.pathname + url.search),
