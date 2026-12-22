@@ -1,6 +1,6 @@
 // Construit modeles/corps.glb depuis le modèle masculin d'open-anatomy-3d (CC BY 4.0).
 // Un maillage par groupe musculaire (gauche + droite fusionnés), nommé avec les slugs
-// de free-exercise-db (chest, lats, biceps…) pour coller au catalogue de l'app.
+// du catalogue de l'app (chest, lats, quads…).
 // Usage : node scripts/corps.mjs   (depuis docs/design/3d)
 import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
@@ -12,28 +12,36 @@ const SOURCE = 'node_modules/open-anatomy-3d/models/anatomy-male.glb';
 const SORTIE = 'modeles/corps.glb';
 const COTES = ['_l', '_r'];
 
-// groupe → maillages source et part de triangles gardée après simplification
-const GROUPES = {
-  chest: { source: ['chest_muscles'], ratio: 0.6 },
-  shoulders: { source: ['deltoid', 'rotator_cuff'], ratio: 0.5 },
-  traps: { source: ['trapezius'], ratio: 0.4 },
-  middle_back: { source: ['shoulder_muscles'], ratio: 0.25 },
-  lower_back: { source: ['back_muscles'], ratio: 0.08 },
-  abdominals: { source: ['abdominal_muscles'], ratio: 0.18, sansCote: true },
-  forearms: { source: ['forearm_muscles'], ratio: 0.2 },
-  glutes: { source: ['gluteal'], ratio: 0.4 },
-  quadriceps: { source: ['quadriceps'], ratio: 0.6 },
-  hamstrings: { source: ['hamstrings'], ratio: 0.7 },
-  adductors: { source: ['adductors'], ratio: 0.5 },
-  calves: { source: ['calf'], ratio: 0.35 },
-  shins: { source: ['shin_muscles'], ratio: 0.4 },
-  neck: { source: ['neck_muscles'], ratio: 0.15 },
-};
+// Les noms de maillages sont les 15 codes de back/src/catalog/reference.ts (branche feat/catalogue).
+// Plusieurs pièces peuvent porter le même code : l'app colorie par nom.
+// Pièce → maillages source et part de triangles gardée après simplification.
+const PIECES = [
+  { code: 'chest', source: ['chest_muscles'], ratio: 1 },
+  { code: 'shoulders', source: ['deltoid', 'rotator_cuff'], ratio: 0.9 },
+  { code: 'traps', source: ['trapezius'], ratio: 0.8 },
+  { code: 'traps', source: ['neck_muscles'], ratio: 0.3 }, // le cou va dans les trapèzes (reference.ts)
+  { code: 'lats', source: ['shoulder_muscles'], ratio: 0.5 }, // rhomboïdes, « middle back » → lats
+  { code: 'lower_back', source: ['back_muscles'], ratio: 0.15 },
+  { code: 'abs', source: ['abdominal_muscles'], ratio: 0.4, sansCote: true },
+  { code: 'forearms', source: ['forearm_muscles'], ratio: 0.4 },
+  { code: 'quads', source: ['quadriceps'], ratio: 1 },
+  { code: 'hamstrings', source: ['hamstrings'], ratio: 1 },
+  { code: 'adductors', source: ['adductors'], ratio: 0.9 },
+  { code: 'calves', source: ['calf'], ratio: 0.7 },
+  { code: 'silhouette', source: ['shin_muscles', 'foot_muscles'], ratio: 0.4 }, // neutre
+];
+
+// gluteal réunit grand fessier, moyen et petit fessiers et tenseur du fascia lata :
+// ce qui est latéral et pas trop en arrière part dans les abducteurs.
+const HANCHE = 'gluteal';
+const RATIO_HANCHE = 0.9;
+const ABDUCTEUR_X = 0.105; // m, distance à l'axe du corps
+const ABDUCTEUR_Z = -0.05; // m, au-delà vers l'arrière : grand fessier
 
 // upper_arm_muscles réunit biceps et triceps : on sépare ses composantes connexes
 // selon leur position avant/arrière par rapport à l'humérus.
 const BRAS = 'upper_arm_muscles';
-const RATIO_BRAS = 0.8;
+const RATIO_BRAS = 1;
 const ARRIERE_HUMERUS = -0.01; // m, décalage en z sous lequel une composante est postérieure (triceps)
 
 // Le grand dorsal manque dans BodyParts3D : on le reconstruit avec la peau du dos,
@@ -46,8 +54,8 @@ const SUBDIVISIONS_DORSAL = 3; // découpe plus fine de la peau : bords du muscl
 const ENFONCEMENT_DORSAL = 0.004; // m : la nappe passe juste sous la peau
 
 // Forme simple du corps : tête, mains et pieds repris de la peau.
-const RATIO_PEAU = 0.35;
-const RATIO_DORSAL = 0.12;
+const RATIO_PEAU = 0.6;
+const RATIO_DORSAL = 0.25;
 const TETE_Y = 1.505;
 const MAIN_X = 0.255;
 const MAIN_Y = 0.9;
@@ -153,6 +161,18 @@ function bras(doc, cote) {
   };
 }
 
+function hanche(doc, cote) {
+  const geo = trianglesMonde(noeudSource(doc, HANCHE + cote));
+  const abducteurs = new Set();
+  for (const c of composantes(geo.prim, geo.matrice)) {
+    if (Math.abs(c.centre[0]) > ABDUCTEUR_X && c.centre[2] > ABDUCTEUR_Z) c.triangles.forEach((t) => abducteurs.add(t));
+  }
+  return {
+    abductors: garderTriangles(geo, (t) => abducteurs.has(t)),
+    glutes: garderTriangles(geo, (t) => !abducteurs.has(t)),
+  };
+}
+
 function grandDorsal(peau) {
   const enfoncer = (g) => {
     const s = Float32Array.from(g.sommets);
@@ -217,12 +237,16 @@ async function main() {
   const materiau = sortie.createMaterial('muscle').setBaseColorFactor([0.25, 0.23, 0.22, 1]).setRoughnessFactor(0.9).setMetallicFactor(0);
   const ratios = new Map();
 
-  const ajouter = (nom, geo, ratio) => { ajouterMaillage(sortie, scene, materiau, nom, geo); ratios.set(nom, ratio); };
+  const ajouter = (nom, geo, ratio) => { ratios.set(ajouterMaillage(sortie, scene, materiau, nom, geo), ratio); };
 
-  for (const [nom, g] of Object.entries(GROUPES)) {
-    const noms = g.source.flatMap((s) => (g.sansCote ? [s] : COTES.map((c) => s + c)));
-    ajouter(nom, fusionner(noms.map((n) => trianglesMonde(noeudSource(source, n)))), g.ratio);
+  for (const p of PIECES) {
+    const noms = p.source.flatMap((s) => (p.sansCote ? [s] : COTES.map((c) => s + c)));
+    ajouter(p.code, fusionner(noms.map((n) => trianglesMonde(noeudSource(source, n)))), p.ratio);
   }
+  const hancheG = hanche(source, '_l');
+  const hancheD = hanche(source, '_r');
+  ajouter('glutes', fusionner([hancheG.glutes, hancheD.glutes]), RATIO_HANCHE);
+  ajouter('abductors', fusionner([hancheG.abductors, hancheD.abductors]), RATIO_HANCHE);
   const brasG = bras(source, '_l');
   const brasD = bras(source, '_r');
   ajouter('biceps', fusionner([brasG.biceps, brasD.biceps]), RATIO_BRAS);
@@ -230,13 +254,13 @@ async function main() {
 
   const peau = trianglesMonde(noeudSource(source, 'skin'));
   ajouter('lats', grandDorsal(peau), RATIO_DORSAL);
-  ajouter('body', silhouette(peau), RATIO_PEAU);
+  ajouter('silhouette', silhouette(peau), RATIO_PEAU);
 
   await sortie.transform(weld());
   for (const noeud of scene.listChildren()) {
     // simplify() agit sur tout le document : on simplifie chaque maillage dans un document à part.
-    const ratio = ratios.get(noeud.getName());
     const prim = noeud.getMesh().listPrimitives()[0];
+    const ratio = ratios.get(prim);
     const doc1 = new Document(); doc1.createBuffer();
     const s1 = doc1.createScene();
     const p1 = ajouterMaillage(doc1, s1, doc1.createMaterial(), 'x', {
