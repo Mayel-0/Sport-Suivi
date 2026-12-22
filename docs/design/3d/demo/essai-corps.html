@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essai du module corps 3D</title>
+<!-- Banc d'essai du module (pas la page de l'app : Léa fait la page).
+     ?code=lats&sec=biceps,traps&theme=sombre&w=390&h=520&angle=3.1 -->
+<style>
+  [data-theme="sombre"] { --fond: #120f0e; --encre: #f6f2ee; --m-neutre: #8d857f; --m-principal: #f21d12; --m-secondaire: #7d140e; }
+  [data-theme="clair"] { --fond: #f3f2f0; --encre: #1a1614; --m-neutre: #a29a93; --m-principal: #ee1a10; --m-secondaire: #7a120d; }
+  body { margin: 0; background: var(--fond); color: var(--encre); font: 14px/1.3 Arial, sans-serif; }
+  #corps { position: relative; }
+  #repli { padding: 16px; }
+</style>
+</head>
+<body>
+<div id="corps"></div>
+<p id="repli" hidden>Pas de WebGL : la page affiche le corps 2D de Léa.</p>
+<script type="module">
+  const q = new URLSearchParams(location.search);
+  const racine = document.documentElement;
+  racine.dataset.theme = q.get('theme') ?? 'clair';
+  const boite = document.getElementById('corps');
+  boite.style.width = `${q.get('w') ?? 390}px`;
+  boite.style.height = `${q.get('h') ?? 520}px`;
+  const css = (n) => getComputedStyle(racine).getPropertyValue(n).trim();
+  const m = await import('./corps3d.bundle.js');
+  window.module3d = m;
+  if (!m.webglDisponible() || q.has('sans3d')) {
+    document.getElementById('repli').hidden = false;
+  } else {
+    const code = q.get('code') ?? '';
+    const corps = await m.monterCorps(boite, new URL('../modeles/corps.glb', import.meta.url).href, {
+      auToucher: (c) => { document.body.dataset.touche = c ?? 'aucun'; },
+    });
+    corps.peindre({ neutre: css('--m-neutre'), principal: css('--m-principal'), secondaire: css('--m-secondaire') },
+      code ? [code] : [], (q.get('sec') ?? '').split(',').filter(Boolean));
+    if (q.has('angle')) corps.tourner(Number(q.get('angle')), false);
+    else corps.orienterVers(code, false);
+    window.corps = corps;
+  }
+  requestAnimationFrame(() => requestAnimationFrame(() => { document.body.dataset.pret = 'oui'; }));
+</script>
+</body>
+</html>

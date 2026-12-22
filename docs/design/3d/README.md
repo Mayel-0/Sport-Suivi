@@ -1,66 +1,52 @@
 # 3D de Sport-Suivi (Diane, MAEL-469)
 
-Essai à valider par Maël avant toute intégration. Rien ici n'est branché dans `front/`.
+Corps 3D de la fiche machine validé par Maël le 22 décembre 2026. La page elle-même est faite par Léa ; ce dossier fournit le modèle et le module prêt pour l'app.
 
 ## Contenu
 
-| Fichier | Rôle | Poids |
-|---|---|---|
-| `modeles/corps.glb` | Corps masculin, un maillage par code muscle (meshopt) | 543 Ko |
-| `modeles/haltere.glb` | Haltère original, sans marque | 66 Ko |
-| `modeles/presse-pectorale.glb` | Essai de machine, **non retenu** (voir plus bas) | 52 Ko |
-| `demo/fiche-machine-3d.html` | Fiche machine v3 de Léa avec le corps 3D | — |
-| `demo/corps-scene.js` → `corps-scene.bundle.js` | Scène du corps (three.js inclus, minifié) | 9 Ko → 663 Ko (≈ 170 Ko gzip) |
-| `demo/index.html`, `scene3d.js` | Démo de l'haltère (connexion, PR battu) | — |
-| `demo/lea/` | Copie de `v3.css`, `corps.js` (secours 2D) et du dessin de la presse, branche `design/direction-visuelle` | — |
-| `scripts/` | Génération des GLB et des captures | — |
-| `captures/` | 390 px, sombre et clair | — |
-
-Dans l'app, Vite ne garde de three.js que ce qui sert : le paquet de la démo est plus gros que ce qu'aura le front.
+| Fichier | Rôle |
+|---|---|
+| `modeles/corps.glb` | Corps : un nom de maillage par code muscle, plus `neutre` et `peau` (CC BY-SA 4.0, voir `modeles/ATTRIBUTION.md`) |
+| `source/corps-hoik.glb` | Le même avant retouche, tel que produit par `generer-corps.mjs` |
+| `module/corps3d.js` | Module pour l'app : scène, rotation au doigt, toucher d'un muscle, nettoyage |
+| `demo/essai-corps.html` | Banc d'essai du module (pas la page de l'app) |
+| `modeles/haltere.glb`, `demo/index.html` | Haltère animé (connexion, PR battu), en attente |
+| `scripts/` | Génération, retouche, captures |
+| `captures/` | Planche des 15 muscles à 390 px, clair et sombre |
 
 ## Refaire les fichiers
 
 ```bash
 cd docs/design/3d
-npm install            # dépendances locales à ce dossier, rien de global
-npm run build          # haltère, corps, paquet de la démo
-npm run serve          # puis http://localhost:8765/demo/fiche-machine-3d.html
-node scripts/captures-fiche.mjs   # avec le serveur lancé ; utilise le Chrome installé
+npm install                          # dépendances locales à ce dossier
+node scripts/reparer-corps.mjs       # source/corps-hoik.glb → modeles/corps.glb
+npx esbuild module/corps3d.js --bundle --format=esm --minify --outfile=demo/corps3d.bundle.js
+python3 -m http.server 8765          # puis http://localhost:8765/demo/essai-corps.html?code=lats&theme=sombre
+node scripts/planche.mjs             # avec le serveur lancé ; utilise le Chrome installé
 ```
 
-Paramètres de la démo : `?theme=clair`, `?angle=0.75`, `?principal=lats&secondaires=biceps,traps`, `?sans3d` (secours 2D).
+`generer-corps.mjs` part de `muscles.glb` du dépôt hoik-muscle-model (commit et empreinte dans `ATTRIBUTION.md`).
 
-## Codes des muscles
+## Utilisation dans l'app (Paul)
 
-Les maillages portent les 15 codes de `back/src/catalog/reference.ts` (branche `feat/catalogue`) : `chest shoulders biceps triceps forearms traps lats lower_back abs glutes quads hamstrings adductors abductors calves`, plus `silhouette` (tête, mains, pieds, tibias, toujours neutre). Un code peut avoir plusieurs maillages : three.js les renomme `lats_1`…, la scène enlève ce suffixe.
+```js
+// Seulement quand la fiche est affichée, jamais sur l'écran de saisie d'une série.
+const { monterCorps, webglDisponible } = await import('./corps3d.js');
+if (!webglDisponible()) return; // le corps 2D de Léa reste affiché
+const corps = await monterCorps(boite, urlDuGlb, {
+  calme: matchMedia('(prefers-reduced-motion: reduce)').matches,
+  auToucher: (code) => { /* code muscle touché, ou null */ },
+  signal, // AbortController : annule le chargement si on quitte la page
+});
+corps.peindre({ neutre, principal, secondaire }, ['chest'], ['shoulders', 'triceps']);
+corps.orienterVers('chest', false);
+// En quittant la fiche :
+corps.detruire();
+```
 
-Ce qui a demandé du travail sur le modèle source :
-
-- **Grand dorsal** : absent de BodyParts3D. Il est reconstruit avec la peau du dos, découpée selon un contour et glissée sous la surface. Bonne lecture de loin, ce n'est pas une anatomie exacte.
-- **Biceps / triceps** : réunis dans `upper_arm_muscles`, séparés par composantes connexes (avant ou arrière de l'humérus). Le brachial part avec le biceps.
-- **Fessiers / abducteurs** : `gluteal` séparé de la même façon (moyen fessier, petit fessier et tenseur du fascia lata → `abductors`).
-- Rhomboïdes → `lats`, cou → `traps`, comme dans `reference.ts`.
-
-## Choix de la bibliothèque
-
-Gardé : **open-anatomy-3d 0.1.0** (modèles CC BY 4.0, code MIT). C'est la seule source libre trouvée qui donne des muscles en maillages séparés et nommés, déjà au format glTF. Z-Anatomy est plus complet mais sous CC BY-SA (partage à l'identique). MakeHuman (CC0) donne un beau corps, mais sans muscles séparés. Défauts connus : grand dorsal manquant, cou et tête un peu bruts à la jonction.
-
-## Règles pour l'intégration (Paul)
-
-- Charger `corps-scene` par `import()` quand la scène approche de l'écran (`IntersectionObserver`), jamais sur l'écran de saisie d'une série.
-- Sans WebGL, en cas d'échec ou hors connexion : le corps 2D de Léa (muscle-map) reste affiché. La page ne dépend jamais de la 3D.
-- Rendu à la demande : une image seulement pendant un geste, l'élan ou la bascule face/dos ; arrêt hors écran. L'ombre n'est recalculée que pendant ces images.
-- Rotation au doigt horizontale uniquement, `touch-action: pan-y` : le défilement vertical de la page reste libre.
-- `prefers-reduced-motion` : la 3D reste, mais sans élan ni bascule animée.
-- Orientation de départ vers le muscle principal : `ANGLE_PAR_MUSCLE` dans `corps-scene.js`.
-- Couleurs : variables `--c-3d-*` dans le thème ; le principal et le secondaire sont plus écartés qu'en 2D, la lumière les rapprochant.
-
-## Presse pectorale 3D : non retenue
-
-L'essai (`scripts/presse.mjs`, `captures/essai-presse-*.png`) fait jouet : bras et poignées qui flottent, proportions approximatives. Le dessin SVG de Léa reste la meilleure option pour la machine.
-
-## Crédits (à afficher dans Profil › Crédits)
-
-> Anatomie : BodyParts3D © The Database Center for Life Science (CC BY 4.0). Modifié par open-anatomy-3d (https://github.com/MervinR07/open-anatomy-3d), CC BY 4.0, puis réduit et redécoupé pour Sport-Suivi.
-
-Texte complet : `modeles/ATTRIBUTION.md`. Le corps 2D de secours vient de @movekit-dev/muscle-map (MIT).
+- Le `.glb` est chargé par `fetch` à la demande, pas en base64.
+- Rien ne tourne à l'arrêt : une image seulement pendant un geste, l'élan ou une rotation demandée ; arrêt hors écran.
+- `detruire()` coupe les observateurs et les écouteurs, libère géométries, matières, environnement et contexte WebGL, puis retire le canevas.
+- La boîte doit avoir une taille fixée par la page ; le canevas prend 100 % et son fond est transparent.
+- Glisser horizontal = tourner (le défilement vertical reste à la page) ; toucher court = `auToucher(code)`.
+- Lumière et couleurs : celles de la maquette validée (`corps3d-source.js`), inchangées.

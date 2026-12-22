@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sport-Suivi — démo 3D</title>
+<title>Sport-Suivi — démo de l'haltère 3D</title>
 <style>
   /* Jetons repris de la direction de Léa (maquettes.css) + jetons 3D proposés. */
   :root, [data-theme="sombre"] {
@@ -31,7 +31,6 @@
   .note { color: var(--c-encre-2); padding: 0 16px 8px; font-size: .9375rem; }
   .scene { position: relative; margin: 0 16px; background: var(--c-surface); border-radius: 12px; overflow: hidden; }
   .scene--haltere { height: 220px; }
-  .scene--corps { height: 440px; }
   .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; opacity: 0; transition: opacity 200ms; }
   .scene[data-etat="pret"] canvas { opacity: 1; }
   .scene[data-etat="pret"] .repli { visibility: hidden; }
@@ -50,7 +49,7 @@
 <main>
   <header>
     <h1>Démo 3D</h1>
-    <p>Haltère et corps musclé — à valider par Maël</p>
+    <p>Haltère — à valider par Maël</p>
   </header>
 
   <div class="actions" role="group" aria-label="Thème">
@@ -70,36 +69,9 @@
     </div>
   </section>
 
-  <section aria-labelledby="t-corps">
-    <h2 id="t-corps">Groupe travaillé</h2>
-    <p class="note">Rouge vif : muscle principal. Rouge sombre : secondaires. Glisser pour tourner.</p>
-    <div class="actions" role="group" aria-label="Groupe musculaire" id="groupes"></div>
-    <div class="scene scene--corps" id="corps" data-etat="repli" style="margin-top:12px">
-      <div class="repli"><strong>Corps face et dos 2D</strong><span>Illustration de Léa (muscle-map)</span></div>
-    </div>
-    <div class="actions" role="group" aria-label="Vue">
-      <button type="button" id="b-face" aria-pressed="true">Face</button>
-      <button type="button" id="b-dos" aria-pressed="false">Dos</button>
-    </div>
-  </section>
-
-  <p class="credits" id="credits">
-    Anatomie : BodyParts3D © The Database Center for Life Science (CC BY 4.0). Modifié par
-    open-anatomy-3d (https://github.com/MervinR07/open-anatomy-3d), CC BY 4.0, puis réduit pour Sport-Suivi.
-  </p>
 </main>
 
 <script type="module">
-  // Groupes de la démo : maillages du GLB (slugs free-exercise-db).
-  const GROUPES = {
-    Pecs: { principal: ['chest'], secondaires: ['triceps', 'shoulders'], vue: 'face' },
-    Dos: { principal: ['lats'], secondaires: ['traps', 'biceps'], vue: 'dos' },
-    Jambes: { principal: ['quads'], secondaires: ['glutes', 'hamstrings', 'adductors', 'calves'], vue: 'face' },
-    'Épaules': { principal: ['shoulders'], secondaires: ['traps', 'triceps'], vue: 'face' },
-    Biceps: { principal: ['biceps'], secondaires: ['forearms'], vue: 'face' },
-    Triceps: { principal: ['triceps'], secondaires: ['chest', 'shoulders'], vue: 'dos' },
-    Abdos: { principal: ['abs'], secondaires: [], vue: 'face' },
-  };
   const MODELES = new URL('../modeles/', import.meta.url);
   const params = new URLSearchParams(location.search);
   const racine = document.documentElement;
@@ -108,77 +80,31 @@
   const peut3D = () => {
     if (params.has('sans3d')) return false;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-    if (!navigator.onLine) return false;
     const c = document.createElement('canvas');
     return Boolean(c.getContext('webgl2') || c.getContext('webgl'));
   };
 
-  const presser = (actif, ...autres) => {
-    actif.setAttribute('aria-pressed', 'true');
-    autres.forEach((b) => b.setAttribute('aria-pressed', 'false'));
-  };
-
-  async function demarrer3D() {
-    const { monterHaltere, monterCorps, couleursDuTheme } = await import('./scene3d.bundle.js');
-    const elH = document.getElementById('haltere');
-    const elC = document.getElementById('corps');
-    // Chaque élément échoue seul : l'autre et la page restent utilisables.
-    const [haltere, corps] = await Promise.all([
-      monterHaltere(elH, new URL('haltere.glb', MODELES).href, couleursDuTheme()).catch(() => null),
-      monterCorps(elC, new URL('corps.glb', MODELES).href, couleursDuTheme()).catch(() => null),
-    ]);
-    if (haltere) elH.dataset.etat = 'pret';
-    if (corps) elC.dataset.etat = 'pret';
-    return { haltere, corps };
-  }
-
-  const bFace = document.getElementById('b-face');
-  const bDos = document.getElementById('b-dos');
-  let demo = { haltere: null, corps: null };
-
-  const zoneGroupes = document.getElementById('groupes');
-  const boutonsGroupes = Object.keys(GROUPES).map((nom) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = nom;
-    b.setAttribute('aria-pressed', 'false');
-    b.addEventListener('click', () => choisirGroupe(nom));
-    zoneGroupes.append(b);
-    return b;
-  });
-
-  function choisirGroupe(nom, { animer = true } = {}) {
-    const g = GROUPES[nom];
-    boutonsGroupes.forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === nom)));
-    if (!demo.corps) return;
-    demo.corps.afficher(g.principal, g.secondaires);
-    const dos = g.vue === 'dos';
-    if (animer) dos ? demo.corps.dos() : demo.corps.face();
-    else demo.corps.placer(dos ? Math.PI : 0);
-    dos ? presser(bDos, bFace) : presser(bFace, bDos);
-  }
-
-  bFace.addEventListener('click', () => { demo.corps?.face(); presser(bFace, bDos); });
-  bDos.addEventListener('click', () => { demo.corps?.dos(); presser(bDos, bFace); });
-  document.getElementById('b-connexion').addEventListener('click', () => demo.haltere?.connexion());
-  document.getElementById('b-pr').addEventListener('click', () => demo.haltere?.prBattu());
-
+  let haltere = null;
+  document.getElementById('b-connexion').addEventListener('click', () => haltere?.connexion());
+  document.getElementById('b-pr').addEventListener('click', () => haltere?.prBattu());
   document.querySelectorAll('[data-theme-choix]').forEach((b) => b.addEventListener('click', async () => {
     racine.dataset.theme = b.dataset.themeChoix;
     document.querySelectorAll('[data-theme-choix]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     const { couleursDuTheme } = await import('./scene3d.bundle.js');
-    demo.haltere?.theme(couleursDuTheme());
-    demo.corps?.theme(couleursDuTheme());
+    haltere?.theme(couleursDuTheme());
   }));
 
-  // La 3D se charge après l'écran, quand le navigateur est libre.
+  // La 3D se charge après l'écran, quand le navigateur est libre ; sinon l'illustration 2D reste.
   const plusTard = window.requestIdleCallback ?? ((f) => setTimeout(f, 200));
   const lancer = () => plusTard(async () => {
     if (peut3D()) {
-      try { demo = await demarrer3D(); } catch { /* le repli 2D reste affiché */ }
+      try {
+        const { monterHaltere, couleursDuTheme } = await import('./scene3d.bundle.js');
+        const el = document.getElementById('haltere');
+        haltere = await monterHaltere(el, new URL('haltere.glb', MODELES).href, couleursDuTheme());
+        el.dataset.etat = 'pret';
+      } catch { /* le repli 2D reste affiché */ }
     }
-    choisirGroupe(params.get('groupe') ?? 'Pecs', { animer: false });
-    if (params.get('vue')) demo.corps?.placer(params.get('vue') === 'dos' ? Math.PI : 0);
     document.body.dataset.pret = 'oui';
   });
   document.readyState === 'complete' ? lancer() : addEventListener('load', lancer);
