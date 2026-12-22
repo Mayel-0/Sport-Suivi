@@ -14,6 +14,7 @@ Pour voir les maquettes : `python3 -m http.server 8791 --bind 127.0.0.1` dans ce
 | `connexion.html` | Connexion | `?etat=erreur` |
 | `catalogue.html` | Catalogue | `?etat=vide` (recherche sans résultat) |
 | `historique.html` | Historique | `?etat=vide` (aucune séance) |
+| `profil.html` | Profil | le choix du thème est gardé pour toutes les maquettes |
 
 ## Fichiers communs
 
@@ -74,6 +75,14 @@ Une seule fonction, réglée écran par écran : où l'aplat rouge s'arrête (`-
 - **La trame devient une donnée.** Un point par jour du mois : rouge les jours de séance, cerclé d'encre quand un PR est tombé, fin et gris les jours de repos, anneau pour aujourd'hui. On voit d'un coup d'œil la régularité.
 - **Liste** des séances, la plus récente en haut : date en chiffres condensés, groupe travaillé, marque PR. La durée et le détail sont dans la séance ouverte, pour garder la liste courte.
 - **Vide** : la grille reste (points gris), avec une phrase et le bouton Commencer une séance.
+
+## Profil
+
+- **Peu de rouge** : l'aplat et sa trame courte en tête, puis des listes simples.
+- **Thème** : Sombre, Clair ou Téléphone (suit le réglage du téléphone), en trois boutons de 48 px. Le choix vaut pour toutes les maquettes.
+- **Séances** : le délai de repos avant de reproposer un groupe (48 h, réglable, voir règles métier).
+- **Compte** : export, déconnexion, suppression. La suppression n'est pas en rouge (le rouge est l'action principale), elle ouvre une confirmation.
+- **Modèle 3D** : les crédits demandés par la licence CC BY-SA 4.0 et la mention MIT du corps 2D.
 
 ## Licences
 
