@@ -42,6 +42,7 @@ const withBody = (method: 'POST' | 'PATCH', body?: unknown): RequestInit => ({
 
 export const apiPost = <T>(path: string, body?: unknown) => apiFetch<T>(path, withBody('POST', body));
 export const apiPatch = <T>(path: string, body: unknown) => apiFetch<T>(path, withBody('PATCH', body));
+export const apiDelete = <T>(path: string) => apiFetch<T>(path, { method: 'DELETE' });
 
 export interface Health {
   status: 'ok' | 'degraded';
@@ -107,6 +108,12 @@ export interface ExerciseStats {
   history: WorkoutPerformance[];
 }
 
+/** GET /api/workouts : séances du compte, la plus récente d'abord. */
+export interface WorkoutPage {
+  items: { id: string; startedAt: string; finishedAt: string | null; note: string | null; exerciseCount: number }[];
+  total: number;
+}
+
 /** GET /api/workouts/:id */
 export interface Workout {
   id: string;
@@ -128,3 +135,18 @@ export const loadErrorText = (err: unknown) =>
   err instanceof NetworkError
     ? 'Pas de connexion réseau. Vérifiez votre connexion puis réessayez.'
     : 'Le serveur ne répond pas. Réessayez dans un instant.';
+
+export type SplitSlug = 'push' | 'pull' | 'legs' | 'shoulders_abs';
+
+/** GET /api/workouts/suggestion : prochaine séance proposée et pourquoi. */
+export interface Suggestion {
+  /** choose : pas d'historique, l'utilisateur choisit son groupe. */
+  status: 'choose' | 'suggested';
+  split: { slug: SplitSlug; name: string } | null;
+  reason: string;
+  /** Tout a été travaillé il y a moins de restHours : la raison le dit. */
+  allRecent: boolean;
+  restHours: number;
+  exercises: { id: number; name: string; kind: ExerciseKind; alreadyDone: boolean }[];
+  splits: { slug: SplitSlug; name: string; lastWorkedAt: string | null }[];
+}

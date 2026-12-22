@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { apiGet } from '../api';
+import { apiGet, type Suggestion } from '../api';
 import { HealthStatus } from '../HealthStatus';
-import { startWorkout } from '../workout/actions';
+import { startSuggestedWorkout, startWorkout } from '../workout/actions';
+import { SuggestedWorkout } from '../workout/SuggestedWorkout';
 import { formatDay } from '../workout/format';
 import { useLocalState } from '../workout/useLocalState';
 import { Page } from './Page';
@@ -33,9 +35,23 @@ export function HomePage() {
   const serverActive = useServerActiveWorkout(local !== undefined && !local.active && local.outbox.length === 0).data;
 
   // Une nouvelle séance clôt côté serveur celle restée ouverte, à sa dernière série : rien n'est perdu.
-  const start = async () => {
-    const workout = await startWorkout();
-    navigate(`/seance/${workout.id}`);
+  const [starting, setStarting] = useState(false);
+  const startingNow = useRef(false); // un double appui arrive avant le nouveau rendu
+  const [startFailed, setStartFailed] = useState(false);
+  const start = async (exercises?: Suggestion['exercises']) => {
+    if (startingNow.current) return; // double appui : une seule séance
+    startingNow.current = true;
+    setStarting(true);
+    setStartFailed(false);
+    try {
+      const workout = exercises ? await startSuggestedWorkout(exercises) : await startWorkout();
+      navigate(`/seance/${workout.id}`);
+    } catch {
+      setStartFailed(true); // écriture sur le téléphone refusée : rien n'a démarré
+    } finally {
+      startingNow.current = false;
+      setStarting(false);
+    }
   };
 
   if (local?.active) {
@@ -54,7 +70,9 @@ export function HomePage() {
           <Link to={`/seance/${serverActive.id}`}>Reprendre cette séance</Link>
         </p>
       )}
-      <button type="button" onClick={start} disabled={!local}>
+      {startFailed && <p role="alert">Séance non démarrée : le téléphone n’a pas pu l’enregistrer. Réessayez.</p>}
+      {local && <SuggestedWorkout local={local} onAccept={(exercises) => void start(exercises)} starting={starting} />}
+      <button type="button" onClick={() => void start()} disabled={!local || starting}>
         {serverActive ? 'Commencer une nouvelle séance' : 'Commencer une séance'}
       </button>
       <HealthStatus />

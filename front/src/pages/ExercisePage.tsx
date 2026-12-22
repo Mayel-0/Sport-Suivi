@@ -1,11 +1,12 @@
 import { Link, useParams } from 'react-router';
 import { ApiError, loadErrorText, type Muscle } from '../api';
 import { useExercise } from '../catalog';
+import { ExerciseHistory } from '../workout/ExerciseHistory';
 import { Page } from './Page';
 
 const KIND_LABEL = { weighted: 'Avec charge', bodyweight: 'Poids du corps' } as const;
 
-/** Fiche machine. PR et historique arrivent avec l'étape 7. */
+/** Fiche machine : matériel, muscles, dernière fois, PR et historique. */
 export function ExercisePage() {
   const { id } = useParams();
   const { data: exercise, error, isPending, refetch } = useExercise(id);
@@ -57,6 +58,7 @@ export function ExercisePage() {
       </dl>
       <MuscleList title="Muscles principaux" muscles={exercise.primaryMuscles} role="primary" />
       <MuscleList title="Muscles secondaires" muscles={exercise.secondaryMuscles} role="secondary" />
+      <ExerciseHistory exerciseId={exercise.id} kind={exercise.kind} />
       <Link to="/exercices">Retour au catalogue</Link>
     </Page>
   );
