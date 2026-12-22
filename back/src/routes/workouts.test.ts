@@ -119,16 +119,64 @@ describe.skipIf(!testDbUrl)('séances', () => {
     });
   });
 
-  it('une seule séance en cours par compte', async () => {
-    const { workoutId } = await startWorkout(mael, pecDeck);
-    const second = await mael.post('/api/workouts', { id: randomUUID(), startedAt: DAY2 });
-    expect(second.status).toBe(409);
-    expect(second.body.error).toBe('Une séance est déjà en cours');
-    // L'autre compte n'est pas gêné.
-    expect((await autre.post('/api/workouts', { id: randomUUID(), startedAt: DAY2 })).status).toBe(201);
+  describe('une seule séance en cours par compte', () => {
+    it('une nouvelle séance clôt l’ancienne à sa dernière série : les deux sont gardées', async () => {
+      const old = await startWorkout(mael, pecDeck, DAY1);
+      const lastSetAt = '2026-12-01T18:40:00.000Z';
+      await addSet(mael, old.weId, { weightKg: 50, reps: 10, performedAt: '2026-12-01T18:10:00.000Z' });
+      await addSet(mael, old.weId, { weightKg: 50, reps: 8, performedAt: lastSetAt });
 
-    await mael.patch(`/api/workouts/${workoutId}`, { finishedAt: END1 });
-    expect((await mael.post('/api/workouts', { id: randomUUID(), startedAt: DAY2 })).status).toBe(201);
+      const next = await startWorkout(mael, pecDeck, DAY2);
+      expect((await mael.get(`/api/workouts/${old.workoutId}`)).body).toMatchObject({ finishedAt: lastSetAt });
+      expect((await mael.get(`/api/workouts/${next.workoutId}`)).body).toMatchObject({ finishedAt: null });
+      expect((await mael.get(`/api/workouts/${old.workoutId}`)).body.exercises[0].sets).toHaveLength(2);
+      // L'autre compte n'est pas touché.
+      const theirs = await startWorkout(autre, pecDeck, DAY2);
+      expect((await autre.get(`/api/workouts/${theirs.workoutId}`)).body.finishedAt).toBeNull();
+      expect((await mael.get(`/api/workouts/${next.workoutId}`)).body.finishedAt).toBeNull();
+    });
+
+    it('sans série, l’ancienne est close à son début', async () => {
+      const old = await startWorkout(mael, pecDeck, DAY1);
+      await startWorkout(mael, pecDeck, DAY2);
+      expect((await mael.get(`/api/workouts/${old.workoutId}`)).body.finishedAt).toBe(DAY1);
+    });
+
+    it('rejouer la création d’une séance ne clôt pas celle en cours', async () => {
+      const first = { id: randomUUID(), startedAt: DAY1 };
+      await mael.post('/api/workouts', first);
+      await mael.patch(`/api/workouts/${first.id}`, { finishedAt: END1 });
+      const { workoutId } = await startWorkout(mael, pecDeck, DAY2);
+      expect((await mael.post('/api/workouts', first)).status).toBe(200);
+      expect((await mael.get(`/api/workouts/${workoutId}`)).body.finishedAt).toBeNull();
+    });
+
+    it('l’accueil trouve la séance en cours', async () => {
+      const done = await startWorkout(mael, pecDeck, DAY1);
+      await mael.patch(`/api/workouts/${done.workoutId}`, { finishedAt: END1 });
+      const { workoutId } = await startWorkout(mael, pecDeck, DAY2);
+      expect((await mael.get('/api/workouts?active=true')).body).toMatchObject({ total: 1, items: [{ id: workoutId }] });
+      expect((await autre.get('/api/workouts?active=true')).body.total).toBe(0);
+    });
+  });
+
+  it('horloge du téléphone décalée : la date est corrigée, jamais refusée', async () => {
+    const inTenMinutes = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+    const before = Date.now();
+    const workoutId = randomUUID();
+    const res = await mael.post('/api/workouts', { id: workoutId, startedAt: inTenMinutes });
+    expect(res.status).toBe(201);
+    const startedAt = new Date(res.body.startedAt).getTime();
+    expect(startedAt).toBeGreaterThanOrEqual(before - 1000);
+    expect(startedAt).toBeLessThanOrEqual(Date.now());
+
+    const weId = randomUUID();
+    await mael.post(`/api/workouts/${workoutId}/exercises`, { id: weId, exerciseId: pecDeck });
+    expect((await addSet(mael, weId, { weightKg: 50, reps: 10, performedAt: inTenMinutes })).status).toBe(201);
+    // Fin avant le début (horloge en retard) : ramenée au début.
+    const finished = await mael.patch(`/api/workouts/${workoutId}`, { finishedAt: '2026-01-01T10:00:00.000Z' });
+    expect(finished.status).toBe(200);
+    expect(finished.body.finishedAt).toBe(res.body.startedAt);
   });
 
   describe('isolation entre comptes', () => {
@@ -170,17 +218,15 @@ describe.skipIf(!testDbUrl)('séances', () => {
 
   it('refuse les saisies invalides', async () => {
     const { workoutId, weId } = await startWorkout(mael, pecDeck);
-    const future = new Date(Date.now() + 60 * 60 * 1000).toISOString();
     const bad = [
       mael.post('/api/workouts', { id: 'pas-un-uuid', startedAt: DAY1 }),
-      mael.post('/api/workouts', { id: randomUUID(), startedAt: future }),
+      mael.post('/api/workouts', { id: randomUUID(), startedAt: '1970-01-01T00:00:00.000Z' }),
       mael.post('/api/workouts', { id: randomUUID(), startedAt: DAY1, userId: autre.user.id }),
       addSet(mael, weId, { weightKg: 50, reps: 0 }),
       addSet(mael, weId, { weightKg: 50.125, reps: 5 }),
       addSet(mael, weId, { weightKg: -5, reps: 5 }),
       addSet(mael, weId, { weightKg: 50, reps: 5, position: 1 }),
       mael.patch(`/api/workouts/${workoutId}`, {}),
-      mael.patch(`/api/workouts/${workoutId}`, { finishedAt: '2026-11-30T10:00:00.000Z' }),
     ];
     for (const r of bad) expect((await r).status).toBe(400);
     expect((await mael.get('/api/workouts/pas-un-uuid')).status).toBe(404);
@@ -189,7 +235,7 @@ describe.skipIf(!testDbUrl)('séances', () => {
   it('supprimer une séance supprime ses exercices et ses séries', async () => {
     const { workoutId, weId } = await startWorkout(mael, pecDeck);
     await addSet(mael, weId, { weightKg: 50, reps: 10 });
-    expect((await mael.delete(`/api/workouts/${workoutId}`)).status).toBe(204);
+    expect((await mael.delete(`/api/workouts/${workoutId}`)).status).toBe(200);
     expect((await mael.get(`/api/workouts/${workoutId}`)).status).toBe(404);
     expect((await mael.delete(`/api/workouts/${workoutId}`)).status).toBe(404);
   });
@@ -230,7 +276,7 @@ describe.skipIf(!testDbUrl)('séances', () => {
       await mael.patch(`/api/sets/${typo}`, { isWarmup: true });
       expect((await stats(mael, pecDeck)).pr).toMatchObject({ weightKg: 60 });
 
-      expect((await mael.delete(`/api/sets/${typo}`)).status).toBe(204);
+      expect((await mael.delete(`/api/sets/${typo}`)).status).toBe(200);
       expect((await stats(mael, pecDeck)).pr).toMatchObject({ weightKg: 60, reps: 8 });
     });
 

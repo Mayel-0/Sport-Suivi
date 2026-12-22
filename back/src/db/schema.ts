@@ -136,6 +136,8 @@ export const sets = pgTable(
     reps: integer('reps').notNull(),
     isWarmup: boolean('is_warmup').notNull().default(false),
     isValidated: boolean('is_validated').notNull().default(false),
+    // Heure de la série sur le téléphone (corrigée si dans le futur) : sert à clore une séance oubliée.
+    performedAt: timestamp('performed_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex('sets_position_idx').on(t.workoutExerciseId, t.position),

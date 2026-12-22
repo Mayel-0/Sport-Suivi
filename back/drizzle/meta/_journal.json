@@ -29,6 +29,13 @@
       "when": 1797961157716,
       "tag": "0003_seance",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797964012334,
+      "tag": "0004_heure_serie",
+      "breakpoints": true
     }
   ]
 }

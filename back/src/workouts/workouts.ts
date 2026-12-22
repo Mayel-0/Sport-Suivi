@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { getExercise } from '../catalog/exercises.js';
 import type { Db } from '../db/client.js';
 import { exercises, sets, workoutExercises, workouts } from '../db/schema.js';
@@ -34,7 +34,7 @@ export interface SetValues {
   isWarmup: boolean;
   isValidated: boolean;
 }
-export type NewSet = SetValues & { id: string };
+export type NewSet = SetValues & { id: string; performedAt?: Date };
 
 const notFound = (what: string) => new HttpError(404, `${what} introuvable`);
 const idTaken = () => new HttpError(409, 'Identifiant déjà utilisé');
@@ -71,7 +71,10 @@ const setColumns = {
   isValidated: sets.isValidated,
 };
 
-async function ownWorkout(db: Db, userId: string, id: string) {
+/** Base ou transaction en cours. */
+type Executor = Db | Parameters<Parameters<Db['transaction']>[0]>[0];
+
+async function ownWorkout(db: Executor, userId: string, id: string) {
   const [row] = await db
     .select(workoutColumns)
     .from(workouts)
@@ -98,21 +101,39 @@ async function ownSet(db: Db, userId: string, id: string) {
   return row;
 }
 
+/**
+ * Nouvelle séance. Si une autre est restée ouverte (autre appareil, déconnexion en pleine séance),
+ * elle est close à sa dernière série, ou à défaut à son début : les deux séances sont gardées.
+ */
 export async function createWorkout(db: Db, userId: string, input: NewWorkout) {
-  const inserted = await db
-    .insert(workouts)
-    .values({ id: input.id, userId, startedAt: input.startedAt, note: input.note ?? null })
-    .onConflictDoNothing({ target: workouts.id })
-    .returning(workoutColumns)
+  return db
+    .transaction(async (tx) => {
+      const existing = await ownWorkout(tx, userId, input.id);
+      if (existing) return { created: false, item: existing };
+      await tx
+        .update(workouts)
+        .set({
+          finishedAt: sql`greatest(${workouts.startedAt}, coalesce((
+            select max(s.performed_at) from sets s
+            join workout_exercises we on we.id = s.workout_exercise_id
+            where we.workout_id = "workouts"."id"), ${workouts.startedAt}))`,
+        })
+        .where(and(eq(workouts.userId, userId), isNull(workouts.finishedAt)));
+      const inserted = await tx
+        .insert(workouts)
+        .values({ id: input.id, userId, startedAt: input.startedAt, note: input.note ?? null })
+        .onConflictDoNothing({ target: workouts.id })
+        .returning(workoutColumns);
+      // Conflit d'id sans séance à nous : l'id appartient à un autre compte.
+      if (!inserted.length) throw idTaken();
+      return { created: true, item: inserted[0] };
+    })
     .catch(translateDbError);
-  if (inserted.length) return { created: true, item: inserted[0] };
-  const existing = await ownWorkout(db, userId, input.id);
-  if (!existing) throw idTaken();
-  return { created: false, item: existing };
 }
 
-export async function listWorkouts(db: Db, userId: string, page: { limit: number; offset: number }) {
-  const where = eq(workouts.userId, userId);
+export async function listWorkouts(db: Db, userId: string, page: { limit: number; offset: number; active?: boolean }) {
+  // active : seulement la séance en cours (l'accueil propose de la reprendre).
+  const where = and(eq(workouts.userId, userId), page.active ? isNull(workouts.finishedAt) : undefined);
   const [items, total] = await Promise.all([
     db
       .select({
@@ -163,9 +184,11 @@ export async function getWorkout(db: Db, userId: string, id: string) {
 }
 
 export async function updateWorkout(db: Db, userId: string, id: string, changes: WorkoutChanges) {
+  const { finishedAt, ...rest } = changes;
   const [row] = await db
     .update(workouts)
-    .set(changes)
+    // Horloge du téléphone en retard sur le début enregistré : la fin ne passe jamais avant le début.
+    .set(finishedAt ? { ...rest, finishedAt: sql`greatest(${finishedAt.toISOString()}::timestamptz, ${workouts.startedAt})` } : rest)
     .where(and(eq(workouts.id, id), eq(workouts.userId, userId)))
     .returning(workoutColumns)
     .catch(translateDbError);

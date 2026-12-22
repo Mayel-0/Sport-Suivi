@@ -10,16 +10,15 @@ const PAGE_MAX = 100;
 const NOTE_MAX = 1000;
 const REPS_MAX = 1000;
 const WEIGHT_MAX_KG = 1000;
-/** Horloge du téléphone en avance : tolérée jusqu'à 5 min. */
-const CLOCK_SKEW_MS = 5 * 60 * 1000;
 const OLDEST_DATE = new Date('2000-01-01T00:00:00Z');
 
 const uuid = z.uuid();
 const exerciseId = z.number().int().positive().max(2_147_483_647);
+// Horloge du téléphone en avance : la date est ramenée à maintenant, jamais refusée.
 const timestamp = z.iso
   .datetime({ offset: true })
-  .transform((s) => new Date(s))
-  .refine((d) => d >= OLDEST_DATE && d.getTime() <= Date.now() + CLOCK_SKEW_MS, 'Date invalide');
+  .transform((s) => new Date(Math.min(new Date(s).getTime(), Date.now())))
+  .refine((d) => d >= OLDEST_DATE, 'Date invalide');
 const note = z.string().trim().max(NOTE_MAX).nullable();
 // Pas de 0,01 kg : 2 décimales au plus (colonne numeric(6, 2)).
 const weightKg = z
@@ -43,12 +42,14 @@ const workoutChanges = z
 const newWorkoutExercise = z.strictObject({ id: uuid, exerciseId });
 const newSet = z.strictObject({
   id: uuid,
+  performedAt: timestamp.optional(),
   ...setFields,
   isWarmup: setFields.isWarmup.default(false),
   isValidated: setFields.isValidated.default(true),
 });
 const setChanges = z.strictObject(setFields).partial().refine((c) => Object.keys(c).length > 0, 'Rien à modifier');
 const pageQuery = z.object({
+  active: z.enum(['true']).transform(() => true).optional(),
   limit: z.coerce.number().int().min(1).max(PAGE_MAX).default(PAGE_DEFAULT),
   offset: z.coerce.number().int().min(0).default(0),
 });
@@ -91,7 +92,7 @@ export function workoutsRouter(db: Db): Router {
   });
   router.delete('/workouts/:id', async (req, res) => {
     await w.deleteWorkout(db, user(res), idParam(req.params.id, 'Séance'));
-    res.status(204).end();
+    res.json({ deleted: true }); // JSON, comme toute réponse de l'API (voir front/src/workout/sync.ts)
   });
 
   router.post('/workouts/:id/exercises', async (req, res) => {
@@ -100,7 +101,7 @@ export function workoutsRouter(db: Db): Router {
   });
   router.delete('/workout-exercises/:id', async (req, res) => {
     await w.deleteWorkoutExercise(db, user(res), idParam(req.params.id, 'Exercice de séance'));
-    res.status(204).end();
+    res.json({ deleted: true }); // JSON, comme toute réponse de l'API (voir front/src/workout/sync.ts)
   });
 
   router.post('/workout-exercises/:id/sets', async (req, res) => {
@@ -112,7 +113,7 @@ export function workoutsRouter(db: Db): Router {
   });
   router.delete('/sets/:id', async (req, res) => {
     await w.deleteSet(db, user(res), idParam(req.params.id, 'Série'));
-    res.status(204).end();
+    res.json({ deleted: true }); // JSON, comme toute réponse de l'API (voir front/src/workout/sync.ts)
   });
 
   router.get('/exercises/:id/stats', async (req, res) => {
