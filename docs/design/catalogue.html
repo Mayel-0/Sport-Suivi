@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Exercices — Sport-Suivi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="v3.css">
+<script src="commun.js"></script>
+<style>
+  /* Catalogue : un outil de recherche. Le rouge tient la recherche, la trame s'arrête vite,
+     chaque ligne porte un petit corps qui montre le muscle travaillé. */
+  .tete { --rouge: 150px; height: calc(var(--rouge) + 22px); }
+  .tete h1 { position: relative; padding: 4px 16px 10px; color: var(--c-sur-rouge); font: 700 2.25rem/1 var(--f-chiffres); }
+  .recherche { position: relative; margin: 0 16px; }
+  .recherche input { width: 100%; min-height: 52px; padding: 0 16px 0 46px; border: 0; border-radius: 8px; background: var(--c-surface); color: var(--c-encre); font: 500 1.0625rem var(--f-texte); }
+  .recherche svg { position: absolute; left: 14px; top: 14px; color: var(--c-encre-2); }
+  .recherche input::placeholder { color: var(--c-encre-2); opacity: 1; }
+
+  .filtres { display: flex; gap: 8px; overflow-x: auto; padding: 4px 16px 10px; scrollbar-width: none; }
+  .filtres button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: var(--c-surface-2); color: var(--c-encre); font: 500 1rem var(--f-texte); }
+  .filtres button[aria-pressed="true"] { background: var(--c-encre); color: var(--c-fond); font-weight: 600; }
+  .filtres--groupes button[aria-pressed="true"] { background: var(--c-rouge); color: var(--c-sur-rouge); }
+
+  .liste { padding: 6px 16px 16px; }
+  .liste h2 { font: 600 1.25rem/1.2 var(--f-chiffres); margin: 10px 0 2px; }
+  .liste a { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; min-height: 72px; border-top: 1px solid var(--c-filet); color: inherit; text-decoration: none; }
+  .liste .corps { height: 62px; }
+  .liste .corps__muscle, .liste .corps__accent, .liste .corps__trait { stroke-width: 3; }
+  .liste a span { display: grid; gap: 2px; font-weight: 600; line-height: 1.2; }
+  .liste a small { font-weight: 400; color: var(--c-encre-2); font-size: .9375rem; }
+  .liste a b { font: 600 1.25rem/1 var(--f-chiffres); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .vide { padding: 24px 16px; display: grid; gap: 14px; justify-items: start; }
+  .vide p:first-child { font: 600 1.375rem/1.15 var(--f-chiffres); }
+  .vide .btn { padding: 0 20px; white-space: nowrap; background: var(--c-surface-2); color: var(--c-encre); }
+</style>
+</head>
+<body>
+<div class="app">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-loupe" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+    <symbol id="i-maison" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+    <symbol id="i-haltere" viewBox="0 0 24 24"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></symbol>
+    <symbol id="i-liste" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></symbol>
+    <symbol id="i-perso" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
+  </svg>
+
+  <header class="tete zone-rouge">
+    <div class="zone-rouge__aplat"></div>
+    <canvas class="trame" id="trame" aria-hidden="true"></canvas>
+    <div class="statut-os" aria-hidden="true"><span>18:12</span><span class="statut-os__ico"><i></i><i></i></span></div>
+    <h1>Exercices</h1>
+    <div class="recherche"><svg class="ico"><use href="#i-loupe"/></svg><input id="q" type="search" placeholder="Chercher une machine" aria-label="Chercher une machine"></div>
+  </header>
+
+  <div class="filtres filtres--groupes" role="group" aria-label="Groupe musculaire">
+    <button type="button" aria-pressed="true">Pecs</button><button type="button" aria-pressed="false">Dos</button><button type="button" aria-pressed="false">Jambes</button><button type="button" aria-pressed="false">Épaules</button><button type="button" aria-pressed="false">Bras</button><button type="button" aria-pressed="false">Abdos</button>
+  </div>
+  <div class="filtres" role="group" aria-label="Matériel">
+    <button type="button" aria-pressed="true">Tout</button><button type="button" aria-pressed="false">Machine</button><button type="button" aria-pressed="false">Haltères</button><button type="button" aria-pressed="false">Barre</button><button type="button" aria-pressed="false">Poulie</button><button type="button" aria-pressed="false">Poids du corps</button>
+  </div>
+
+  <section class="liste" id="liste"></section>
+
+  <div class="bas">
+    <nav class="nav-bas" aria-label="Navigation principale">
+      <a href="accueil.html"><svg class="ico"><use href="#i-maison"/></svg>Accueil</a>
+      <a href="#" aria-current="page"><svg class="ico"><use href="#i-haltere"/></svg>Exercices</a>
+      <a href="historique.html"><svg class="ico"><use href="#i-liste"/></svg>Historique</a>
+      <a href="profil.html"><svg class="ico"><use href="#i-perso"/></svg>Profil</a>
+    </nav>
+  </div>
+  <div class="indicateur-accueil" aria-hidden="true"></div>
+</div>
+<script>
+  const $ = (i) => document.getElementById(i), { trame: pointiller, suivre, etat } = window.SS;
+  const ligne = ([nom, materiel, perf, principal, sec]) => `<a href="fiche-machine.html"><div class="corps" data-vues="face" data-principal="${principal}" data-secondaires="${sec}" aria-hidden="true"></div>
+    <span>${nom}<small>${materiel}</small></span>${perf ? `<b>${perf}</b>` : ""}</a>`;
+  const faits = [
+    ["Presse pectorale", "Machine", "60 kg × 8", "Chest", "Shoulders Triceps"],
+    ["Développé couché", "Barre", "70 kg × 5", "Chest", "Shoulders Triceps"],
+    ["Écarté à la poulie", "Poulie", "15 kg × 12", "Chest", "Shoulders"],
+  ];
+  const autres = [
+    ["Développé couché incliné haltères", "Haltères", null, "Chest", "Shoulders Triceps"],
+    ["Pompes", "Poids du corps", null, "Chest", "Triceps Core"],
+    ["Pec deck", "Machine", null, "Chest", "Shoulders"],
+  ];
+  if (etat === "vide") {
+    $("q").value = "presse salle bordeaux";
+    $("liste").innerHTML = `<div class="vide" role="status"><p>Rien pour « presse salle bordeaux »</p><p>Une machine de ta salle n'est pas dans la liste ? Crée-la : ses PR resteront à part.</p><a class="btn" href="#" style="text-decoration:none">Créer ma machine</a></div>`;
+  } else {
+    $("liste").innerHTML = `<h2>Déjà faits</h2>${faits.map(ligne).join("")}<h2>Les autres</h2>${autres.map(ligne).join("")}`;
+  }
+  document.querySelectorAll(".filtres").forEach((g) => g.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    g.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  }));
+  /* Trame courte : elle ferme l'en-tête sans gêner la lecture des filtres. */
+  const dessiner = () => pointiller($("trame"), { portee: () => 22, rMax: 5.6, gris: false });
+  suivre(dessiner, $("trame"));
+  dessiner();
+</script>
+<script src="illustrations/corps.js"></script>
+<script>window.SS.pret();</script>
+</body>
+</html>

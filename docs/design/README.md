@@ -12,6 +12,7 @@ Pour voir les maquettes : `python3 -m http.server 8791 --bind 127.0.0.1` dans ce
 | `seance.html` | Séance en cours | `?etat=pr`, `?etat=hors-ligne`, `?etat=envoi-arrete` |
 | `accueil.html` | Accueil | `?etat=reprendre` (séance en pause) |
 | `connexion.html` | Connexion | `?etat=erreur` |
+| `catalogue.html` | Catalogue | `?etat=vide` (recherche sans résultat) |
 
 ## Fichiers communs
 
@@ -59,6 +60,13 @@ Une seule fonction, réglée écran par écran : où l'aplat rouge s'arrête (`-
 - **Le moment de marque.** Le seul écran où la trame descend loin, sur toute la largeur, sous le nom de l'app en grand. Pas de logo à part : le nom et la trame suffisent.
 - **Formulaire** sur fond uni, champs pleins de 56 px, « Voir » pour le mot de passe, bouton sous le pouce. L'espace vide au milieu laisse la place au clavier.
 - **Erreur** : bandeau ambre avec icône au-dessus des champs, mot de passe vidé et relié au message (`aria-describedby`).
+
+## Catalogue
+
+- **Un outil de recherche.** Le rouge tient le titre et le champ de recherche, la trame ferme l'en-tête en 22 px.
+- **Filtres** en deux rangées qui défilent à l'horizontale : groupe musculaire (rouge plein quand il est choisi), puis matériel (encre pleine, pour ne pas mettre deux rouges en concurrence).
+- **Lignes** : un petit corps de face avec le muscle principal en rouge, le nom, le matériel, la dernière performance. Les exercices déjà faits passent en premier.
+- **Vide** : la recherche ne trouve rien, l'écran propose de créer sa machine, avec la raison (PR séparés).
 
 ## Licences
 
