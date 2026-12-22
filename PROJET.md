@@ -10,6 +10,7 @@
 - `back/src/catalog/` : catalogue (import, traductions `names-fr.ts`, groupes/matériel `reference.ts`, requêtes `exercises.ts`) · `back/src/cli/` : commandes (comptes, import)
 - `back/src/workouts/suggestion.ts` : règles de proposition (pures, testées) · `suggestion-query.ts` : lecture en base
 - `front/src/history/` : requêtes et formats de l'historique · `front/src/workout/SuggestedWorkout.tsx` : proposition sur l'accueil
+- `back/src/routes/account.ts` + `back/src/auth/export.ts` : export et suppression du compte · `back/src/workouts/summary.ts` : groupe et PR de l'historique · `front/src/account/` : réglages du profil
 - `front/src/routes.tsx` : routes · `front/src/pages/` : écrans · `front/src/api.ts` : appels API · `front/src/styles/` : SCSS
 - Séance : `back/src/workouts/` (requêtes, règles PR dans `stats.ts`) + `back/src/routes/workouts.ts` · front `front/src/workout/` (IndexedDB `store.ts`, file d'envoi `sync.ts`, gestes `actions.ts`, PR `records.ts`) + `pages/WorkoutPage.tsx`
 - Tests : `*.test.ts(x)` à côté du code · aides : `back/src/test/`, `front/src/test-utils.tsx` · `back/src/test/` : app et base de test (`TEST_DATABASE_URL`)
@@ -22,7 +23,8 @@
 - Fait : connexion (étape 4, MAEL-466) — login/logout/me, sessions en base, limites, CSRF, commande de comptes, /login et /profil (structure seule), fusionnée dans main
 - Fait : catalogue (étape 5, MAEL-468) — import free-exercise-db (741 exercices, 103 en français), 15 groupes, routes catalogue + machines perso isolées par compte, /exercices et /exercices/:id (structure seule), thème dans le compte (/profil) ; fusionné dans main
 - Fait : saisie de séance + dernière fois/PR (étapes 6 et 7 côté API, MAEL-470) — routes séance/séries rejouables par id client, une séance en cours par compte, GET /exercises/:id/stats, /seance/:id hors ligne (IndexedDB + file d'envoi), PR signalé hors ligne ; fusionné dans main
-- Fait : proposition de séance (étape 8, MAEL-471) — GET /api/workouts/suggestion (?group=, ?rest=), accueil (accepter / changer de groupe / retirer un exercice / refuser, dernière proposition gardée hors ligne), fiche machine (dernière fois, PR, historique), /historique et /historique/:id (suppression confirmée) ; PR `feat/suggestion` à relire
+- Fait : proposition de séance (étape 8, MAEL-471) — GET /api/workouts/suggestion (?group=, ?rest=), accueil (accepter / changer de groupe / retirer un exercice / refuser, dernière proposition gardée hors ligne), fiche machine (dernière fois, PR, historique), /historique et /historique/:id (suppression confirmée) ; fusionné dans main
+- Fait : compte (MAEL-471) — repos réglable enregistré dans le compte (`users.rest_hours`, 48 h, utilisé par la proposition), export JSON (GET /api/me/export), suppression du compte (DELETE /api/me, mot de passe redemandé, 5 échecs / 15 min par compte, effacement en base et sur le téléphone) ; GET /api/workouts renvoie `split` et `hasPr` (3 requêtes par page) ; PR `feat/compte` à relire
 - À faire : test en salle réseau coupé, charte de Léa (style des écrans), illustrations du corps (MAEL-463), mise en production
 
 ## Pour Hector (mise en production)
@@ -35,6 +37,7 @@
 - 2026-12-22 · Port 5433 et colonnes en anglais · validé par Maël (via pilotage Claude, MAEL-466)
 - 2026-12-22 · Paul : PR et « dernière fois » sur les séances terminées ; séries créées validées ; correction = supprimer puis refaire ; autre compte sur le téléphone = données locales effacées · validé par Maël (via pilotage Claude, MAEL-470)
 - 2026-12-22 · Paul : un refus du serveur arrête la file sans rien supprimer (bouton Réessayer) ; page non JSON = panne, rejouée ; séance restée ouverte close à sa dernière série par la suivante ; date du téléphone dans le futur ramenée à maintenant · demandé par Maël (via pilotage Claude, MAEL-470)
+- 2026-12-22 · Paul : 4 types de séance (Pecs/triceps = pecs+triceps ; Dos/biceps = dorsaux, trapèzes, lombaires, biceps, avant-bras ; Jambes ; Épaules/abdos), comptés par muscle principal et seulement avec une série validée hors échauffement ; égalité = même nombre de jours de repos ; 100 dernières séances lues ; catalogue complété jusqu'à 4 exercices ; suppression de séance en ligne seulement · validé par Maël (via pilotage Claude, MAEL-471)
 
 ## À valider
 - 2026-12-22 · Paul : catalogue sans étirements ni cardio ; « middle back » rangé dans grand dorsal, cou dans trapèzes ; filtre muscle = muscle principal seul ; ordre machines perso > français > anglais
@@ -42,7 +45,7 @@
 - 2026-12-22 · Paul : icône/couleurs PWA provisoires en attendant Léa
 - 2026-12-22 · Paul : session 30 jours fixe ; 5 échecs/email et 20/IP par 15 min ; mot de passe 12 caractères min. ; suppression de compte via `deleteUser` (restrict gardé sur workout_exercises)
 
-- 2026-12-22 · Paul : 4 types de séance (Pecs/triceps = pecs+triceps ; Dos/biceps = dorsaux, trapèzes, lombaires, biceps, avant-bras ; Jambes ; Épaules/abdos), comptés par muscle principal et seulement avec une série validée hors échauffement ; égalité = même nombre de jours de repos ; 100 dernières séances lues ; catalogue complété jusqu'à 4 exercices ; suppression de séance en ligne seulement
+- 2026-12-23 · Paul : repos au choix 24/36/48/72/96 h (API : 0 à 168) ; première fois sur un exercice = pas un PR dans l'historique ; séance sans série = « Séance libre » ; suppression : 5 mauvais mots de passe / 15 min par compte, puis 429
 
 ## Prochaine étape
-Relecture de la PR `feat/suggestion`, puis vraie séance en salle (réseau coupé) et revue sécurité (étape 9).
+Relecture de la PR `feat/compte`, validation du design par Maël puis intégration de la charte de Léa ; vraie séance en salle (réseau coupé) et revue sécurité (étape 9).
