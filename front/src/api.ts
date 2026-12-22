@@ -1,17 +1,52 @@
+/** Réponse d'erreur de l'API (4xx/5xx). */
 export class ApiError extends Error {
-  constructor(readonly status: number) {
-    super(`Erreur API ${status}`);
+  constructor(
+    readonly status: number,
+    message = `Erreur API ${status}`,
+  ) {
+    super(message);
   }
 }
 
-export async function apiGet<T>(path: string): Promise<T> {
-  const res = await fetch(`/api${path}`, { credentials: 'same-origin' });
+/** Le serveur n'a pas pu être joint (coupure réseau, salle sans 4G…). */
+export class NetworkError extends Error {
+  constructor() {
+    super('Pas de connexion réseau');
+  }
+}
+
+export const isUnauthorized = (err: unknown) => err instanceof ApiError && err.status === 401;
+
+async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, { credentials: 'same-origin', ...init });
+  } catch {
+    throw new NetworkError();
+  }
   const body: unknown = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(res.status);
+  if (!res.ok) {
+    const message = (body as { error?: unknown } | null)?.error;
+    throw new ApiError(res.status, typeof message === 'string' ? message : undefined);
+  }
   return body as T;
 }
+
+export const apiGet = <T>(path: string) => apiFetch<T>(path);
+
+export const apiPost = <T>(path: string, body?: unknown) =>
+  apiFetch<T>(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
 
 export interface Health {
   status: 'ok' | 'degraded';
   db: 'ok' | 'down';
+}
+
+export interface Me {
+  id: string;
+  email: string;
 }
