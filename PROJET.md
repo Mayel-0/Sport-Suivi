@@ -15,7 +15,9 @@
 - Séance : `back/src/workouts/` (requêtes, règles PR dans `stats.ts`) + `back/src/routes/workouts.ts` · front `front/src/workout/` (IndexedDB `store.ts`, file d'envoi `sync.ts`, gestes `actions.ts`, PR `records.ts`) + `pages/WorkoutPage.tsx`
 - Tests : `*.test.ts(x)` à côté du code · aides : `back/src/test/`, `front/src/test-utils.tsx` · `back/src/test/` : app et base de test (`TEST_DATABASE_URL`)
 - Front auth : `front/src/auth.ts` (useMe), `front/src/RequireAuth.tsx` (garde), `pages/LoginPage.tsx`, `pages/ProfilePage.tsx`
-- `docs/design/` : réservé à Léa (charte, tokens, maquettes)
+- Design intégré : `front/src/styles/` (`tokens.scss` de Léa + `rouge()`, `_base.scss`, un partiel par écran dans `ecrans/`) · `front/src/ui/` (trame, barre basse, feuilles, alertes, icônes, corps 2D, `CorpsFiche.tsx`) · `front/src/theme.ts`
+- Corps 3D : `front/src/corps3d/corps3d.js` (copie du module de Diane, ne pas modifier ici) · `front/public/modeles/corps.glb` + `ATTRIBUTION.md` (CC BY-SA 4.0)
+- `docs/design/` : réservé à Léa (charte, tokens, maquettes) · `docs/integration/` : planches maquette / app, mesures, scripts de captures
 - Ne jamais lire : `node_modules/`, `dist/`, `package-lock.json`, `back/drizzle/meta/`
 
 ## État
@@ -24,8 +26,9 @@
 - Fait : catalogue (étape 5, MAEL-468) — import free-exercise-db (741 exercices, 103 en français), 15 groupes, routes catalogue + machines perso isolées par compte, /exercices et /exercices/:id (structure seule), thème dans le compte (/profil) ; fusionné dans main
 - Fait : saisie de séance + dernière fois/PR (étapes 6 et 7 côté API, MAEL-470) — routes séance/séries rejouables par id client, une séance en cours par compte, GET /exercises/:id/stats, /seance/:id hors ligne (IndexedDB + file d'envoi), PR signalé hors ligne ; fusionné dans main
 - Fait : proposition de séance (étape 8, MAEL-471) — GET /api/workouts/suggestion (?group=, ?rest=), accueil (accepter / changer de groupe / retirer un exercice / refuser, dernière proposition gardée hors ligne), fiche machine (dernière fois, PR, historique), /historique et /historique/:id (suppression confirmée) ; fusionné dans main
-- Fait : compte (MAEL-471) — repos réglable enregistré dans le compte (`users.rest_hours`, 48 h, utilisé par la proposition), export JSON (GET /api/me/export), suppression du compte (DELETE /api/me, mot de passe redemandé, 5 échecs / 15 min par compte, effacement en base et sur le téléphone) ; GET /api/workouts renvoie `split` et `hasPr` (3 requêtes par page) ; PR `feat/compte` à relire
-- À faire : test en salle réseau coupé, charte de Léa (style des écrans), illustrations du corps (MAEL-463), mise en production
+- Fait : compte (MAEL-471) — repos réglable enregistré dans le compte (`users.rest_hours`, 48 h, utilisé par la proposition), export JSON (GET /api/me/export), suppression du compte (DELETE /api/me, mot de passe redemandé, 5 échecs / 15 min par compte, effacement en base et sur le téléphone) ; GET /api/workouts renvoie `split` et `hasPr` (3 requêtes par page) ; fusionné dans main
+- Fait : design v4 de Léa intégré sur les 7 écrans + corps 3D de Diane sur la fiche (MAEL-471, branche `feat/design`, PR à relire) — three.js et le modèle hors du paquet de départ et du précache, chargés à la demande, corps 2D en secours ; tutoiement partout ; planches et mesures dans `docs/integration/`
+- À faire : test en salle réseau coupé, remplacer `front/public/modeles/corps.glb` quand Diane livre la version rebouchée (même nom), mise en production
 
 ## Pour Hector (mise en production)
 - IP réelle derrière Cloudflare : Nginx `set_real_ip_from` pour chaque plage de https://www.cloudflare.com/ips/ + `real_ip_header CF-Connecting-IP;`, puis `proxy_set_header X-Forwarded-For $remote_addr;` (écraser, ne pas ajouter). Express ne fait confiance qu'à Nginx en local (`trust proxy loopback`).
@@ -45,7 +48,8 @@
 - 2026-12-22 · Paul : icône/couleurs PWA provisoires en attendant Léa
 - 2026-12-22 · Paul : session 30 jours fixe ; 5 échecs/email et 20/IP par 15 min ; mot de passe 12 caractères min. ; suppression de compte via `deleteUser` (restrict gardé sur workout_exercises)
 
+- 2026-12-23 · Paul (design) : séance un exercice à la fois, « Ensuite » passe au suivant ; abandon de séance dans la feuille Terminer ; suppression de série sans confirmation, « Annuler » 5 s ; « Changer » sur l'accueil ouvre les autres groupes et la séance libre ; h1 du profil « Profil » (pas de prénom en base) ; « PR battu » sur la dernière séance (le serveur ne compte pas les PR) ; fiche : 1RM estimé et ligne matériel / nom anglais en plus de la maquette ; liste de l'historique sans durée (dans le détail)
 - 2026-12-23 · Paul : repos au choix 24/36/48/72/96 h (API : 0 à 168) ; première fois sur un exercice = pas un PR dans l'historique ; séance sans série = « Séance libre » ; suppression : 5 mauvais mots de passe / 15 min par compte, puis 429
 
 ## Prochaine étape
-Relecture de la PR `feat/compte`, validation du design par Maël puis intégration de la charte de Léa ; vraie séance en salle (réseau coupé) et revue sécurité (étape 9).
+Relecture de la PR `feat/design` ; vraie séance en salle (réseau coupé) et revue sécurité (étape 9).

@@ -5,16 +5,16 @@
   display: flex; flex-direction: column; flex: 1;
 
   .marque { --rouge: #{rouge(200px)}; height: #{rouge(300px)}; }
-  .marque h1 { position: relative; padding: calc(var(--haut) + 5px) 16px 0; color: var(--c-sur-rouge); font: 700 4rem/.86 var(--f-chiffres); }
+  .marque h1 { position: relative; padding: calc(var(--haut) + 52px) 16px 0; color: var(--c-sur-rouge); font: 700 4rem/.86 var(--f-chiffres); }
   .connexion__alerte { padding: 0 16px 8px; }
-  .connexion__form { display: grid; gap: 16px; padding: 8px 16px 0; align-content: start; }
+  .connexion__form { display: grid; gap: 16px; padding: 8px 16px 0; flex: 1; align-content: start; }
   .mdp { position: relative; }
   .mdp input { width: 100%; padding-right: 72px; }
   .mdp button { position: absolute; right: 4px; bottom: 4px; min-height: 48px; padding: 0 10px; border: 0; background: none; font: 600 .9375rem var(--f-texte); text-decoration: underline 2px var(--c-rouge); text-underline-offset: 4px; }
-  .note { padding: 12px 16px 0; color: var(--c-encre-2); }
+  .note { padding: 4px 16px 0; color: var(--c-encre-2); }
   .bas__action { padding-bottom: max(var(--sure-bas), 24px); }
 }
 @media (max-height: 800px) {
   .ecran-connexion .marque { --rouge: #{rouge(180px)}; height: #{rouge(260px)}; }
-  .ecran-connexion .marque h1 { padding-top: calc(var(--haut) - 7px); font-size: 3.5rem; }
+  .ecran-connexion .marque h1 { padding-top: calc(var(--haut) + 40px); font-size: 3.5rem; }
 }
