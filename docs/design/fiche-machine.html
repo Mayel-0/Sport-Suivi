@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr" data-theme="sombre">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fiche machine — Sport-Suivi (maquette v3)</title>
+<link rel="stylesheet" href="v3.css">
+<!--
+  Maquette v3 : l'étiquette de la machine, écran qui fixe le style.
+  Thème : ?theme=clair (défaut sombre). Données d'exemple inventées.
+-->
+<style>
+  /* L'étiquette : aplat rouge pleine largeur, comme le panneau collé sur la machine */
+  .etiquette { background: var(--c-rouge); color: var(--c-sur-rouge); display: grid; grid-template-columns: 1fr 52%; grid-template-areas: "os os" "barre barre" "nom machine"; align-items: end; padding-bottom: 16px; }
+  .etiquette .statut-os { grid-area: os; }
+  .etiquette__barre { grid-area: barre; display: flex; align-items: center; padding: 0 8px; }
+  .etiquette__nom { grid-area: nom; align-self: start; padding: 4px 0 0 16px; font: 700 2.75rem/.92 var(--f-chiffres); }
+  .etiquette__machine { grid-area: machine; display: block; width: 100%; padding-right: 12px; }
+
+  /* Muscles : corps face et dos + légende en colonne */
+  .muscles { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; padding: 16px; background: var(--c-surface); }
+  .muscles .corps__vue { height: 196px; }
+  .legende { display: grid; gap: 14px; }
+  .legende dt { display: flex; align-items: center; gap: 8px; font-size: .875rem; color: var(--c-encre-2); }
+  .legende dt i { width: 14px; height: 14px; border-radius: 3px; }
+  .legende dd { font: 600 1.5rem/1.05 var(--f-chiffres); margin-top: 2px; }
+
+  /* Dernière fois et PR, côte à côte */
+  .perf { display: grid; grid-template-columns: 1fr 1fr; }
+  .perf__bloc { padding: 16px; display: grid; gap: 4px; align-content: start; }
+  .perf__bloc h2 { font: 600 1rem/1.2 var(--f-texte); display: flex; justify-content: space-between; gap: 8px; }
+  .perf__bloc h2 span { font-weight: 400; }
+  .perf__val { font: 700 2.5rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
+  .perf__val small { font-size: 1.25rem; font-weight: 600; }
+  .perf__detail { font: 500 1.25rem/1.1 var(--f-chiffres); }
+  .perf__bloc--derniere { background: var(--c-surface-2); }
+  .perf__bloc--derniere h2 span, .perf__bloc--derniere .perf__detail { color: var(--c-encre-2); }
+  .perf__bloc--pr { background: var(--c-rouge-fonce); color: var(--c-sur-rouge); }
+  .perf__bloc--pr h2 span, .perf__bloc--pr .perf__detail { color: var(--c-sur-rouge-2); }
+
+  /* Historique : lignes en colonnes, sans cadres */
+  .historique { padding: 24px 16px 16px; }
+  .historique h2 { font: 600 1.25rem/1.2 var(--f-chiffres); }
+  .historique table { width: 100%; margin-top: 8px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .historique th { font: 500 .875rem/1.2 var(--f-texte); color: var(--c-encre-2); text-align: left; padding-bottom: 4px; }
+  .historique td { height: 48px; border-top: 1px solid var(--c-filet); font: 600 1.25rem/1 var(--f-chiffres); }
+  .historique td:first-child { font: 500 1rem/1 var(--f-texte); color: var(--c-encre-2); }
+  .historique .droite { text-align: right; }
+  .historique .pr { color: var(--c-rouge); }
+  [data-theme="sombre"] .historique .pr { color: var(--c-muscle-principal); }
+
+  .bas { position: sticky; bottom: 0; z-index: 5; margin-top: auto; }
+  .bas__action { padding: 12px 16px; background: var(--c-fond); }
+</style>
+</head>
+<body>
+<div class="app">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-maison" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+    <symbol id="i-haltere" viewBox="0 0 24 24"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></symbol>
+    <symbol id="i-liste" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></symbol>
+    <symbol id="i-perso" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
+  </svg>
+
+  <header class="etiquette">
+    <div class="statut-os" aria-hidden="true"><span>18:20</span><span class="statut-os__ico"><i></i><i></i></span></div>
+    <div class="etiquette__barre">
+      <a class="btn-ico" href="#" aria-label="Retour au catalogue"><svg class="ico"><use href="#i-retour"/></svg></a>
+    </div>
+    <h1 class="etiquette__nom">Presse pectorale</h1>
+    <img class="etiquette__machine" src="illustrations/presse-pectorale.svg" alt="Presse pectorale vue de profil : assis dos au dossier, on pousse les poignées vers l'avant">
+  </header>
+
+  <section class="muscles" aria-label="Muscles travaillés">
+    <div class="corps" data-principal="Chest" data-secondaires="Shoulders Triceps"></div>
+    <dl class="legende">
+      <div><dt><i style="background:var(--c-muscle-principal)"></i>Principal</dt><dd>Pecs</dd></div>
+      <div><dt><i style="background:var(--c-muscle-secondaire)"></i>Secondaires</dt><dd>Épaules<br>Triceps</dd></div>
+    </dl>
+  </section>
+
+  <section class="perf" aria-label="Repères">
+    <div class="perf__bloc perf__bloc--derniere">
+      <h2>Dernière fois <span>19 déc.</span></h2>
+      <p class="perf__val">60 <small>kg</small></p>
+      <p class="perf__detail">8, 8, 7 reps</p>
+    </div>
+    <div class="perf__bloc perf__bloc--pr">
+      <h2>PR <span>2 déc.</span></h2>
+      <p class="perf__val">65 <small>kg</small></p>
+      <p class="perf__detail">5 reps</p>
+    </div>
+  </section>
+
+  <section class="historique" aria-labelledby="histo-titre">
+    <h2 id="histo-titre">Historique</h2>
+    <table>
+      <thead><tr><th scope="col">Date</th><th scope="col">Meilleure série</th><th scope="col" class="droite">Séries</th></tr></thead>
+      <tbody>
+        <tr><td>19 déc.</td><td>60 × 8</td><td class="droite">3</td></tr>
+        <tr><td>12 déc.</td><td>60 × 7</td><td class="droite">3</td></tr>
+        <tr><td>5 déc.</td><td>57,5 × 8</td><td class="droite">4</td></tr>
+        <tr><td>2 déc.</td><td class="pr">65 × 5</td><td class="droite">3</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="bas">
+    <div class="bas__action"><button class="btn btn--action">Ajouter à la séance</button></div>
+    <nav class="nav-bas" aria-label="Navigation principale">
+      <a href="#"><svg class="ico"><use href="#i-maison"/></svg>Accueil</a>
+      <a href="#" aria-current="page"><svg class="ico"><use href="#i-haltere"/></svg>Exercices</a>
+      <a href="#"><svg class="ico"><use href="#i-liste"/></svg>Historique</a>
+      <a href="#"><svg class="ico"><use href="#i-perso"/></svg>Profil</a>
+    </nav>
+  </div>
+  <div class="indicateur-accueil" aria-hidden="true"></div>
+</div>
+<script src="illustrations/corps.js"></script>
+<script>
+  const theme = new URLSearchParams(location.search).get("theme");
+  if (theme) document.documentElement.dataset.theme = theme;
+</script>
+</body>
+</html>

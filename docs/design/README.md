@@ -1,4 +1,32 @@
-# Direction visuelle Sport-Suivi (v2)
+# Direction visuelle Sport-Suivi
+
+## v3 (en cours) : étiquette de machine, rouge dominant
+
+Léa, MAEL-463, 22 décembre 2026. Nouvelle direction demandée par Mael : le rouge porte l'écran, deux thèmes de même force (sombre, clair, choisis dans le profil), illustrations comme sur les étiquettes collées aux machines. Premier écran livré : la fiche machine, qui fixe le style. Les autres écrans attendent la validation de Mael.
+
+| Fichier | Contenu |
+|---|---|
+| `fiche-machine.html` | Fiche machine, thème sombre par défaut, `?theme=clair` pour le clair |
+| `v3.css` | Couleurs des deux thèmes et styles de la v3 (maquette ; `tokens.scss` sera mis à jour après validation) |
+| `illustrations/presse-pectorale.svg` | Premier dessin du jeu de machines |
+| `illustrations/corps.js` | Corps face et dos, tracés MoveKit (voir Licences) |
+| `captures/v3/` | Fiche en sombre et en clair, 390 et 360 px, et bas de page à 390 px |
+
+**Étiquette.** Aplat rouge pleine largeur avec le nom de la machine et son dessin, comme le panneau collé sur la machine. Dessous, le corps de face et de dos, puis la dernière fois et le PR côte à côte (le PR sur un aplat rouge foncé), puis l'historique en colonnes, sans cadres.
+
+**Jeu de dessins de machines.** Vue de profil, utilisateur tourné vers la droite. Machine en traits blancs de 5 px (dans une boîte de 240 × 170), coussins en aplat blanc, personne en aplat presque noir avec des membres de 13 px. Les dessins vivent toujours sur l'aplat rouge, donc un seul fichier sert aux deux thèmes. Dessins originaux.
+
+**Corps.** Silhouette sombre découpée en muscles par des filets couleur du fond. Muscle principal en rouge vif `#ff3b2f`, secondaires en rouge plus sombre `#b52a21`. La légende à droite nomme toujours les muscles : la couleur n'est jamais la seule information.
+
+**Contraste (WCAG 2.1).** Blanc sur aplat rouge : 5,2:1 (sombre) et 5,8:1 (clair). Texte sur l'aplat PR : 8,0:1 et 6,5:1 au minimum. Texte secondaire : 8,9:1 (sombre) et 6,4:1 (clair) au minimum. Valeur PR en rouge dans l'historique : 5,4:1 et 5,2:1.
+
+## Licences
+
+Les tracés du corps viennent de [@movekit-dev/muscle-map](https://www.npmjs.com/package/@movekit-dev/muscle-map) 1.0.0, fichier `dist/esm/paths.js`, sous licence MIT (Copyright (c) 2026 MoveKit). Seules les couleurs changent. La licence MIT demande de garder ce copyright et le texte de la licence avec le code : Paul installera le paquet dans `front/` à l'intégration, ce qui les embarque.
+
+---
+
+## v2 : pistes « Caoutchouc » et « Carnet »
 
 Léa, MAEL-463. Version 2 du 22 décembre 2026, après la passe anti-look IA. À valider par Mael avant tout autre écran.
 

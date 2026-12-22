@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 170" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Sport-Suivi, jeu de machines (Léa, v3). Profil, utilisateur tourné vers la droite.
+       Machine : traits blancs 5 px, coussins pleins blancs. Personne : aplat sombre, membres de 13 px.
+       Dessin original. -->
+  <title>Presse pectorale</title>
+  <g stroke="#fff" stroke-width="5">
+    <!-- châssis -->
+    <path d="M14 162 H226"/>
+    <path d="M30 162 V16 H200 V162"/>
+    <!-- pile de poids -->
+    <path d="M30 104 H58 V156 H30" />
+    <path d="M30 114 H58 M30 124 H58 M30 134 H58 M30 144 H58"/>
+    <path d="M44 16 V104"/>
+    <!-- siège -->
+    <path d="M112 162 V128"/>
+    <!-- bras de levier et poignée -->
+    <path d="M178 16 L184 92"/>
+    <path d="M168 92 H192"/>
+  </g>
+  <!-- coussins -->
+  <g fill="#fff">
+    <rect x="86" y="112" width="58" height="14" rx="5"/>
+    <rect x="84" y="36" width="14" height="76" rx="5" transform="rotate(-6 91 74)"/>
+  </g>
+  <!-- personne -->
+  <g stroke="#1d0907" stroke-width="13">
+    <circle cx="106" cy="34" r="10" fill="#1d0907" stroke="none"/>
+    <path d="M106 52 L112 104"/>
+    <path d="M112 106 H148 L146 150 H158"/>
+    <path d="M108 60 L142 78 L176 90"/>
+  </g>
+</svg>
