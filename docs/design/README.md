@@ -13,6 +13,7 @@ Pour voir les maquettes : `python3 -m http.server 8791 --bind 127.0.0.1` dans ce
 | `accueil.html` | Accueil | `?etat=reprendre` (séance en pause) |
 | `connexion.html` | Connexion | `?etat=erreur` |
 | `catalogue.html` | Catalogue | `?etat=vide` (recherche sans résultat) |
+| `historique.html` | Historique | `?etat=vide` (aucune séance) |
 
 ## Fichiers communs
 
@@ -67,6 +68,12 @@ Une seule fonction, réglée écran par écran : où l'aplat rouge s'arrête (`-
 - **Filtres** en deux rangées qui défilent à l'horizontale : groupe musculaire (rouge plein quand il est choisi), puis matériel (encre pleine, pour ne pas mettre deux rouges en concurrence).
 - **Lignes** : un petit corps de face avec le muscle principal en rouge, le nom, le matériel, la dernière performance. Les exercices déjà faits passent en premier.
 - **Vide** : la recherche ne trouve rien, l'écran propose de créer sa machine, avec la raison (PR séparés).
+
+## Historique
+
+- **La trame devient une donnée.** Un point par jour du mois : rouge les jours de séance, cerclé d'encre quand un PR est tombé, fin et gris les jours de repos, anneau pour aujourd'hui. On voit d'un coup d'œil la régularité.
+- **Liste** des séances, la plus récente en haut : date en chiffres condensés, groupe travaillé, marque PR. La durée et le détail sont dans la séance ouverte, pour garder la liste courte.
+- **Vide** : la grille reste (points gris), avec une phrase et le bouton Commencer une séance.
 
 ## Licences
 
