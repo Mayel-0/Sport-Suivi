@@ -236,7 +236,7 @@ describe('compte et données locales', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('2 modifications de séance pas encore envoyées');
     fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter quand même' }));
-    await screen.findByRole('heading', { level: 1, name: 'Connexion' });
+    await screen.findByRole('heading', { level: 1, name: /connexion$/ });
     expect(await readState()).toEqual({ owner: null, active: null, outbox: [], blocked: null });
     expect(localStorage.getItem('sport-suivi:me')).toBeNull();
   });

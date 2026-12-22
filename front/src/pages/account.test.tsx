@@ -78,7 +78,7 @@ describe('suppression du compte', () => {
 
     fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'un-mot-de-passe-solide' } });
     fireEvent.click(confirm);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Connexion' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /connexion$/ })).toBeInTheDocument();
     const [[, init]] = calls(fetchMock, 'DELETE', '/api/me');
     expect(JSON.parse(String(init?.body))).toEqual({ password: 'un-mot-de-passe-solide' });
     expect(localStorage.getItem('sport-suivi:me')).toBeNull();
