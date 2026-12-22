@@ -1,128 +1,105 @@
-// Sport-Suivi — tokens de design (Léa, MAEL-463, v2)
-// Proposition à valider par Mael. Source de vérité pour Paul : à copier dans front/src/styles/.
-// Les maquettes HTML utilisent les mêmes valeurs en variables CSS (maquettes.css).
-//
-// Deux thèmes partagent les mêmes noms de rôles : on change de thème en changeant
-// l'attribut data-theme sur <html>, jamais les composants.
+// Sport-Suivi — tokens de design v4 (Léa, MAEL-463, 22 décembre 2026)
+// Base : fiche machine 3D validée par Mael. Mêmes valeurs que docs/design/v3.css.
+// Thème posé sur <html data-theme="sombre|clair">, choisi dans le profil (Sombre, Clair, Téléphone).
+// Contrastes WCAG 2.1 calculés, indiqués en commentaire.
 
-// ─── Polices ─────────────────────────────────────────────────────────
-// Barlow Condensed : chiffres et titres. Dessin inspiré des panneaux routiers
-// et des marquages de machines, étroit : 3 chiffres de 48 px tiennent dans 90 px.
-// Barlow : textes courants, même squelette, plus lisible en petit.
-// Auto-hébergées (@fontsource/barlow, @fontsource/barlow-condensed), sous-ensemble latin.
-$font-chiffres: "Barlow Condensed", "Arial Narrow", sans-serif;
-$font-texte: "Barlow", "Helvetica Neue", Arial, sans-serif;
-
-$poids-normal: 400;
-$poids-moyen: 500;
-$poids-fort: 600;
-$poids-noir: 700; // chiffres de saisie seulement ; titres en 600
-
-// Échelle : ratio 1,25 (tierce majeure) depuis 16 px. Mobile seulement, pas de fluide :
-// l'app sert à 360-430 px, le bureau garde les mêmes tailles.
-$taille-xs: 0.8rem;    // 12,8 px — mentions (date de la dernière fois)
-$taille-s: 0.875rem;   // 14 px — libellés de champs, méta
-$taille-m: 1rem;       // 16 px — texte courant, minimum des champs (évite le zoom iOS)
-$taille-l: 1.25rem;    // 20 px — boutons, valeurs de référence
-$taille-xl: 1.5625rem; // 25 px — nom de l'exercice
-$taille-2xl: 1.953rem; // 31 px — titres d'écran
-$taille-3xl: 2.441rem; // 39 px — valeurs des séries faites
-$taille-chiffre: 3.5rem; // 56 px — poids et reps en saisie, lisibles à bout de bras
-
-$interligne-serre: 1.05; // chiffres condensés
-$interligne-texte: 1.45;
-
-// ─── Couleurs : piste A « Caoutchouc » (sombre, recommandée) ────────
-// Chaque couleur vient d'une matière ou d'un objet de la salle.
-// Le code couleur des disques de compétition donne les couleurs de sens :
-// rouge 25 kg = action et PR, bleu 20 kg = hors connexion, jaune 15 kg = erreur.
-// Ces deux dernières viennent toujours avec une icône et un texte.
-$caoutchouc: (
-  "fond": #161412,           // caoutchouc du sol, noir chaud : pas d'éblouissement en salle sombre
-  "surface": #23211e,        // fonte des disques : zone de saisie, cartes
-  "surface-2": #2e2b27,      // fonte usée : boutons secondaires
-  "trait": #8a8f96,          // acier des barres : contours de champs (4,9:1 sur surface)
-  "trait-doux": #34312d,     // séparateurs de lignes, décoratifs
-  "encre": #f1eee8,          // magnésie : texte principal (15,9:1 sur fond)
-  "encre-2": #c8c2b8,        // magnésie sur fonte : texte secondaire (10,4:1 sur fond, 9,1:1 sur surface)
-  "rouge": #d42219,          // disque de 25 kg : bouton d'action, blanc dessus 5,2:1
-  "rouge-texte": #ff6b5e,    // rouge en texte ou icône (6,6:1 sur fond)
-  "fond-pr": #3a1714,        // PR battu : fond teinté + contour rouge
-  "sur-rouge": #ffffff,
-  "erreur": #f5c542,         // disque de 15 kg (9,5:1 sur fond-erreur)
-  "fond-erreur": #2a2410,
-  "horsligne": #8cb8f0,      // disque de 20 kg (7,9:1 sur fond-horsligne)
-  "fond-horsligne": #172131,
-  "focus": #f1eee8,
+// ── Couleurs par thème ──
+$themes: (
+  sombre: (
+    fond: #120f0e,
+    surface: #1f1b19,          // navigation basse
+    surface-2: #2b2623,        // champs, bloc « Dernière fois », boutons secondaires
+    encre: #f6f2ee,            // 17:1 sur fond
+    encre-2: #cfc6bf,          // 11,3:1 sur fond, 8,9:1 sur surface-2
+    rouge: #d42219,            // aplats, bouton d'action ; blanc dessus 5,2:1
+    rouge-fonce: #9e1a13,      // bloc PR, bouton Terminer
+    sur-rouge: #ffffff,
+    sur-rouge-2: #fff0ec,      // texte secondaire sur rouge : 4,7:1 sur rouge, 7,3:1 sur rouge-fonce
+    filet: #2e2926,
+    focus: #ffffff,
+    muscle-principal: #ff3b2f, // PR dans les listes en sombre : 5,4:1 sur fond
+    alerte: #f2b53a,           // envoi arrêté, erreurs ; jamais le rouge de marque
+    sur-alerte: #1a1614,       // 9,8:1 sur alerte
+    // trame et corps
+    p-gris: #3a332f,           // points fins (décor)
+    p-ombre: #000000,          // ombre en points sous les pieds
+    m-neutre: #8d857f,
+    m-principal: #f21d12,
+    m-secondaire: #7d140e,
+  ),
+  clair: (
+    fond: #f3f2f0,
+    surface: #ffffff,
+    surface-2: #e8e5e2,
+    encre: #1a1614,            // 16:1 sur fond
+    encre-2: #574f49,          // 7,2:1 sur fond, 6,4:1 sur surface-2
+    rouge: #c8191f,            // blanc dessus 5,8:1 ; rouge sur fond 5,2:1
+    rouge-fonce: #8f1015,
+    sur-rouge: #ffffff,
+    sur-rouge-2: #ffe1dc,      // 4,7:1 sur rouge
+    filet: #dedad6,
+    focus: #1a1614,
+    muscle-principal: #ff3b2f,
+    alerte: #f2b53a,
+    sur-alerte: #1a1614,
+    p-gris: #d3cdc8,
+    p-ombre: #8b827b,
+    m-neutre: #a29a93,
+    m-principal: #ee1a10,
+    m-secondaire: #7a120d,
+  ),
 );
 
-// ─── Couleurs : piste B « Magnésie » (claire, alternative Carnet) ───
-$magnesie: (
-  "fond": #f2f1ee,           // magnésie sur les mains : blanc cassé froid, pas de crème
-  "surface": #ffffff,
-  "surface-2": #e7e5e1,
-  "trait": #8a8f96,          // acier (3,3:1 sur blanc)
-  "trait-doux": #dcd9d4,
-  "encre": #1d1b19,          // fonte (15,2:1 sur fond)
-  "encre-2": #57524b,        // 6,9:1 sur fond
-  "rouge": #c4161c,          // blanc dessus 6,0:1
-  "rouge-texte": #b0141a,    // 6,3:1 sur fond
-  "fond-pr": #fbe4e1,
-  "sur-rouge": #ffffff,
-  "erreur": #735800,         // jaune disque assombri (5,9:1 sur fond-erreur)
-  "fond-erreur": #fbf0c8,
-  "horsligne": #1f4f8f,      // bleu disque (6,9:1 sur fond-horsligne)
-  "fond-horsligne": #e4ecf7,
-  "focus": #1d1b19,
-);
-
-@mixin theme($couleurs) {
-  @each $nom, $valeur in $couleurs {
-    --c-#{$nom}: #{$valeur};
+@mixin theme-vars($nom) {
+  @each $cle, $valeur in map-get($themes, $nom) {
+    @if str-index($cle, 'p-') == 1 or str-index($cle, 'm-') == 1 {
+      --#{$cle}: #{$valeur};
+    } @else {
+      --c-#{$cle}: #{$valeur};
+    }
   }
 }
 
-:root,
-[data-theme="caoutchouc"] {
-  @include theme($caoutchouc);
-  color-scheme: dark;
-}
+:root, [data-theme="sombre"] { @include theme-vars(sombre); color-scheme: dark; }
+[data-theme="clair"] { @include theme-vars(clair); color-scheme: light; }
 
-[data-theme="magnesie"] {
-  @include theme($magnesie);
-  color-scheme: light;
-}
+// ── Typographie (auto-hébergée avec @fontsource/barlow et @fontsource/barlow-condensed) ──
+$f-chiffres: "Barlow Condensed", "Arial Narrow", sans-serif; // titres, chiffres, boutons d'action (500, 600, 700)
+$f-texte: "Barlow", "Helvetica Neue", Arial, sans-serif;      // texte courant (400, 500, 600)
 
-// ─── Espacements : base 4, rythme 8 ──────────────────────────────────
-$espace-1: 0.25rem; // 4
-$espace-2: 0.5rem;  // 8
-$espace-3: 0.75rem; // 12
-$espace-4: 1rem;    // 16 — marge latérale des écrans
-$espace-5: 1.5rem;  // 24
-$espace-6: 2rem;    // 32
-$espace-7: 3rem;    // 48
+$texte: (
+  titre-fiche: (700, 2.5rem, .94),     // nom de machine ; 1.625rem au-delà de 20 signes
+  titre-ecran: (700, 2.25rem, 1),      // Exercices, Historique, Profil
+  titre-seance: (700, 2.125rem, 1),
+  marque: (700, 4rem, .86),            // connexion
+  saisie: (700, 3rem, 1),              // kg et reps en séance
+  perf: (700, 2.5rem, 1),              // dernière fois, PR
+  section: (600, 1.25rem, 1.2),
+  action: (700, 1.5625rem, 1),         // bouton rouge du bas
+  courant: (400, 1rem, 1.45),
+  petit: (500, .8125rem, 1.2),         // libellés de la navigation
+);
+// Chiffres : font-variant-numeric: tabular-nums partout où des valeurs se comparent.
 
-// ─── Tailles tactiles ────────────────────────────────────────────────
-$cible-min: 48px;     // toute zone tactile
-$cible-pas: 56px;     // boutons − / + des champs de saisie
-$cible-action: 64px;  // bouton « Valider la série », « Commencer »
-
-// ─── Rayons et ombres ────────────────────────────────────────────────
-// Angles presque droits, comme du matériel de salle. Rayon selon la taille.
-$rayon-s: 4px;   // cases à cocher, squelettes
-$rayon-m: 8px;   // champs, boutons, bandeaux
-$rayon-l: 12px;  // zone de saisie et formulaire collés en bas (coins du haut)
-// Aucune ombre : la hiérarchie vient des surfaces et des traits.
-
-// ─── Zones de sécurité iPhone ────────────────────────────────────────
-// <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-$sure-haut: env(safe-area-inset-top, 0px);
+// ── Espaces, tailles, rayons ──
+$marge-ecran: 16px;
+$cible-min: 48px;          // toute zone tactile
+$bouton-action: 64px;      // bouton rouge du bas
+$champ: 56px;              // champs de formulaire
+$reglage: 52px;            // − et + de la saisie
+$rayon: 8px;
+$rayon-bloc: 10px;
 $sure-bas: env(safe-area-inset-bottom, 0px);
 
-// ─── Mouvement ───────────────────────────────────────────────────────
-$duree-court: 120ms;  // appui sur un bouton
-$duree-moyen: 240ms;  // série validée qui rejoint la liste
-$duree-pr: 600ms;     // ligne « Nouveau PR » qui se pose (échelle 1,04 → 1)
-$courbe-sortie: cubic-bezier(0.2, 0.8, 0.2, 1);
-// Sous prefers-reduced-motion: reduce : aucune translation ni mise à l'échelle,
-// seulement un changement d'opacité de $duree-court. Le PR reste signalé par le texte.
+// ── Trame (voir commun.js, fonction trame) ──
+$trame-pas: 11px;          // écart des points
+$trame-r-max: 6.4px;       // rayon des points rouges au bord de l'aplat
+// Portée (hauteur sur laquelle les points rétrécissent), par écran :
+//   fiche 135px à gauche, courte à droite ; accueil 120px ; connexion 92px sur toute la largeur ;
+//   séance 26px ; catalogue, historique, profil 22px, sans points gris.
+
+// ── Mouvement ──
+$duree-courte: 180ms;
+$duree: 350ms;
+$ease-sortie: cubic-bezier(.2, .8, .2, 1);
+// prefers-reduced-motion: reduce → pas d'élan sur le corps 3D, pas d'apparition du bloc PR.

@@ -13,7 +13,7 @@
   --c-rouge: #d42219;          /* aplats et boutons ; blanc dessus 5,2:1 */
   --c-rouge-fonce: #9e1a13;    /* aplat secondaire dans le rouge */
   --c-sur-rouge: #fff;
-  --c-sur-rouge-2: #ffe1dc;    /* texte secondaire sur rouge, teinté et non gris */
+  --c-sur-rouge-2: #fff0ec;    /* texte secondaire sur rouge, teinté et non gris ; 4,7:1 sur --c-rouge */
   --c-silhouette: #4d4643;
   --c-muscle-principal: #ff3b2f;
   --c-muscle-secondaire: #b52a21;

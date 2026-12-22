@@ -84,6 +84,12 @@ Une seule fonction, réglée écran par écran : où l'aplat rouge s'arrête (`-
 - **Compte** : export, déconnexion, suppression. La suppression n'est pas en rouge (le rouge est l'action principale), elle ouvre une confirmation.
 - **Modèle 3D** : les crédits demandés par la licence CC BY-SA 4.0 et la mention MIT du corps 2D.
 
+## Contrôles
+
+- **Design Slop Cop** (commande du ticket Installer Design Slop Cop) : les 7 écrans à 0/14, en sombre et en clair, états compris. Deux corrections en cours de route : sur la séance, « 2 sur 5 » sorti du titre (« hero font mix ») et numéros de série retirés (« 1·2·3 steps ») ; sur l'historique en sombre, la durée retirée des lignes (« perma dark » : trop de petit texte sur fond sombre).
+- **Contraste (WCAG 2.1)** : texte secondaire sur rouge passé à `#fff0ec` en sombre (4,2:1 avant, 4,7:1 maintenant). Le reste est noté dans `tokens.scss` : texte 7:1 et plus sur fond, blanc sur rouge 5,2:1 et 5,8:1, alerte 9,8:1.
+- **Débordement** : aucun défilement horizontal à 390 et 360 px.
+
 ## Licences
 
 - Corps 3D : CC BY-SA 4.0, détail dans `fiche3d/CREDITS.md`. Crédits affichés dans le profil.
