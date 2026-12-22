@@ -1,21 +1,17 @@
 <!doctype html>
-<html lang="fr" data-theme="sombre">
+<html lang="fr" data-theme="caoutchouc">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Connexion — Sport-Suivi (maquette)</title>
+<title>Connexion — Sport-Suivi (maquette, piste Caoutchouc)</title>
 <link rel="stylesheet" href="maquettes.css">
-<!-- Maquette statique. Thème : ?theme=clair. État : #erreur (identifiants refusés). -->
+<!-- Maquette statique. État : #erreur (identifiants refusés). -->
 <style>
-  .marque { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: 24px 16px 32px; }
-  .marque__barre { width: 72px; height: 12px; background: var(--c-rouge); border-radius: 2px; }
-  .marque h1 { margin-top: 16px; font: 700 3.5rem/.9 var(--f-chiffres); letter-spacing: -.01em; text-transform: uppercase; }
-  .marque p { margin-top: 12px; font-size: 1.0625rem; color: var(--c-encre-2); max-width: 26ch; }
-
-  form { display: grid; gap: 16px; padding: 20px 16px max(var(--sure-bas), 24px); background: var(--c-surface); border-radius: 12px 12px 0 0; box-shadow: var(--ombre); }
-  .form__erreur { border-radius: 8px; }
-  .champ input { background: var(--c-fond); }
-  .form__aide { font-size: .9375rem; color: var(--c-encre-2); text-align: center; }
+  .marque { flex: 1; display: flex; align-items: flex-end; padding: 24px 16px 32px; }
+  .marque h1 { font: 600 3.5rem/.9 var(--f-chiffres); }
+  form { display: grid; gap: 16px; padding: 20px 16px max(var(--sure-bas), 24px); background: var(--c-surface); border-top: 1px solid var(--c-trait-doux); border-radius: 12px 12px 0 0; }
+  form .bandeau { margin: 0; }
+  .form__aide { color: var(--c-encre-2); text-align: center; }
 </style>
 </head>
 <body>
@@ -24,18 +20,14 @@
     <symbol id="i-oeil" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></symbol>
   </svg>
-  <div class="statut-os" aria-hidden="true"><span class="statut-os__heure">18:01</span><span class="statut-os__ico"><i></i><i></i></span></div>
+  <div class="statut-os" aria-hidden="true"><span>18:01</span><span class="statut-os__ico"><i></i><i></i></span></div>
 
-  <header class="marque">
-    <span class="marque__barre" aria-hidden="true"></span>
-    <h1>Sport<br>Suivi</h1>
-    <p>Ce que tu as soulevé la dernière fois, ton PR, ta prochaine séance.</p>
-  </header>
+  <header class="marque"><h1>Sport<br>Suivi</h1></header>
 
   <form action="#" novalidate>
-    <div class="bandeau bandeau--erreur form__erreur" role="alert" data-etats="erreur">
+    <div class="bandeau bandeau--erreur" role="alert" data-etats="erreur">
       <svg class="ico"><use href="#i-alerte"/></svg>
-      <p><strong>Connexion refusée</strong>Email ou mot de passe incorrect. Encore 3 essais avant une pause de 15 min.</p>
+      <p><strong>Email ou mot de passe incorrect</strong>Encore 3 essais avant 15 min de pause.</p>
     </div>
     <div class="champ">
       <label for="email">Email</label>
@@ -49,15 +41,13 @@
       </div>
     </div>
     <button class="btn btn--action" type="submit">Se connecter</button>
-    <p class="form__aide">Pas encore de compte ? Demande un accès à Mael.</p>
+    <p class="form__aide">Pas de compte ? Demande un accès à Mael.</p>
   </form>
   <div class="indicateur-accueil" aria-hidden="true"></div>
 </div>
 <script>
-  const theme = new URLSearchParams(location.search).get("theme");
-  if (theme) document.documentElement.dataset.theme = theme;
   const etat = location.hash.slice(1) || "normal";
-  document.querySelectorAll("[data-etats]").forEach((el) => { el.hidden = !el.dataset.etats.split(" ").includes(etat); });
+  document.querySelectorAll("[data-etats]").forEach((el) => el.toggleAttribute("hidden", !el.dataset.etats.split(" ").includes(etat)));
 </script>
 </body>
 </html>

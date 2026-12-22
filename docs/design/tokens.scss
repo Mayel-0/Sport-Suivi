@@ -1,4 +1,4 @@
-// Sport-Suivi — tokens de design (Léa, MAEL-463)
+// Sport-Suivi — tokens de design (Léa, MAEL-463, v2)
 // Proposition à valider par Mael. Source de vérité pour Paul : à copier dans front/src/styles/.
 // Les maquettes HTML utilisent les mêmes valeurs en variables CSS (maquettes.css).
 //
@@ -16,7 +16,7 @@ $font-texte: "Barlow", "Helvetica Neue", Arial, sans-serif;
 $poids-normal: 400;
 $poids-moyen: 500;
 $poids-fort: 600;
-$poids-noir: 700;
+$poids-noir: 700; // chiffres de saisie seulement ; titres en 600
 
 // Échelle : ratio 1,25 (tierce majeure) depuis 16 px. Mobile seulement, pas de fluide :
 // l'app sert à 360-430 px, le bureau garde les mêmes tailles.
@@ -32,46 +32,48 @@ $taille-chiffre: 3.5rem; // 56 px — poids et reps en saisie, lisibles à bout 
 $interligne-serre: 1.05; // chiffres condensés
 $interligne-texte: 1.45;
 
-// ─── Couleurs : thème sombre « Salle » (recommandé) ──────────────────
-// Rouge disque : le rouge des disques de 25 kg en compétition. Marque et action, jamais erreur.
-// Ambre : erreurs. Bleu acier : hors connexion. Les deux viennent toujours avec icône + texte.
-$sombre: (
-  "fond": #111214,         // presque noir neutre : pas d'éblouissement en salle sombre, économie OLED
-  "surface": #1b1d20,      // cartes, zone d'actions
-  "surface-2": #26292d,    // champs, boutons secondaires
-  "trait": #6b7079,        // contours de champs et de boutons (3,4:1 sur surface)
-  "trait-doux": #2e3135,   // séparateurs décoratifs uniquement
-  "encre": #f3f4f5,        // texte principal (17,0:1 sur fond)
-  "encre-2": #a8aeb5,      // texte secondaire (6,5:1 sur surface-2)
-  "rouge": #d42219,        // fond des boutons d'action, blanc dessus 5,2:1 ; 3,6:1 contre le fond
-  "rouge-texte": #ff5b4f,  // rouge en texte ou icône sur fond sombre (6,1:1 sur fond, 5,5:1 sur surface)
+// ─── Couleurs : piste A « Caoutchouc » (sombre, recommandée) ────────
+// Chaque couleur vient d'une matière ou d'un objet de la salle.
+// Le code couleur des disques de compétition donne les couleurs de sens :
+// rouge 25 kg = action et PR, bleu 20 kg = hors connexion, jaune 15 kg = erreur.
+// Ces deux dernières viennent toujours avec une icône et un texte.
+$caoutchouc: (
+  "fond": #161412,           // caoutchouc du sol, noir chaud : pas d'éblouissement en salle sombre
+  "surface": #23211e,        // fonte des disques : zone de saisie, cartes
+  "surface-2": #2e2b27,      // fonte usée : boutons secondaires
+  "trait": #8a8f96,          // acier des barres : contours de champs (4,9:1 sur surface)
+  "trait-doux": #34312d,     // séparateurs de lignes, décoratifs
+  "encre": #f1eee8,          // magnésie : texte principal (15,9:1 sur fond)
+  "encre-2": #c8c2b8,        // magnésie sur fonte : texte secondaire (10,4:1 sur fond, 9,1:1 sur surface)
+  "rouge": #d42219,          // disque de 25 kg : bouton d'action, blanc dessus 5,2:1
+  "rouge-texte": #ff6b5e,    // rouge en texte ou icône (6,6:1 sur fond)
+  "fond-pr": #3a1714,        // PR battu : fond teinté + contour rouge
   "sur-rouge": #ffffff,
-  "pr": #ff5b4f,           // PR battu = moment de marque, même rouge
-  "erreur": #f4ab3e,       // ambre (8,0:1 sur fond-erreur)
-  "fond-erreur": #2c2213,
-  "horsligne": #9cc0e6,    // bleu acier (8,6:1 sur fond-horsligne)
-  "fond-horsligne": #18212c,
-  "focus": #ffffff,
+  "erreur": #f5c542,         // disque de 15 kg (9,5:1 sur fond-erreur)
+  "fond-erreur": #2a2410,
+  "horsligne": #8cb8f0,      // disque de 20 kg (7,9:1 sur fond-horsligne)
+  "fond-horsligne": #172131,
+  "focus": #f1eee8,
 );
 
-// ─── Couleurs : thème clair « Plein jour » ───────────────────────────
-$clair: (
-  "fond": #e9ebee,         // gris béton froid, pas de crème
+// ─── Couleurs : piste B « Magnésie » (claire, alternative Carnet) ───
+$magnesie: (
+  "fond": #f2f1ee,           // magnésie sur les mains : blanc cassé froid, pas de crème
   "surface": #ffffff,
-  "surface-2": #f3f4f6,
-  "trait": #8d939b,        // contours de champs (3,1:1 sur blanc)
-  "trait-doux": #dfe2e6,
-  "encre": #141619,
-  "encre-2": #545b64,      // 6,2:1 sur surface-2
-  "rouge": #c4161c,        // blanc dessus 6,0:1
-  "rouge-texte": #b3141a,  // 6,9:1 sur blanc
+  "surface-2": #e7e5e1,
+  "trait": #8a8f96,          // acier (3,3:1 sur blanc)
+  "trait-doux": #dcd9d4,
+  "encre": #1d1b19,          // fonte (15,2:1 sur fond)
+  "encre-2": #57524b,        // 6,9:1 sur fond
+  "rouge": #c4161c,          // blanc dessus 6,0:1
+  "rouge-texte": #b0141a,    // 6,3:1 sur fond
+  "fond-pr": #fbe4e1,
   "sur-rouge": #ffffff,
-  "pr": #b3141a,
-  "erreur": #7f4600,       // 6,6:1 sur fond-erreur
-  "fond-erreur": #fcefd9,
-  "horsligne": #23507d,    // 7,0:1 sur fond-horsligne
-  "fond-horsligne": #e3ecf6,
-  "focus": #141619,
+  "erreur": #735800,         // jaune disque assombri (5,9:1 sur fond-erreur)
+  "fond-erreur": #fbf0c8,
+  "horsligne": #1f4f8f,      // bleu disque (6,9:1 sur fond-horsligne)
+  "fond-horsligne": #e4ecf7,
+  "focus": #1d1b19,
 );
 
 @mixin theme($couleurs) {
@@ -81,13 +83,13 @@ $clair: (
 }
 
 :root,
-[data-theme="sombre"] {
-  @include theme($sombre);
+[data-theme="caoutchouc"] {
+  @include theme($caoutchouc);
   color-scheme: dark;
 }
 
-[data-theme="clair"] {
-  @include theme($clair);
+[data-theme="magnesie"] {
+  @include theme($magnesie);
   color-scheme: light;
 }
 
@@ -106,12 +108,11 @@ $cible-pas: 56px;     // boutons − / + des champs de saisie
 $cible-action: 64px;  // bouton « Valider la série », « Commencer »
 
 // ─── Rayons et ombres ────────────────────────────────────────────────
-// Angles presque droits, comme du matériel de salle. Pas d'ombre en sombre :
-// la hiérarchie vient de la luminosité des surfaces.
-$rayon-s: 4px;  // puces, badges
-$rayon-m: 8px;  // champs, boutons, cartes
-$rayon-plein: 999px; // pastille de statut uniquement
-$ombre-clair: 0 1px 2px rgba(20, 22, 25, 0.12); // thème clair, cartes seulement
+// Angles presque droits, comme du matériel de salle. Rayon selon la taille.
+$rayon-s: 4px;   // cases à cocher, squelettes
+$rayon-m: 8px;   // champs, boutons, bandeaux
+$rayon-l: 12px;  // zone de saisie et formulaire collés en bas (coins du haut)
+// Aucune ombre : la hiérarchie vient des surfaces et des traits.
 
 // ─── Zones de sécurité iPhone ────────────────────────────────────────
 // <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -121,7 +122,7 @@ $sure-bas: env(safe-area-inset-bottom, 0px);
 // ─── Mouvement ───────────────────────────────────────────────────────
 $duree-court: 120ms;  // appui sur un bouton
 $duree-moyen: 240ms;  // série validée qui rejoint la liste
-$duree-pr: 600ms;     // tampon « Nouveau PR »
+$duree-pr: 600ms;     // ligne « Nouveau PR » qui se pose (échelle 1,04 → 1)
 $courbe-sortie: cubic-bezier(0.2, 0.8, 0.2, 1);
 // Sous prefers-reduced-motion: reduce : aucune translation ni mise à l'échelle,
 // seulement un changement d'opacité de $duree-court. Le PR reste signalé par le texte.

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="fr" data-theme="magnesie">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Séance en cours — Sport-Suivi (maquette, piste Carnet)</title>
+<link rel="stylesheet" href="maquettes.css">
+<!--
+  Piste B « Carnet » : clair (magnésie), toute la séance sur une seule page comme un carnet papier,
+  au lieu d'un exercice à la fois avec des onglets. Même zone de saisie en bas.
+  États : sans ancre (saisie normale), #pr. Données d'exemple inventées.
+-->
+<style>
+  main { padding: 4px 16px 24px; }
+  .exo { border-top: 2px solid var(--c-encre); padding: 10px 0 12px; }
+  .exo__tete { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 12px; min-height: 32px; }
+  .exo__tete h2 { font: 600 1.375rem/1.1 var(--f-chiffres); }
+  .exo__tete p { font: 500 1.125rem/1 var(--f-chiffres); color: var(--c-encre-2); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; }
+  .exo__tete p b { font-weight: 600; color: var(--c-rouge-texte); }
+  .exo__tete svg { width: 20px; height: 20px; }
+  .exo--fait .exo__tete svg { color: var(--c-encre-2); }
+  .exo--a-venir h2, .exo--fait h2 { font-size: 1.25rem; color: var(--c-encre-2); }
+  .exo--courant { padding-bottom: 4px; }
+  .exo--courant h2 { font-size: 1.75rem; }
+  .pr-battu { background: var(--c-fond-pr); border: 2px solid var(--c-rouge-texte); border-radius: 8px; padding: 6px 8px; color: var(--c-encre) !important; }
+  .pr-battu svg { color: var(--c-rouge-texte); }
+  .carnet { margin-top: 6px; }
+  .carnet tr[aria-current] td { background: var(--c-surface); }
+  .carnet tr[aria-current] td:first-child { border-radius: 8px 0 0 8px; padding-left: 8px; }
+  .carnet tr[aria-current] td:last-child { border-radius: 0 8px 8px 0; padding-right: 8px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-moins" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-pr" viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></symbol>
+  </svg>
+
+  <header class="haut">
+    <div class="statut-os" aria-hidden="true"><span>18:42</span><span class="statut-os__ico"><i></i><i></i></span></div>
+    <div class="haut__barre">
+      <button class="btn-ico" aria-label="Quitter la séance (elle reste enregistrée)"><svg class="ico"><use href="#i-x"/></svg></button>
+      <h1 class="haut__titre">Pecs / triceps</h1>
+      <p class="sync"><svg class="ico"><use href="#i-ok"/></svg>Enregistré</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="exo exo--fait">
+      <div class="exo__tete"><h2>Développé couché</h2><p>4 séries <svg class="ico" aria-label="fini"><use href="#i-ok"/></svg></p></div>
+    </section>
+
+    <section class="exo exo--courant" aria-current="step">
+      <div class="exo__tete">
+        <h2>Presse pectorale</h2>
+        <p data-etats="normal"><b>PR</b>65 × 5</p>
+        <p class="pr-battu" role="status" data-etats="pr"><svg class="ico"><use href="#i-pr"/></svg>Nouveau PR</p>
+      </div>
+      <table class="carnet">
+        <thead><tr><th scope="col">Série</th><th scope="col">Aujourd'hui</th><th scope="col" class="der">19 déc.</th></tr></thead>
+        <tbody>
+          <tr><td>S1</td><td><span class="cellule">60 × 8 <svg class="ico" aria-label="validée"><use href="#i-ok"/></svg></span></td><td class="der">60 × 8</td></tr>
+          <tr><td>S2</td><td><span class="cellule">60 × 8 <svg class="ico" aria-label="validée"><use href="#i-ok"/></svg></span></td><td class="der">60 × 8</td></tr>
+          <tr data-etats="normal" aria-current="step"><td>S3</td><td>en cours</td><td class="der">60 × 7</td></tr>
+          <tr data-etats="pr"><td>S3</td><td><span class="cellule pr">67,5 × 5 <svg class="ico" aria-label="nouveau PR"><use href="#i-pr"/></svg></span></td><td class="der">60 × 7</td></tr>
+          <tr data-etats="pr" aria-current="step"><td>S4</td><td>en cours</td><td class="der">–</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="exo exo--a-venir">
+      <div class="exo__tete"><h2>Écarté poulie</h2><p>15 × 12</p></div>
+    </section>
+    <section class="exo exo--a-venir">
+      <div class="exo__tete"><h2>Extension triceps</h2><p>25 × 10</p></div>
+    </section>
+  </main>
+
+  <footer class="actions">
+    <section class="saisie" aria-labelledby="saisie-titre">
+      <div class="saisie__tete">
+        <h2 id="saisie-titre">
+          <span data-etats="normal">Série 3</span><span data-etats="pr">Série 4</span>
+          <svg class="manchon" viewBox="0 0 64 28" width="64" aria-hidden="true" data-etats="normal">
+            <line class="barre" x1="2" y1="14" x2="62" y2="14"/>
+            <rect class="fait" x="8" y="2" width="8" height="24" rx="2"/><rect class="fait" x="20" y="2" width="8" height="24" rx="2"/><rect class="en-cours" x="32" y="2" width="8" height="24" rx="2"/>
+          </svg>
+          <svg class="manchon" viewBox="0 0 64 28" width="64" aria-hidden="true" data-etats="pr">
+            <line class="barre" x1="2" y1="14" x2="62" y2="14"/>
+            <rect class="fait" x="8" y="2" width="8" height="24" rx="2"/><rect class="fait" x="20" y="2" width="8" height="24" rx="2"/><rect class="fait" x="32" y="2" width="8" height="24" rx="2"/><rect class="en-cours" x="44" y="2" width="8" height="24" rx="2"/>
+          </svg>
+        </h2>
+        <button class="btn bascule" role="switch" aria-checked="false"><span class="case" aria-hidden="true"></span>Échauffement</button>
+      </div>
+      <div class="pas">
+        <button aria-label="Retirer 2,5 kg"><svg class="ico"><use href="#i-moins"/></svg></button>
+        <label><span class="vh">Poids en kilos</span>
+          <input data-etats="normal" inputmode="decimal" value="60"><input data-etats="pr" inputmode="decimal" value="67,5">
+          <span class="unite">kg</span></label>
+        <button aria-label="Ajouter 2,5 kg"><svg class="ico"><use href="#i-plus"/></svg></button>
+      </div>
+      <div class="pas">
+        <button aria-label="Une répétition de moins"><svg class="ico"><use href="#i-moins"/></svg></button>
+        <label><span class="vh">Répétitions</span>
+          <input data-etats="normal" inputmode="numeric" pattern="[0-9]*" value="8"><input data-etats="pr" inputmode="numeric" pattern="[0-9]*" value="5">
+          <span class="unite">reps</span></label>
+        <button aria-label="Une répétition de plus"><svg class="ico"><use href="#i-plus"/></svg></button>
+      </div>
+    </section>
+    <button class="btn btn--action" data-etats="normal">Valider 60 kg × 8</button>
+    <button class="btn btn--action" data-etats="pr">Valider 67,5 kg × 5</button>
+  </footer>
+  <div class="indicateur-accueil" aria-hidden="true"></div>
+</div>
+<script>
+  const montrer = () => {
+    const etat = location.hash.slice(1) || "normal";
+    document.querySelectorAll("[data-etats]").forEach((el) => el.toggleAttribute("hidden", !el.dataset.etats.split(" ").includes(etat)));
+  };
+  montrer();
+  addEventListener("hashchange", montrer);
+</script>
+</body>
+</html>
