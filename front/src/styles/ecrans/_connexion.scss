@@ -12,7 +12,8 @@
   .mdp input { width: 100%; padding-right: 72px; }
   .mdp button { position: absolute; right: 4px; bottom: 4px; min-height: 48px; padding: 0 10px; border: 0; background: none; font: 600 .9375rem var(--f-texte); text-decoration: underline 2px var(--c-rouge); text-underline-offset: 4px; }
   .note { padding: 4px 16px 0; color: var(--c-encre-2); }
-  .bas__action { padding-bottom: 4px; }
+  // Lien dessous : il porte la marge du bas. Bouton seul (page « Réessayer ») : marge habituelle.
+  .bas__action:not(:last-child) { padding-bottom: 4px; }
   // Lien vers l'autre écran (connexion ↔ inscription), sous le bouton, 48 px de haut.
   .bas__lien { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 48px; padding-bottom: max(var(--sure-bas), 16px); background: var(--c-fond); color: var(--c-encre-2); }
   .bas__lien a { color: var(--c-encre); font-weight: 600; text-decoration: underline 2px var(--c-rouge); text-underline-offset: 4px; padding: 12px 0; }

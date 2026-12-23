@@ -3,12 +3,15 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 import { isUnauthorized, loadErrorText } from './api';
 import { useMe } from './auth';
 import { useFinLancement } from './lancement';
+import { Marque } from './pages/AuthParts';
+import { Alerte } from './ui/Alerte';
+import { Bas } from './ui/Bas';
 import { useThemeAttribute } from './theme';
 import { adoptUser } from './workout/sync';
 
 /** Garde des routes privées : redirige vers /login sans session ; hors ligne, garde le dernier compte connu. */
 export function RequireAuth() {
-  const { data: me, isPending, error, refetch } = useMe();
+  const { data: me, isPending, isFetching, error, refetch } = useMe();
   const location = useLocation();
   useThemeAttribute(me?.theme);
   const userId = isUnauthorized(error) ? undefined : me?.id;
@@ -21,13 +24,35 @@ export function RequireAuth() {
 
   if (isUnauthorized(error)) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   if (me) return <Outlet />;
-  if (isPending) return <p role="status">Chargement…</p>;
+  // Compte pas encore connu (lancement dépassé) ou serveur injoignable : écran aux couleurs de la connexion.
   return (
-    <main className="page">
-      <p role="alert">{loadErrorText(error)}</p>
-      <button type="button" onClick={() => refetch()}>
-        Réessayer
-      </button>
-    </main>
+    <div className="app">
+      <div className="ecran-connexion">
+        <Marque>
+          Sport-
+          <br />
+          Suivi
+        </Marque>
+        {isPending ? (
+          <p className="note" role="status">
+            Chargement de ton compte…
+          </p>
+        ) : (
+          <div className="connexion__alerte">
+            <Alerte bloc>{loadErrorText(error)}</Alerte>
+          </div>
+        )}
+        <Bas
+          nav={false}
+          action={
+            !isPending && (
+              <button className="btn btn--action" type="button" onClick={() => refetch()} disabled={isFetching} aria-busy={isFetching || undefined}>
+                {isFetching ? 'Nouvel essai…' : 'Réessayer'}
+              </button>
+            )
+          }
+        />
+      </div>
+    </div>
   );
 }

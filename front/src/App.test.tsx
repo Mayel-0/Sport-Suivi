@@ -30,7 +30,9 @@ describe('accès', () => {
     // Un nouvel essai automatique (1 s) avant d'afficher l'erreur.
     expect(await screen.findByRole('alert', {}, { timeout: 3000 })).toHaveTextContent('Pas de connexion réseau');
     expect(router.state.location.pathname).toBe('/');
-    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+    // Aux couleurs de l'app : le nom dans la bande rouge, « Réessayer » en bouton d'action sous le pouce.
+    expect(screen.getByRole('heading', { level: 1, name: 'Sport-Suivi' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toHaveClass('btn', 'btn--action');
   });
 });
 

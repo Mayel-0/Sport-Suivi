@@ -1,4 +1,4 @@
-// Captures des écrans v4.1 (MAEL-473) : lancement, inscription et ses états, connexion, accueil sans séance, squelettes.
+// Captures des écrans v4.1 (MAEL-473) : lancement, inscription et ses états, connexion, accueil sans séance, squelettes, serveur injoignable.
 // Mêmes noms que les captures de Léa (docs/design/captures/v4) pour que compose.mjs les mette côte à côte.
 // Usage : node captures-v41.mjs <dossier de sortie brute>  (comptes CAPTURES_EMAIL et CAPTURES_VIDE)
 import { mkdirSync } from 'node:fs';
@@ -53,6 +53,13 @@ async function variante(w, h, theme) {
   await page.screenshot({ path: `${OUT}/lancement-${tag}.png` });
   await page.unrouteAll({ behavior: 'ignoreErrors' });
   await page.locator('#lancement').waitFor({ state: 'detached' });
+
+  // Serveur injoignable au démarrage : page « Réessayer » de RequireAuth.
+  await page.route('**/api/me', (r) => r.abort('connectionrefused'));
+  await page.goto(`${APP}/`);
+  await page.getByRole('button', { name: 'Réessayer' }).waitFor({ timeout: 8000 });
+  await shot('serveur-injoignable');
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 
   await page.goto(`${APP}/login`);
   await page.getByLabel('Email').waitFor();
