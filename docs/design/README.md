@@ -13,6 +13,7 @@ Pour voir les maquettes : `python3 -m http.server 8791 --bind 127.0.0.1` dans ce
 | `accueil.html` | Accueil | `?etat=reprendre` (séance en pause), `?etat=choisir` (aucun historique) |
 | `connexion.html` | Connexion | `?etat=erreur` |
 | `inscription.html` | Inscription (`/inscription`) | `?etat=vide`, `court`, `email-pris`, `tentatives`, `complet`, `hors-ligne`, `envoi` |
+| `lancement.html` | Écran de lancement, avant React | `lancement-fragment.html` = le bloc à coller dans `front/index.html` |
 | `catalogue.html` | Catalogue | `?etat=vide` (recherche sans résultat) |
 | `historique.html` | Historique | `?etat=vide` (aucune séance) |
 | `profil.html` | Profil | `?etat=supprimer`, `?etat=supprimer-erreur` ; le choix du thème est gardé pour toutes les maquettes |
@@ -83,6 +84,13 @@ Une seule fonction, réglée écran par écran : où l'aplat rouge s'arrête (`-
   - hors ligne : bandeau neutre, bouton indisponible ;
   - envoi en cours : « Création du compte » et trois points (immobiles si mouvement réduit), champs en lecture seule, `aria-busy`.
 - **Bouton indisponible** : aplat neutre, texte lisible, `aria-disabled="true"` plutôt que `disabled` pour rester focalisable et annoncé.
+
+## Écran de lancement
+
+- **Ce que l'on voit** : l'aplat rouge et « Sport-Suivi » exactement à la place qu'ils ont sur la connexion, puis une trame légère qui ondule doucement (une vague d'opacité qui descend, cycle de 1,2 s). Quand la connexion arrive, rien ne bouge : seul le formulaire apparaît.
+- **Technique** : HTML et CSS seuls, 4,6 Ko (1,3 Ko compressé). Trame en motifs SVG, une ligne de points par motif, sans la vague irrégulière de la version canvas.
+- **Pas vu si l'app est prête en moins de 200 ms** : le bloc reste transparent 200 ms (`animation-delay`), puis apparaît en 160 ms.
+- **Sortie** : classe `lancement--fin` (fondu 180 ms), puis retrait du nœud. Détails dans `handoff.md`.
 
 ## Catalogue
 
