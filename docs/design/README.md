@@ -15,6 +15,7 @@ Pour voir les maquettes : `python3 -m http.server 8791 --bind 127.0.0.1` dans ce
 | `inscription.html` | Inscription (`/inscription`) | `?etat=vide`, `court`, `email-pris`, `tentatives`, `complet`, `hors-ligne`, `envoi` |
 | `lancement.html` | Écran de lancement, avant React | `lancement-fragment.html` = le bloc à coller dans `front/index.html` |
 | `seance-detail.html` | Détail d'une séance passée (`/historique/:id`) | `?etat=chargement` |
+| `demo-mouvement.html` | Démonstration jouable des mouvements | `?vue=seance&pr=1`, `?vue=seance&feuille=1` ; bouton « Mouvement réduit » pour simuler le réglage |
 | `catalogue.html` | Catalogue | `?etat=vide` (recherche sans résultat), `?etat=chargement` |
 | `historique.html` | Historique | `?etat=vide` (aucune séance), `?etat=chargement` |
 | `profil.html` | Profil | `?etat=supprimer`, `?etat=supprimer-erreur` ; le choix du thème est gardé pour toutes les maquettes |
@@ -24,7 +25,8 @@ Pour voir les maquettes : `python3 -m http.server 8791 --bind 127.0.0.1` dans ce
 | Fichier | Rôle |
 |---|---|
 | `v3.css` | Couleurs des deux thèmes, trame, boutons, navigation, corps 2D |
-| `commun.js` | Choix du thème, fonction `trame()` |
+| `commun.js` | Choix du thème, fonction `trame()`, squelettes |
+| `mouvement.css` | Toutes les animations, durées et courbes (détail dans `handoff.md`) |
 | `tokens.scss` | Les mêmes valeurs pour `front/` |
 | `fiche3d/` | Corps 3D : scène three.js, modèle `.glb`, crédits (`fiche3d/CREDITS.md`) |
 | `illustrations/corps.js` | Corps 2D (secours et vignettes) |
@@ -101,6 +103,13 @@ Une seule fonction, réglée écran par écran : où l'aplat rouge s'arrête (`-
 - **Ce qui ne se met pas en barre** : ce qui ne dépend pas des données (titres de section, filtres, en-têtes de tableau, navigation, bouton d'action). Les marques PR sont retirées : on ne les connaît pas encore.
 - **Corps** : neutre (sans muscle) pendant le chargement. Sur la fiche, le corps 2D s'affiche tout de suite ; le 3D se pose dessus quand il est prêt, en fondu croisé de 250 ms, puis le 2D est retiré. Sans WebGL, le 2D reste.
 - **Détail d'une séance** (`seance-detail.html`) : nouvel écran de lecture, en-tête court, exercices et séries, échauffements en plus petit, marque PR par exercice.
+
+## Mouvement
+
+- **Discret et utile** : appui (échelle 0,97), changement d'onglet (fondu), aller-retour vers un détail (24 px + fondu), feuilles qui montent et descendent, série validée (la ligne se pose de 6 px), PR battu (le bloc monte de 8 px, la marque PR grossit de 0,8 à 1). Entre 120 et 250 ms, `transform` et `opacity` seulement.
+- **Jamais bloquant** : les données changent d'abord. Valider une série reste instantané, un second appui pendant l'animation compte.
+- **Mouvement réduit** : plus aucun déplacement, fondus de 120 ms seulement.
+- Valeurs exactes et déclencheurs : `handoff.md`, section « Mouvement ». À essayer dans `demo-mouvement.html`.
 
 ## Catalogue
 

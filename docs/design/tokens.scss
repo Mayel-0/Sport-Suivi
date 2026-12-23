@@ -99,7 +99,9 @@ $trame-r-max: 6.4px;       // rayon des points rouges au bord de l'aplat
 //   séance 26px ; catalogue, historique, profil 22px, sans points gris.
 
 // ── Mouvement ──
-$duree-courte: 180ms;
-$duree: 350ms;
+$duree-appui: 120ms;       // valeurs complètes : mouvement.css et handoff.md
+$duree-feuille: 240ms;
+$duree-pr: 250ms;
 $ease-sortie: cubic-bezier(.2, .8, .2, 1);
+$ease-entree: cubic-bezier(.4, 0, 1, 1);
 // prefers-reduced-motion: reduce → pas d'élan sur le corps 3D, pas d'apparition du bloc PR.

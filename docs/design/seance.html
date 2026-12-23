@@ -5,6 +5,7 @@
 <title>Séance en cours — Sport-Suivi</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="v3.css">
+<link rel="stylesheet" href="mouvement.css">
 <script src="commun.js"></script>
 <style>
   /* Séance : la lisibilité passe avant. Aplat rouge court, une bande de trame étroite et sans points gris,
@@ -89,7 +90,6 @@
   .bas__action { padding-bottom: max(var(--sure-bas), 20px); }
   .valider small { font: 600 1.25rem/1 var(--f-chiffres); margin-left: 4px; opacity: .9; }
   @media (max-width: 370px) { .entete h1 { font-size: 1.875rem; } .reglage input { font-size: 2.625rem; } }
-  @media (prefers-reduced-motion: no-preference) { .record { animation: monte .35s cubic-bezier(.2, .8, .2, 1); } @keyframes monte { from { transform: translateY(8px); opacity: 0; } } }
 </style>
 </head>
 <body>
@@ -205,7 +205,11 @@
   $("echauffement").onclick = (e) => { const b = e.currentTarget; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); titreSaisie(); };
 
   /* Feuilles du bas. En prod : <dialog> modal, fermeture au geste vers le bas, focus rendu au bouton d'origine. */
-  const fermer = () => { $("feuille").innerHTML = ""; };
+  /* Fermeture animée (mouvement.css) : la feuille descend en 180 ms puis est retirée. */
+  const fermer = () => {
+    const v = $("feuille").querySelector(".voile"); if (!v || v.classList.contains("ferme")) return;
+    v.classList.add("ferme"); setTimeout(() => { $("feuille").innerHTML = ""; }, 200);
+  };
   const tete = (titre) => `<div class="feuille__tete"><h2 id="titre-feuille">${titre}</h2><button class="btn-ico" type="button" data-fermer aria-label="Fermer"><svg class="ico"><use href="#i-croix"/></svg></button></div>`;
   function corriger(i) {
     const s = faites[i];

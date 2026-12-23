@@ -5,6 +5,7 @@
 <title>Profil — Sport-Suivi</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="v3.css">
+<link rel="stylesheet" href="mouvement.css">
 <script src="commun.js"></script>
 <style>
   /* Profil : des réglages, peu de rouge. L'en-tête garde l'aplat et une trame courte, le reste est en listes simples. */
@@ -116,7 +117,7 @@
     </form></div>`;
   }
   $("supprimer").onclick = () => confirmer(false);
-  $("feuille").addEventListener("click", (e) => { if (e.target.closest("[data-fermer]")) $("feuille").innerHTML = ""; });
+  $("feuille").addEventListener("click", (e) => { if (!e.target.closest("[data-fermer]")) return; const v = $("feuille").querySelector(".voile"); v.classList.add("ferme"); setTimeout(() => { $("feuille").innerHTML = ""; }, 200); });
   $("feuille").addEventListener("submit", (e) => { e.preventDefault(); confirmer(true); });
   if (etat === "supprimer") confirmer(false);
   if (etat === "supprimer-erreur") confirmer(true);

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Démonstration des mouvements — Sport-Suivi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="v3.css">
+<link rel="stylesheet" href="mouvement.css">
+<script src="commun.js"></script>
+<style>
+  /* Page jouable : chaque geste de l'app avec son mouvement. Le bandeau « Essai » ne fait pas partie de l'app. */
+  .essai { display: flex; gap: 8px; padding: 8px 12px; background: var(--c-surface-2); }
+  .essai button { flex: 1; min-height: 48px; border: 0; border-radius: 8px; background: var(--c-surface); color: var(--c-encre); font: 600 .9375rem var(--f-texte); }
+  .essai button[aria-pressed="true"] { background: var(--c-encre); color: var(--c-fond); }
+  #vue { flex: 1; display: flex; flex-direction: column; }
+  .tete { --rouge: 108px; height: calc(var(--rouge) + 22px); color: var(--c-sur-rouge); }
+  .tete__ligne { position: relative; display: flex; align-items: center; gap: 4px; padding: 4px 8px 0; }
+  .tete h1 { position: relative; padding: 4px 16px 0; font: 700 2.25rem/1 var(--f-chiffres); }
+  .tete__ligne h1 { padding: 0 8px; font-size: 1.875rem; }
+  .liste { padding: 8px 16px 16px; }
+  .liste h2 { font: 600 1.25rem/1.2 var(--f-chiffres); margin: 6px 0 4px; }
+  .liste li { border-top: 1px solid var(--c-filet); }
+  .ligne { width: 100%; min-height: 56px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; font: 500 1.0625rem var(--f-texte); text-align: left; }
+  .ligne b { font: 600 1.25rem/1 var(--f-chiffres); white-space: nowrap; }
+  .serie { width: 100%; min-height: 48px; display: flex; justify-content: space-between; align-items: center; padding: 0; border: 0; background: none; font: 600 1.5rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
+  .serie small { font-size: 1rem; font-weight: 500; }
+  .serie .ico { color: var(--c-encre-2); }
+  .marque-pr { font: 700 1rem/1 var(--f-chiffres); padding: 5px 8px; border-radius: 4px; background: var(--c-rouge); color: var(--c-sur-rouge); }
+  .record { margin: 0 0 4px; padding: 12px 16px; background: var(--c-rouge); color: var(--c-sur-rouge); }
+  .record h2 { font: 600 1.0625rem/1.2 var(--f-texte); }
+  .record p { font: 700 2.25rem/1 var(--f-chiffres); }
+  .reglages { display: flex; gap: 8px; padding: 12px 16px 0; }
+  .reglages .btn { flex: 1; background: var(--c-surface-2); color: var(--c-encre); font: 600 1.25rem var(--f-chiffres); }
+  .voile { position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / .55); display: flex; align-items: flex-end; justify-content: center; }
+  .feuille { width: 100%; max-width: 480px; padding: 8px 16px max(var(--sure-bas), 24px); border-radius: 16px 16px 0 0; background: var(--c-surface); display: grid; gap: 8px; }
+  .feuille__tete { display: flex; justify-content: space-between; align-items: center; }
+  .feuille h2 { font: 600 1.5rem/1.2 var(--f-chiffres); }
+  .feuille li { border-top: 1px solid var(--c-filet); }
+  .valider small { font: 600 1.25rem/1 var(--f-chiffres); margin-left: 4px; }
+  .note-demo { padding: 0 16px 16px; color: var(--c-encre-2); }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-maison" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+    <symbol id="i-haltere" viewBox="0 0 24 24"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></symbol>
+    <symbol id="i-liste" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></symbol>
+    <symbol id="i-perso" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-croix" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-suite" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  </svg>
+  <div class="essai" role="group" aria-label="Réglages de la démonstration">
+    <button type="button" id="reduit" aria-pressed="false">Mouvement réduit</button>
+    <button type="button" id="relancer">Rejouer le lancement</button>
+  </div>
+  <div id="vue"></div>
+  <div id="feuille"></div>
+  <div class="bas" id="bas"></div>
+  <p class="lecteur" id="annonce" role="status"></p>
+</div>
+<div id="lancement-hote"></div>
+<script>
+  const $ = (i) => document.getElementById(i), { trame: pointiller, suivre } = window.SS;
+  const nb = (v) => String(v).replace(".", ",");
+  const ONGLETS = [["accueil", "i-maison", "Accueil"], ["exercices", "i-haltere", "Exercices"], ["historique", "i-liste", "Historique"], ["profil", "i-perso", "Profil"]];
+  const etat = { onglet: "accueil", series: [{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }], kg: 62.5, reps: 8, pr: 65 };
+  const entete = (titre, retour) => `<header class="tete zone-rouge"><div class="zone-rouge__aplat"></div><canvas class="trame" aria-hidden="true"></canvas>
+    <div class="statut-os" aria-hidden="true"><span>18:42</span><span class="statut-os__ico"><i></i><i></i></span></div>
+    ${retour ? `<div class="tete__ligne"><button class="btn-ico" type="button" data-retour aria-label="Retour"><svg class="ico"><use href="#i-retour"/></svg></button><h1>${titre}</h1></div>` : `<h1>${titre}</h1>`}</header>`;
+  const lignes = (items, act) => `<ul>${items.map(([a, b]) => `<li><button class="ligne" type="button" ${act}><span>${a}</span>${b ? `<b>${b}</b>` : '<svg class="ico"><use href="#i-suite"/></svg>'}</button></li>`).join("")}</ul>`;
+
+  const VUES = {
+    accueil: () => `${entete("Dos et biceps")}<section class="liste"><h2>Au programme</h2>${lignes([["Tirage vertical", "55 kg × 10"], ["Rowing machine", "50 kg × 10"], ["Curl pupitre", "20 kg × 10"]], "")}</section>
+      <p class="note-demo">Touche « Commencer » : l'écran de séance arrive de la droite.</p>`,
+    exercices: () => `${entete("Exercices")}<section class="liste">${lignes([["Presse pectorale", "60 kg × 8"], ["Développé couché", "70 kg × 5"], ["Écarté à la poulie", "15 kg × 12"]], "")}</section>`,
+    historique: () => `${entete("Historique")}<section class="liste">${lignes([["19 déc., pecs et triceps"], ["16 déc., jambes"], ["13 déc., dos et biceps"]], "data-detail")}</section>`,
+    detail: () => `${entete("Pecs et triceps", true)}<section class="liste"><h2>Presse pectorale</h2>${lignes([["Série 1", "60 kg × 8"], ["Série 2", "60 kg × 8"], ["Série 3", "65 kg × 6"]], "")}</section>`,
+    profil: () => `${entete("Maël")}<section class="liste"><h2>Compte</h2>${lignes([["Exporter mes données"], ["Se déconnecter"]], "")}</section>`,
+    seance: () => `${entete("Presse pectorale", true)}<div id="record"></div><section class="liste" aria-label="Séries faites"><ol id="series">${etat.series.map((s) => serie(s)).join("")}</ol></section>
+      <div class="reglages"><button class="btn" type="button" data-kg="2.5" aria-label="Plus 2,5 kg">+2,5 kg</button><button class="btn" type="button" data-plus aria-label="Ajouter un exercice"><svg class="ico"><use href="#i-plus"/></svg></button></div>
+      <p class="note-demo" style="padding-top:12px">Valide trois fois : la troisième série bat le PR (65 kg). « + » ouvre une feuille.</p>`,
+  };
+  const serie = (s, neuve) => `<li><button class="serie${neuve ? " serie-neuve" : ""}" type="button"><span>${nb(s.kg)} <small>kg</small> × ${s.reps}</span>${s.pr ? `<span class="marque-pr${neuve ? " neuve" : ""}">PR</span>` : '<svg class="ico"><use href="#i-ok"/></svg>'}</button></li>`;
+
+  /* Bas de page : navigation, ou bouton Valider pendant la séance */
+  function bas(vue) {
+    $("bas").innerHTML = vue === "seance"
+      ? `<div class="bas__action" style="padding-bottom:max(var(--sure-bas),20px)"><button class="btn btn--action valider" id="valider" type="button">Valider <small>${nb(etat.kg)} kg × ${etat.reps}</small></button></div>`
+      : `${vue === "accueil" ? '<div class="bas__action"><button class="btn btn--action" type="button" data-commencer>Commencer</button></div>' : ""}<nav class="nav-bas" aria-label="Navigation principale">${ONGLETS.map(([id, ico, nom]) => `<a href="#" data-onglet="${id}" ${(vue === id || (vue === "detail" && id === "historique")) ? 'aria-current="page"' : ""}><svg class="ico"><use href="#${ico}"/></svg>${nom}</a>`).join("")}</nav>`;
+  }
+  /* Affiche une vue : les données sont en place avant l'animation, qui ne retarde rien */
+  function afficher(vue, sens) {
+    const v = $("vue");
+    v.className = ""; void v.offsetWidth;
+    v.innerHTML = VUES[vue](); bas(vue);
+    v.className = sens === "avant" ? "vue-avant" : sens === "arriere" ? "vue-arriere" : "vue-onglet";
+    v.querySelectorAll(".trame").forEach((t) => pointiller(t, { portee: () => 22, rMax: 5.6, gris: false }));
+    etat.vue = vue;
+  }
+  function valider() {
+    const s = { kg: etat.kg, reps: etat.reps, pr: etat.kg > etat.pr };
+    etat.series = [...etat.series, s];
+    $("series").insertAdjacentHTML("beforeend", serie(s, true));
+    $("annonce").textContent = `Série validée, ${nb(s.kg)} kilos, ${s.reps} répétitions${s.pr ? ". Nouveau PR" : ""}`;
+    if (s.pr) {
+      etat.pr = s.kg;
+      $("record").innerHTML = `<section class="record"><h2>Nouveau PR</h2><p>${nb(s.kg)} kg × ${s.reps}</p></section>`;
+    }
+  }
+  function ouvrirFeuille() {
+    $("feuille").innerHTML = `<div class="voile" data-fermer><div class="feuille" role="dialog" aria-modal="true" aria-labelledby="tf">
+      <div class="feuille__tete"><h2 id="tf">Ajouter un exercice</h2><button class="btn-ico" type="button" data-fermer aria-label="Fermer"><svg class="ico"><use href="#i-croix"/></svg></button></div>
+      ${lignes([["Écarté couché haltères", null], ["Dips", null], ["Pec deck", null]], "data-fermer")}</div></div>`;
+  }
+  /* Fermeture : la feuille descend, puis est retirée à la fin de l'animation (filet de sécurité 300 ms) */
+  function fermerFeuille() {
+    const v = $("feuille").querySelector(".voile"); if (!v || v.classList.contains("ferme")) return;
+    v.classList.add("ferme");
+    const fin = () => { $("feuille").innerHTML = ""; };
+    v.addEventListener("animationend", (e) => { if (e.target === v) fin(); });
+    setTimeout(fin, 300);
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("button, a"); if (!t) return;
+    if (t.dataset.onglet) { etat.onglet = t.dataset.onglet; afficher(t.dataset.onglet); }
+    else if ("commencer" in t.dataset) afficher("seance", "avant");
+    else if ("detail" in t.dataset) afficher("detail", "avant");
+    else if ("retour" in t.dataset) afficher(etat.vue === "seance" ? "accueil" : "historique", "arriere");
+    else if (t.id === "valider") valider();
+    else if (t.dataset.kg) { etat.kg += 2.5; t.blur(); $("valider").innerHTML = `Valider <small>${nb(etat.kg)} kg × ${etat.reps}</small>`; }
+    else if ("plus" in t.dataset) ouvrirFeuille();
+    else if ("fermer" in t.dataset) fermerFeuille();
+  });
+  $("feuille").addEventListener("click", (e) => { if (e.target.classList.contains("voile")) fermerFeuille(); });
+  $("reduit").onclick = (e) => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", String(on)); document.body.classList.toggle("mouvement-reduit", on); };
+
+  /* Lancement : le bloc de lancement-fragment.html, retiré en fondu au bout de 900 ms */
+  async function lancement() {
+    const html = await (await fetch("lancement-fragment.html")).text();
+    $("lancement-hote").innerHTML = html;
+    setTimeout(() => {
+      const l = $("lancement"); l.classList.add("lancement--fin");
+      l.addEventListener("animationend", (e) => { if (e.animationName === "lc-out") l.remove(); });
+    }, 900);
+  }
+  $("relancer").onclick = lancement;
+
+  const params = new URLSearchParams(location.search);
+  afficher(params.get("vue") || "accueil");
+  suivre(() => document.querySelectorAll("#vue .trame").forEach((t) => pointiller(t, { portee: () => 22, rMax: 5.6, gris: false })));
+  if (params.get("vue") === "seance" && params.has("pr")) { valider(); etat.kg = 65; valider(); etat.kg = 67.5; valider(); $("valider").innerHTML = `Valider <small>67,5 kg × 8</small>`; }
+  if (params.has("feuille")) ouvrirFeuille();
+  window.SS.pret();
+</script>
+</body>
+</html>
