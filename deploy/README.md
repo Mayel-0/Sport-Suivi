@@ -38,7 +38,15 @@ scp paquet/sport-suivi-*.tar.gz <vm>:/tmp/
 rm -rf /tmp/sport && mkdir /tmp/sport && tar -xzf /tmp/sport-suivi-*.tar.gz -C /tmp/sport
 CERTBOT_EMAIL=ton@email sudo -E bash /tmp/sport/deploy/installer.sh
 ```
-`CERTBOT_EMAIL` n'est utile que si Certbot n'a pas encore de compte. Le script vérifie d'abord (ports 3200 et 5434, mémoire, disque, swap, `nginx -t`), puis installe, migre, importe le catalogue (première fois seulement), publie le front, installe Nginx (retour arrière automatique si `nginx -t` échoue), obtient le certificat, programme la sauvegarde. Il s'arrête à la première erreur et se relance sans danger.
+`CERTBOT_EMAIL` n'est utile que si Certbot n'a pas encore de compte. Le script vérifie d'abord (ports 3200 et 5434, mémoire, disque, swap, `nginx -t`), puis installe, migre, importe le catalogue si son contenu a changé (voir plus bas), publie le front, installe Nginx (retour arrière automatique si `nginx -t` échoue), obtient le certificat, programme la sauvegarde. Il s'arrête à la première erreur et se relance sans danger.
+
+**Catalogue d'exercices.** Il est importé après les migrations et avant le démarrage de l'API, quand son contenu change : version de free-exercise-db, traductions, muscles revus, poids du corps, règles d'import. `/opt/sport-suivi/.catalogue-importe` garde l'empreinte du dernier catalogue importé (`deploy/catalogue.sh`).
+- Relance sans changement : pas de réimport.
+- Ancien fichier vide (installations d'avant l'empreinte) : réimport.
+- Import raté (GitHub injoignable) : l'installation continue avec l'ancien catalogue et l'annonce par « ⚠ Import du catalogue raté ». L'empreinte n'est pas notée, le passage suivant réessaie.
+- Forcer un réimport : `sudo rm /opt/sport-suivi/.catalogue-importe` puis relancer le script.
+
+Le réimport ne touche ni aux séances ni aux machines perso. Les quatre cas s'essaient sur le Mac, après `npm run build` : `bash deploy/test-catalogue.sh`.
 
 **3. Ensuite, par Maël seul**
 ```bash
