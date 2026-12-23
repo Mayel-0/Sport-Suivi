@@ -77,7 +77,7 @@ export function SetForm({ exercise, children }: SetFormProps) {
         </div>
         {lastTime && (
           <p className="saisie__avant" id={`${id}-avant`}>
-            {title} la dernière fois : <b>{formatSet(lastTime)}</b>
+            {title} la dernière fois&nbsp;: <b>{formatSet(lastTime)}</b>
           </p>
         )}
         {saveFailed && (

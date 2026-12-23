@@ -1,18 +1,26 @@
 @use '../tokens' as *;
 
 // Accueil (maquette accueil.html) : même scène que la fiche (corps à gauche, texte à droite), en 2D.
+
+// Texte agrandi : « groupe ? » (≈ 3,9 em) doit tenir dans la colonne (46 % - 16 px), sinon le « ? » part
+// seul à la ligne. Sans effet à taille normale dès 360 px (2,5 rem / 2,25 rem restent plus petits).
+$titre-colonne: calc(11.8vw - 4px);
 .ecran-accueil {
   display: flex; flex-direction: column; flex: 1;
 
-  .scene { --rouge: #{rouge(176px)}; height: calc(#{rouge(384px)}); }
+  // La scène grandit avec le titre : grille dont la 1re rangée (aplat + h1) mesure au moins --rouge.
+  // Le corps reste posé en absolu ; le texte passe dans la grille (display: contents).
+  .scene { --rouge: #{rouge(176px)}; min-height: #{rouge(384px)}; display: grid; grid-template-columns: 54% minmax(0, 1fr); align-content: start; padding-bottom: 8px; }
+  .scene .zone-rouge__aplat { position: relative; grid-area: 1 / 1 / 2 / -1; height: auto; }
   .scene .corps { position: absolute; left: 4px; top: calc(var(--haut) + 9px); bottom: 8px; height: auto; width: 53%; z-index: 2; gap: 2px; }
   .scene .corps__figure { flex: 1; min-width: 0; }
   .scene .corps__vue { width: 100%; height: 100%; }
-  .scene__texte { position: absolute; left: 54%; right: 16px; top: 0; bottom: 0; z-index: 3; }
-  .scene h1 { height: var(--rouge); padding-bottom: 14px; display: flex; flex-direction: column; justify-content: flex-end; color: var(--c-sur-rouge); font: 700 2.5rem/.94 var(--f-chiffres); overflow-wrap: anywhere; }
+  .scene__texte { display: contents; }
+  .scene__texte > * { grid-column: 2; margin-right: 16px; position: relative; z-index: 3; }
+  .scene h1 { grid-row: 1; min-height: var(--rouge); padding: var(--haut) 0 14px; display: flex; flex-direction: column; justify-content: flex-end; color: var(--c-sur-rouge); font: 700 min(2.5rem, #{$titre-colonne})/.94 var(--f-chiffres); overflow-wrap: break-word; }
   .scene__pourquoi { margin-top: 34px; font: 600 1.375rem/1.1 var(--f-chiffres); }
   .scene__detail { margin-top: 6px; color: var(--c-encre-2); }
-  .scene__changer { margin-top: 10px; margin-left: -4px; padding: 0 4px; min-height: 48px; border: 0; background: none; font: 600 1rem var(--f-texte); text-decoration: underline 2px var(--c-rouge); text-underline-offset: 5px; }
+  .scene__changer { justify-self: start; margin-top: 10px; margin-left: -4px; padding: 0 4px; min-height: 48px; border: 0; background: none; font: 600 1rem var(--f-texte); text-decoration: underline 2px var(--c-rouge); text-underline-offset: 5px; }
 
   .programme { padding: 16px 16px 8px; }
   .programme h2, .derniere h2 { font: 600 1.25rem/1.2 var(--f-chiffres); margin-bottom: 4px; }
@@ -42,7 +50,7 @@
 [data-theme="sombre"] .ecran-accueil .derniere .pr { color: var(--c-muscle-principal); }
 
 @media (max-height: 800px) {
-  .ecran-accueil .scene { --rouge: #{rouge(164px)}; height: #{rouge(356px)}; }
+  .ecran-accueil .scene { --rouge: #{rouge(164px)}; min-height: #{rouge(356px)}; }
   .ecran-accueil .scene__pourquoi { margin-top: 28px; }
 }
-@media (max-width: 370px) { .ecran-accueil .scene h1 { font-size: 2.25rem; } }
+@media (max-width: 370px) { .ecran-accueil .scene h1 { font-size: min(2.25rem, #{$titre-colonne}); } }

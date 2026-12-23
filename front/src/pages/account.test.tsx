@@ -56,7 +56,7 @@ describe('export des données', () => {
 describe('suppression du compte', () => {
   const open = async () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Supprimer mon compte et mes données' }));
-    return screen.getByRole('dialog', { name: 'Supprimer ton compte ?' });
+    return screen.getByRole('dialog', { name: 'Supprimer ton compte\u00a0?' });
   };
 
   it('redemande le mot de passe, efface tout sur le téléphone et revient à la connexion', async () => {

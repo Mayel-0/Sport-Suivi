@@ -276,7 +276,7 @@ function AjouterALaSeance({ exercise }: { exercise: Exercise }) {
   return (
     <>
       {failed && (
-        <Alerte bloc>Exercice non ajouté : le téléphone n’a pas pu l’enregistrer. Réessaie.</Alerte>
+        <Alerte bloc>Exercice non ajouté&nbsp;: le téléphone n’a pas pu l’enregistrer. Réessaie.</Alerte>
       )}
       <button className="btn btn--action" type="button" onClick={() => void ajouter()} disabled={!local}>
         {deja ? 'Voir dans la séance' : 'Ajouter à la séance'}
