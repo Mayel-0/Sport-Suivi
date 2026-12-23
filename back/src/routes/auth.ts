@@ -1,4 +1,4 @@
-import { Router, type CookieOptions } from 'express';
+import { Router, type CookieOptions, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -42,8 +42,18 @@ const emailKey = (req: { body?: unknown }) => {
   return typeof email === 'string' ? `email:${email.trim().toLowerCase()}` : 'email:-';
 };
 
+const sessionCookieOptions = (secureCookie: boolean): CookieOptions => ({ httpOnly: true, sameSite: 'lax', secure: secureCookie, path: '/' });
+
+type AccountUser = Pick<typeof users.$inferSelect, 'id' | 'email' | 'theme' | 'restHours'>;
+
+/** Ouvre une session (cookie HttpOnly) et renvoie le compte : fin de la connexion et de l'inscription. */
+export async function startSession(db: Db, res: Response, user: AccountUser, secureCookie: boolean, status = 200) {
+  const { token, maxAge } = await createSession(db, user.id);
+  res.cookie(SESSION_COOKIE, token, { ...sessionCookieOptions(secureCookie), maxAge });
+  res.status(status).json({ id: user.id, email: user.email, theme: user.theme, restHours: user.restHours });
+}
+
 export function loginRouter(db: Db, { secureCookie }: { secureCookie: boolean }): Router {
-  const cookieOptions: CookieOptions = { httpOnly: true, sameSite: 'lax', secure: secureCookie, path: '/' };
   const router = Router();
 
   router.post(
@@ -59,9 +69,7 @@ export function loginRouter(db: Db, { secureCookie }: { secureCookie: boolean })
       if (!(await verifyPassword(user?.passwordHash, password)) || !user) {
         throw new HttpError(401, BAD_CREDENTIALS);
       }
-      const { token, maxAge } = await createSession(db, user.id);
-      res.cookie(SESSION_COOKIE, token, { ...cookieOptions, maxAge });
-      res.json({ id: user.id, email: user.email, theme: user.theme, restHours: user.restHours });
+      await startSession(db, res, user, secureCookie);
     },
   );
   return router;
@@ -73,7 +81,7 @@ export function sessionRouter(db: Db, { secureCookie }: { secureCookie: boolean 
   router.post('/auth/logout', async (req, res) => {
     const token = readSessionToken(req);
     if (token) await deleteSession(db, token);
-    res.clearCookie(SESSION_COOKIE, { httpOnly: true, sameSite: 'lax', secure: secureCookie, path: '/' });
+    res.clearCookie(SESSION_COOKIE, sessionCookieOptions(secureCookie));
     res.status(204).end();
   });
   router.get('/me', (_req, res) => {
