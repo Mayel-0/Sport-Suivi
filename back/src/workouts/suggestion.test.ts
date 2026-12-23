@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { MuscleSlug } from '../catalog/reference.js';
+import type { MuscleSlug, PortionSlug } from '../catalog/reference.js';
 import { chooseExercises, chooseSplit, restText, SPLITS, workoutSplit, type PastExercise, type PastWorkout } from './suggestion.js';
 
 const NOW = new Date('2026-12-22T18:00:00.000Z');
@@ -126,6 +126,21 @@ describe('exercices proposés', () => {
     };
     const picked = chooseExercises(split('push'), [workout(daysAgo(4), pecDeck)], catalog);
     expect(picked.map((p) => p.name)).toEqual(['Pec deck', 'Pompes', 'Dips', 'Écarté']);
+  });
+
+  it('complète en variant les faisceaux : après un développé (épaule avant), épaule milieu puis arrière', () => {
+    const withPortions = (e: PastExercise, ...portions: PortionSlug[]): PastExercise => ({ ...e, portions });
+    const press = withPortions(ex('shoulders', 'Développé épaules', 500), 'shoulders_front');
+    const catalog = {
+      shoulders: [
+        withPortions(ex('shoulders', 'Développé Arnold', 501), 'shoulders_front', 'shoulders_side'),
+        withPortions(ex('shoulders', 'Presse à épaules', 502), 'shoulders_front'),
+        withPortions(ex('shoulders', 'Oiseau', 503), 'shoulders_rear'),
+      ],
+      abs: [ex('abs', 'Crunch', 504), ex('abs', 'Gainage', 505)],
+    };
+    const picked = chooseExercises(split('shoulders_abs'), [workout(daysAgo(4), press)], catalog);
+    expect(picked.map((p) => p.name)).toEqual(['Développé épaules', 'Développé Arnold', 'Crunch', 'Oiseau']);
   });
 
   it('au plus 6 exercices déjà faits', () => {

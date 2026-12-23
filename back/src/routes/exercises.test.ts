@@ -30,7 +30,7 @@ describe.skipIf(!testDbUrl)('catalogue', () => {
 
   it('liste les groupes musculaires en français, dans l’ordre, avec leur code', async () => {
     const res = await mael.get('/api/muscle-groups');
-    expect(res.body).toHaveLength(15);
+    expect(res.body).toHaveLength(16);
     expect(res.body[0]).toEqual({ slug: 'chest', name: 'Pectoraux' });
   });
 
@@ -76,8 +76,13 @@ describe.skipIf(!testDbUrl)('catalogue', () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       name: 'Tirage horizontal à la poulie',
-      primaryMuscles: [{ slug: 'lats', name: 'Grand dorsal' }],
+      primaryMuscles: [{ slug: 'traps', name: 'Trapèzes' }, { slug: 'lats', name: 'Grand dorsal' }],
       secondaryMuscles: [{ slug: 'shoulders', name: 'Épaules' }, { slug: 'biceps', name: 'Biceps' }],
+      portions: [
+        { slug: 'back_thickness', name: 'Dos en épaisseur', role: 'primary' },
+        { slug: 'shoulders_rear', name: 'Épaule arrière', role: 'secondary' },
+        { slug: 'back_width', name: 'Dos en largeur', role: 'secondary' },
+      ],
     });
     expect((await mael.get('/api/exercises/999999')).status).toBe(404);
     expect((await mael.get('/api/exercises/abc')).status).toBe(404);

@@ -39,6 +39,7 @@ const EXERCICE_FACTICE: Exercise = {
   isCustom: false,
   primaryMuscles: [muscle('chest', 'Pecs')],
   secondaryMuscles: [muscle('shoulders', 'Épaules'), muscle('triceps', 'Triceps')],
+  portions: [],
 };
 const perf = (workoutId: string, date: string, weightKg: number, reps: number[]) => ({
   workoutId,
@@ -149,6 +150,11 @@ function Fiche({ exercise, enAttente = false }: { exercise: Exercise; enAttente?
             <MuscleGroup titre="Principal" couleur="principal" muscles={exercise.primaryMuscles} choisi={choisi} onChoisir={setChoisi} />
             <MuscleGroup titre="Secondaires" couleur="secondaire" muscles={exercise.secondaryMuscles} choisi={choisi} onChoisir={setChoisi} />
           </div>
+          {exercise.portions.length > 0 && (
+            <p className="fiche__faisceaux">
+              Faisceaux&nbsp;: {exercise.portions.map((p) => (p.role === 'primary' ? p.name : `${p.name} (secondaire)`)).join(', ')}
+            </p>
+          )}
           <p className="touche" role="status">
             {touche}
           </p>

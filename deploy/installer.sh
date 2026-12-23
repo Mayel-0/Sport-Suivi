@@ -94,11 +94,10 @@ say "Image de l'API (npm ci --omit=dev, quelques minutes la première fois)"
 "${COMPOSE[@]}" build api
 say "Migrations"
 "${COMPOSE[@]}" run --rm --no-deps api node dist/db/migrate.js
-if [ ! -f "$BASE/.catalogue-importe" ]; then
-  say "Import du catalogue d'exercices (première installation)"
-  "${COMPOSE[@]}" run --rm --no-deps api node dist/cli/import-exercises.js
-  touch "$BASE/.catalogue-importe"
-fi
+say "Catalogue d'exercices (réimporté quand son contenu change)"
+# shellcheck source=deploy/catalogue.sh
+. "$BASE/app/deploy/catalogue.sh"
+catalogue_importer "$BASE" "${COMPOSE[@]}" run --rm --no-deps api node dist/cli/import-exercises.js
 say "API"
 "${COMPOSE[@]}" up -d --wait api
 curl -fsS "http://127.0.0.1:$API_PORT/api/health" | grep -q '"status":"ok"' || die "L'API ne répond pas sur 127.0.0.1:$API_PORT."

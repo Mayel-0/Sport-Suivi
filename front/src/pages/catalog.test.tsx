@@ -17,6 +17,7 @@ const PRESSE: Exercise = {
   isCustom: false,
   primaryMuscles: [{ slug: 'quads', name: 'Quadriceps' }],
   secondaryMuscles: [{ slug: 'glutes', name: 'Fessiers' }],
+  portions: [],
 };
 const PEC_DECK: Exercise = { ...PRESSE, id: 8, name: 'Pec deck (butterfly)', originalName: 'Butterfly', primaryMuscles: [{ slug: 'chest', name: 'Pectoraux' }], secondaryMuscles: [] };
 
@@ -147,6 +148,22 @@ describe('fiche machine', () => {
     expect(screen.getByRole('button', { name: 'Fessiers' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('Fessiers, muscle secondaire')).toBeInTheDocument();
     expect(corps.querySelector('figure')).toHaveAttribute('data-vue', 'dos'); // les fessiers se voient de dos
+  });
+
+  it('affiche les faisceaux d’un exercice revu, le secondaire signalé', async () => {
+    const oiseau: Exercise = {
+      ...PRESSE,
+      name: 'Oiseau aux haltères',
+      primaryMuscles: [{ slug: 'shoulders', name: 'Épaules' }],
+      secondaryMuscles: [{ slug: 'traps', name: 'Trapèzes' }],
+      portions: [
+        { slug: 'shoulders_rear', name: 'Épaule arrière', role: 'primary' },
+        { slug: 'back_thickness', name: 'Dos en épaisseur', role: 'secondary' },
+      ],
+    };
+    loggedIn({ 'GET /api/exercises/7': { status: 200, body: oiseau } });
+    renderAt('/exercices/7');
+    expect(await screen.findByText(/^Faisceaux.: Épaule arrière, Dos en épaisseur \(secondaire\)$/)).toBeInTheDocument();
   });
 
   it('affiche la dernière fois, le PR et l’historique, chaque séance menant à son détail', async () => {

@@ -1,8 +1,8 @@
 import { and, asc, desc, eq, exists, inArray, isNull, like, or, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
-import { exerciseMuscles, exercises, muscleGroups, sets, workoutExercises, workouts } from '../db/schema.js';
+import { exerciseMuscles, exercisePortions, exercises, muscleGroups, sets, workoutExercises, workouts } from '../db/schema.js';
 import { isBetter, type StatSet } from '../workouts/stats.js';
-import { equipmentName, type EquipmentCode, type MuscleSlug } from './reference.js';
+import { equipmentName, PORTIONS, type EquipmentCode, type MuscleSlug, type PortionSlug } from './reference.js';
 import { searchText, searchWords } from './search.js';
 
 export interface Muscle {
@@ -21,6 +21,14 @@ export interface Exercise {
   isCustom: boolean;
   primaryMuscles: Muscle[];
   secondaryMuscles: Muscle[];
+  /** Faisceaux (épaule avant…), seulement pour les exercices revus ; vide sinon. */
+  portions: Portion[];
+}
+
+export interface Portion {
+  slug: PortionSlug;
+  name: string;
+  role: 'primary' | 'secondary';
 }
 
 export interface ExerciseListItem extends Exercise {
@@ -80,8 +88,27 @@ async function musclesOf(db: Db, ids: number[]) {
   return byExercise;
 }
 
+const PORTION_NAME = new Map<string, string>(PORTIONS.map((p) => [p.slug, p.name]));
+const PORTION_ORDER = new Map<string, number>(PORTIONS.map((p, i) => [p.slug, i]));
+
+/** Faisceaux de plusieurs exercices en une requête, principaux d'abord, dans l'ordre de PORTIONS. */
+export async function portionsOf(db: Db, ids: number[]): Promise<Map<number, Portion[]>> {
+  const byExercise = new Map<number, Portion[]>(ids.map((id) => [id, []]));
+  if (!ids.length) return byExercise;
+  const links = await db
+    .select({ exerciseId: exercisePortions.exerciseId, slug: exercisePortions.portion, role: exercisePortions.role })
+    .from(exercisePortions)
+    .where(inArray(exercisePortions.exerciseId, ids));
+  const sorted = links.toSorted(
+    (a, b) => (a.role === b.role ? 0 : a.role === 'primary' ? -1 : 1) || PORTION_ORDER.get(a.slug)! - PORTION_ORDER.get(b.slug)!,
+  );
+  for (const { exerciseId, slug, role } of sorted) byExercise.get(exerciseId)!.push({ slug, name: PORTION_NAME.get(slug)!, role });
+  return byExercise;
+}
+
 async function withMuscles(db: Db, rows: ExerciseRow[]): Promise<Exercise[]> {
-  const muscles = await musclesOf(db, rows.map((r) => r.id));
+  const ids = rows.map((r) => r.id);
+  const [muscles, portions] = await Promise.all([musclesOf(db, ids), portionsOf(db, ids)]);
   return rows.map((r) => ({
     id: r.id,
     name: r.name,
@@ -92,6 +119,7 @@ async function withMuscles(db: Db, rows: ExerciseRow[]): Promise<Exercise[]> {
     isCustom: r.ownerId !== null,
     primaryMuscles: muscles.get(r.id)!.primary,
     secondaryMuscles: muscles.get(r.id)!.secondary,
+    portions: portions.get(r.id)!,
   }));
 }
 

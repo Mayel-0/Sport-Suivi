@@ -1,4 +1,4 @@
-import type { MuscleSlug } from '../catalog/reference.js';
+import type { MuscleSlug, PortionSlug } from '../catalog/reference.js';
 import { REST_HOURS_DEFAULT } from '../db/schema.js';
 
 /**
@@ -38,6 +38,8 @@ export interface PastExercise {
   name: string;
   kind: 'weighted' | 'bodyweight';
   primaryMuscles: MuscleSlug[];
+  /** Faisceaux principaux (épaule avant…) : la proposition les varie. Vide si non revu. */
+  portions?: PortionSlug[];
 }
 /** Séance terminée ; la plus récente en premier. */
 export interface PastWorkout {
@@ -141,8 +143,9 @@ export function chooseSplit(history: PastWorkout[], now: Date, restHours = REST_
 /**
  * Exercices proposés : d'abord ceux que l'utilisateur fait déjà pour ce groupe (les plus
  * fréquents, puis les plus récents), jusqu'à MAX_EXERCISES ; complétés par le catalogue jusqu'à
- * MIN_EXERCISES, en alternant les muscles du groupe. `catalog` : candidats par muscle, dans
- * l'ordre du catalogue.
+ * MIN_EXERCISES, en alternant les muscles du groupe et en prenant d'abord un exercice qui
+ * travaille un faisceau pas encore couvert (épaule arrière après un développé…). `catalog` :
+ * candidats par muscle, dans l'ordre du catalogue.
  */
 export function chooseExercises(
   split: Split,
@@ -158,18 +161,21 @@ export function chooseExercises(
       else done.set(exercise.exerciseId, { exercise, count: 1, rank });
     }
   });
-  const picked: SuggestedExercise[] = [...done.values()]
-    .sort((a, b) => b.count - a.count || a.rank - b.rank)
-    .slice(0, MAX_EXERCISES)
-    .map(({ exercise }) => ({ id: exercise.exerciseId, name: exercise.name, kind: exercise.kind, alreadyDone: true }));
+  const kept = [...done.values()].sort((a, b) => b.count - a.count || a.rank - b.rank).slice(0, MAX_EXERCISES);
+  const picked: SuggestedExercise[] = kept.map(({ exercise }) => ({ id: exercise.exerciseId, name: exercise.name, kind: exercise.kind, alreadyDone: true }));
+  const covered = new Set(kept.flatMap(({ exercise }) => exercise.portions ?? []));
 
-  const queues = split.muscles.map((m) => [...(catalog[m] ?? [])]);
+  const queues = split.muscles.map((m) => (catalog[m] ?? []).filter((c) => !picked.some((p) => p.id === c.exerciseId)));
   while (picked.length < MIN_EXERCISES && queues.some((q) => q.length)) {
     for (const queue of queues) {
       if (picked.length >= MIN_EXERCISES) break;
-      let next = queue.shift();
-      while (next && picked.some((p) => p.id === next!.exerciseId)) next = queue.shift();
-      if (next) picked.push({ id: next.exerciseId, name: next.name, kind: next.kind, alreadyDone: false });
+      const fresh = queue.findIndex((c) => (c.portions ?? []).some((p) => !covered.has(p)));
+      const next = queue[fresh === -1 ? 0 : fresh];
+      if (!next) continue;
+      picked.push({ id: next.exerciseId, name: next.name, kind: next.kind, alreadyDone: false });
+      for (const p of next.portions ?? []) covered.add(p);
+      // Un exercice peut être candidat pour plusieurs muscles du groupe : retiré de toutes les files.
+      for (const [j, q] of queues.entries()) queues[j] = q.filter((c) => c.exerciseId !== next.exerciseId);
     }
   }
   return picked;
