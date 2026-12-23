@@ -3,6 +3,8 @@
 #   bash deploy/etat-vm.sh
 # Ne modifie rien. N'affiche jamais le contenu d'un .env, de l'environnement de PM2, de clés ou de mots de passe.
 # (sudo est utilisé seulement pour lire ; s'il demande un mot de passe, il est saisi par Maël.)
+# Lancé par ssh sans terminal : nvm n'est pas chargé, Node et PM2 sembleraient absents.
+[ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh" >/dev/null 2>&1
 sec() { printf '\n== %s ==\n' "$1"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
@@ -17,11 +19,16 @@ have npm && npm -v
 ls /var/www 2>/dev/null | sed 's/^/site dans \/var\/www : /'
 
 sec "3. PM2"
-if have pm2; then
+if ! have pm2; then
+  echo "pm2 absent"
+# pm2 -v et pm2 jlist démarreraient un daemon s'il n'y en a pas : on ne les appelle que s'il tourne.
+elif ! pgrep -u "$(id -u)" -f 'PM2.*God Daemon' >/dev/null; then
+  echo "pm2 installé, aucun daemon PM2 pour l'utilisateur $(id -un) (rien lancé)"
+else
   pm2 -v
   echo "utilisateur qui lance pm2 (processus) :"; ps -eo user,comm | awk '$2 ~ /PM2/ {print "  "$1}' | sort -u
   pm2 jlist 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{JSON.parse(s).forEach(p=>console.log("  "+p.name+" : "+p.pm2_env.status+" (instances: "+(p.pm2_env.instances||1)+")"))}catch(e){console.log("  (lecture impossible)")}})'
-else echo "pm2 absent"; fi
+fi
 systemctl list-unit-files 2>/dev/null | grep -i '^pm2' | sed 's/^/service au boot : /' || true
 
 sec "4. PostgreSQL"
