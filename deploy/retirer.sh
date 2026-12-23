@@ -15,6 +15,7 @@ rm -f /etc/nginx/sites-enabled/$DOMAIN /etc/nginx/sites-available/$DOMAIN \
       /etc/nginx/conf.d/sport-cloudflare-geo.conf \
       /etc/nginx/snippets/sport-cloudflare-realip.conf /etc/nginx/snippets/sport-security-headers.conf \
       /etc/cron.d/sport-suivi-backup
+rm -rf /etc/ssl/sport-provisoire
 if nginx -t >/dev/null 2>&1; then
   systemctl reload nginx
   echo "Nginx rechargé sans le site."

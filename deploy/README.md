@@ -9,7 +9,7 @@ Base et API tournent en conteneurs Docker Compose, comme les autres projets de l
 | Base | conteneur `sport-suivi-db` | `postgres:17-alpine`, volume `sport_suivi_pgdata`, `127.0.0.1:5434`, 96 Mo |
 | API | conteneur `sport-suivi-api` | `node:24-slim`, réseau de l'hôte, écoute `127.0.0.1:3200`, 200 Mo (tas Node limité à 128 Mo) |
 | Front | `/var/www/sport.mael-llado.com` | servi par Nginx |
-| Nginx | `sites-available/sport.mael-llado.com` (+ lien), `conf.d/sport-cloudflare-geo.conf`, `snippets/sport-*.conf` | ports 80 et 443 |
+| Nginx | `sites-available/sport.mael-llado.com` (+ lien), `conf.d/sport-cloudflare-geo.conf`, `snippets/sport-*.conf` | ports 80 et 443 (IPv4) |
 | Certificat | Certbot, `/etc/letsencrypt/live/sport.mael-llado.com` | défi sur le port 80, webroot `/var/www/sport-certbot` |
 | Secrets | `/opt/sport-suivi/env/` (600) | mot de passe de la base généré sur place, jamais affiché |
 | Sauvegarde | `/etc/cron.d/sport-suivi-backup`, `/var/backups/sport-suivi` | chaque nuit à 03:15, 14 jours |

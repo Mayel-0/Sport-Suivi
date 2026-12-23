@@ -15,6 +15,7 @@ SITE=/etc/nginx/sites-available/$DOMAIN
 SITE_LINK=/etc/nginx/sites-enabled/$DOMAIN
 GEO=/etc/nginx/conf.d/sport-cloudflare-geo.conf
 SNIP=/etc/nginx/snippets
+SELFSIGNED=/etc/ssl/sport-provisoire
 API_PORT=3200
 DB_PORT=5434
 MIN_MEM_MB=200
@@ -47,12 +48,11 @@ if [ "$swap_mb" -eq 0 ] && [ "${ALLOW_NO_SWAP:-0}" != 1 ]; then
 fi
 echo "mémoire disponible ${mem_mb} Mo, swap ${swap_mb} Mo, disque libre ${disk_mb} Mo"
 
-# Ports : seulement si nos conteneurs ne tournent pas déjà (relance).
-if ! docker ps --format '{{.Names}}' | grep -qx sport-suivi-api; then
-  for p in $API_PORT $DB_PORT; do
-    ss -ltn | awk '{print $4}' | grep -qE "[:.]$p\$" && die "Le port $p est déjà utilisé sur la VM."
-  done
-fi
+# Ports : chacun est vérifié seul, sauf si notre propre conteneur correspondant tourne déjà (relance).
+running() { docker ps --format '{{.Names}}' | grep -qx "$1"; }
+port_busy() { ss -ltn | awk '{print $4}' | grep -qE "[:.]$1\$"; }
+if ! running sport-suivi-api && port_busy "$API_PORT"; then die "Le port $API_PORT est déjà utilisé sur la VM."; fi
+if ! running sport-suivi-db && port_busy "$DB_PORT"; then die "Le port $DB_PORT est déjà utilisé sur la VM."; fi
 for p in 80 443; do
   ss -ltn | awk '{print $4}' | grep -qE "[:.]$p\$" || die "Rien n'écoute sur le port $p : Nginx est-il démarré ?"
 done
@@ -66,6 +66,8 @@ if [ "$SRC" != "$BASE/app" ]; then
   [ -d "$BASE/app" ] && { rm -rf "$BASE/app.prev"; mv "$BASE/app" "$BASE/app.prev"; }
   mv "$BASE/app.new" "$BASE/app"
 fi
+# L'archive vient du Mac : cp -a garde son propriétaire. Tout appartient à root (cron lance backup.sh en root).
+chown -R root:root "$BASE/app"
 COMPOSE=(docker compose -f "$BASE/app/deploy/docker-compose.yml")
 
 # ---------- 2. Secrets (générés ici, jamais affichés, jamais écrasés) ----------
@@ -108,6 +110,7 @@ rm -rf "$WEBROOT.new"
 cp -a "$BASE/app/front/dist" "$WEBROOT.new"
 if [ -d "$WEBROOT" ]; then rm -rf "$WEBROOT.prev"; mv "$WEBROOT" "$WEBROOT.prev"; fi
 mv "$WEBROOT.new" "$WEBROOT"
+chown -R root:root "$WEBROOT"; chmod -R go+rX "$WEBROOT"   # lisible par Nginx
 install -d "$ACME_ROOT"
 
 # ---------- 5. Nginx (nginx -t avant tout reload ; retour arrière si invalide) ----------
@@ -123,10 +126,23 @@ else
 fi
 
 have_cert() { [ -s "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" ]; }
+# Sans certificat Let's Encrypt : 443 provisoire (auto-signé) qui ne sert que le défi ACME.
+ensure_selfsigned() {
+  [ -s "$SELFSIGNED/cert.pem" ] && return 0
+  install -d -m 700 "$SELFSIGNED"
+  openssl req -x509 -newkey rsa:2048 -nodes -days 90 -subj "/CN=$DOMAIN" \
+    -keyout "$SELFSIGNED/key.pem" -out "$SELFSIGNED/cert.pem" 2>/dev/null
+  chmod 600 "$SELFSIGNED/key.pem"
+}
 build_site() {
   cat "$BASE/app/deploy/nginx/sport-http.conf" > "$tmp/site.conf"
-  have_cert && { echo >> "$tmp/site.conf"; cat "$BASE/app/deploy/nginx/sport-https.conf" >> "$tmp/site.conf"; }
-  return 0
+  echo >> "$tmp/site.conf"
+  if have_cert; then
+    cat "$BASE/app/deploy/nginx/sport-https.conf" >> "$tmp/site.conf"
+  else
+    ensure_selfsigned
+    cat "$BASE/app/deploy/nginx/sport-https-provisoire.conf" >> "$tmp/site.conf"
+  fi
 }
 
 install_nginx_files() {
@@ -168,6 +184,15 @@ if ! have_cert; then
   else
     die "Aucun compte Certbot sur cette VM : relancer avec CERTBOT_EMAIL=adresse sudo -E bash ..."
   fi
+  # Le défi doit être lisible depuis Internet par http://$DOMAIN (Cloudflare compris) : on le vérifie avant.
+  tok="sport-$(openssl rand -hex 8)"
+  chal="$ACME_ROOT/.well-known/acme-challenge"
+  install -d "$chal"
+  printf '%s' "$tok" > "$chal/$tok"; chmod 644 "$chal/$tok"
+  got=$(curl -fsSL --max-time 20 "http://$DOMAIN/.well-known/acme-challenge/$tok" 2>/dev/null || true)
+  rm -f "$chal/$tok"
+  [ "$got" = "$tok" ] || die "Le défi n'est pas lisible depuis Internet sur http://$DOMAIN/.well-known/acme-challenge/. Vérifier : DNS de $DOMAIN (A vers cette VM, proxy Cloudflare activé), Cloudflare en SSL « Full », et que Nginx répond bien pour ce nom (nginx -T | grep -n $DOMAIN). Rien d'autre n'a été modifié ; relancer le script après correction."
+  echo "Défi lisible depuis Internet : ok"
   certbot certonly --webroot -w "$ACME_ROOT" -d "$DOMAIN" --non-interactive "${account[@]}" \
     --deploy-hook "systemctl reload nginx"
   build_site
