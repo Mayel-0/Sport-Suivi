@@ -14,7 +14,10 @@ const ECRANS = [
   ['fiche', '/exercices/386', /\/api\/exercises\/\d+(\/stats)?$/],
   ['historique', '/historique', /\/api\/workouts\?/],
   ['detail', null, /\/api\/workouts\/[0-9a-f-]{36}$/],
+  // Séance restée ouverte sur le serveur : sa réponse arrive après la proposition (bloc « Reprendre »).
+  ['accueil-reprise', '/', /\/api\/workouts\?active=true/],
 ];
+const OUVERTE = { items: [{ id: '00000000-0000-4000-8000-000000000009', startedAt: new Date(Date.now() - 3_600_000).toISOString(), finishedAt: null, note: null, exerciseCount: 1, split: null, hasPr: false }], total: 1 };
 
 const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
 // Service worker bloqué : sinon il répond depuis son cache et le retard de l'API n'est pas appliqué.
@@ -46,6 +49,7 @@ for (const [nom, chemin, motif] of ECRANS) {
     const page = await ctx.newPage();
     await page.route(motif, async (r) => {
       await new Promise((ok) => setTimeout(ok, retard));
+      if (nom === 'accueil-reprise') return r.fulfill({ json: OUVERTE }).catch(() => {});
       await r.continue().catch(() => {});
     });
     await page.goto(APP + (chemin ?? `/historique/${seances.items[0].id}`));

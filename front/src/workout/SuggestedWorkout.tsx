@@ -48,6 +48,8 @@ interface SuggestedWorkoutProps {
   children?: ReactNode;
   /** Sous le programme (dernière séance). */
   after?: ReactNode;
+  /** Ce qui arrive sous la scène (children) se charge encore : gabarit jusque-là, rien ne pousse le programme après coup. */
+  attendre?: boolean;
 }
 
 /** Proposition reçue du serveur ; sans réseau, la dernière reçue (groupe proposé seulement). */
@@ -73,11 +75,12 @@ function useSuggestion(group: SplitSlug | undefined, local: LocalState | null | 
  * Prochaine séance proposée, en scène sur l'accueil. Chaque choix tient en un geste : l'accepter,
  * changer de groupe, retirer un exercice, ou partir en séance libre.
  */
-export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting, children, after }: SuggestedWorkoutProps) {
+export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting, children, after, attendre = false }: SuggestedWorkoutProps) {
   const [group, setGroup] = useState<SplitSlug>();
   const [removed, setRemoved] = useState<number[]>([]);
   const [changing, setChanging] = useState(false);
-  const { suggestion: recue, offline, error, loading } = useSuggestion(group, local);
+  const { suggestion: recue, offline, error, loading: enCours } = useSuggestion(group, local);
+  const loading = enCours || attendre;
   const mode = useModeSquelette(loading);
 
   const free = (
@@ -196,7 +199,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
                 <li key={e.id}>
                   <span>
                     <Sq>{e.name}</Sq>
-                  </span>
+                  </span>{' '}
                   {e.last ? (
                     <b>
                       <Sq>{formatSet(e.last)}</Sq>

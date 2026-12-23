@@ -25,6 +25,7 @@ function useServerActiveWorkout(enabled: boolean) {
     queryKey: ['workouts', 'active'],
     queryFn: () => apiGet<{ items: WorkoutSummary[] }>('/workouts?active=true&limit=1'),
     enabled,
+    retry: false, // l'accueil l'attend (gabarit) : pas d'essais en série ; sans réponse, pas de bloc
     gcTime: 0, // jamais une réponse d'avant : la séance a pu être close depuis
     select: (page) => page.items[0] ?? null,
   });
@@ -77,7 +78,7 @@ function PausedHome({ workout }: { workout: LocalWorkout }) {
           <ol>
             {left.map((e) => (
               <li key={e.id}>
-                <span>{e.name}</span>
+                <span>{e.name}</span>{' '}
                 {e.previous?.last ? <b>{formatSet(e.previous.last.best)}</b> : <span className="nouveau">Première fois</span>}
               </li>
             ))}
@@ -99,7 +100,8 @@ function PausedHome({ workout }: { workout: LocalWorkout }) {
 function SuggestionHome({ local }: { local: ReturnType<typeof useLocalState> }) {
   const navigate = useNavigate();
   // Envois en attente : le serveur n'est pas à jour (une fin de séance peut encore attendre).
-  const serverActive = useServerActiveWorkout(local?.outbox.length === 0).data;
+  const active = useServerActiveWorkout(local?.outbox.length === 0);
+  const serverActive = active.data;
 
   // Une nouvelle séance clôt côté serveur celle restée ouverte, à sa dernière série : rien n'est perdu.
   const [starting, setStarting] = useState(false);
@@ -130,6 +132,7 @@ function SuggestionHome({ local }: { local: ReturnType<typeof useLocalState> }) 
         onAccept={(exercises, split) => void start(exercises, split)}
         onFree={() => void start()}
         after={<LastWorkout />}
+        attendre={active.isLoading} // hors ligne la requête est en pause : isLoading reste faux
       >
         {serverActive && (
           <div className="pause">
@@ -170,7 +173,7 @@ function LastWorkout() {
         <p>
           <strong>
             <Sq>{data.split?.name ?? 'Séance libre'}</Sq>
-          </strong>
+          </strong>{' '}
           <span>
             <Sq>{day}</Sq>
           </span>

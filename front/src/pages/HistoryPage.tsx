@@ -113,19 +113,19 @@ function SeanceLigne({ workout: w }: { workout: Item }) {
       {/* Le nombre d'exercices sert au gabarit du détail pendant son chargement. */}
       <Link to={`/historique/${w.id}`} state={{ exercices: w.exerciseCount }}>
         <time dateTime={w.startedAt}>
-          <Sq>{d.getDate()}</Sq>
+          <Sq>{d.getDate()}</Sq>{' '}
           <small>
             <Sq>
               {jour} {mois}
             </Sq>
           </small>
-        </time>
+        </time>{' '}
         <span>
           <Sq>
             {w.split?.name ?? 'Séance libre'}
-            {!w.finishedAt && <small>en cours</small>}
+            {!w.finishedAt && <> <small>en cours</small></>}
           </Sq>
-        </span>
+        </span>{' '}
         {w.hasPr && (
           <span className="marque-pr">
             PR<span className="visuellement-cache"> battu</span>

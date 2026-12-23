@@ -186,10 +186,10 @@ function ListeSection({ titre, items }: { titre: string; items: Exercise[] }) {
               />
               <span>
                 <Sq>
-                  {exercise.name}
+                  {exercise.name}{' '}
                   <small>{[exercise.equipmentName, exercise.isCustom && 'ma machine'].filter(Boolean).join(' · ')}</small>
                 </Sq>
-              </span>
+              </span>{' '}
               {exercise.last && (
                 <b>
                   <Sq>{formatSet(exercise.last)}</Sq>

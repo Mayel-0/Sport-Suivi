@@ -50,8 +50,8 @@ describe('historique', () => {
     await waitFor(() => expect(rows()).toHaveLength(2));
     const links = rows().map((li) => within(li).getByRole('link'));
     expect(links.map((l) => l.getAttribute('href'))).toEqual([`/historique/${W2}`, `/historique/${W1}`]);
-    expect(rows()[0]).toHaveTextContent(/^20dim\. déc\.Pecs \/ tricepsPR battu$/);
-    expect(rows()[1]).toHaveTextContent(/^18ven\. déc\.Pecs \/ triceps$/);
+    expect(rows()[0]).toHaveTextContent(/^20 dim\. déc\. Pecs \/ triceps PR battu$/);
+    expect(rows()[1]).toHaveTextContent(/^18 ven\. déc\. Pecs \/ triceps$/);
     expect(screen.queryByRole('button', { name: 'Voir plus' })).toBeNull();
   });
 

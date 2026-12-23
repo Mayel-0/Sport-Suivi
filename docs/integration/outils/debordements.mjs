@@ -1,6 +1,8 @@
 // Contrôle automatique (MAEL-473) : aucun texte au-dessus du haut de la page, ni hors de l'écran à
-// gauche ou à droite, pas de défilement horizontal, et aucun signe de ponctuation (« ? », « ! », « : »…)
-// rejeté seul en début de ligne. Utilisé par captures.mjs et ecrans.mjs.
+// gauche ou à droite, pas de défilement horizontal, aucun signe de ponctuation (« ? », « ! », « : »…)
+// rejeté seul en début de ligne, aucun texte d'en-tête sur la trame rouge (sous l'aplat), et aucun mot
+// collé au suivant dans un même lien ou bloc (« bicepsen cours » lu par le lecteur d'écran).
+// Utilisé par captures.mjs et ecrans.mjs.
 
 /** Renvoie la liste des débordements de la page affichée (vide si tout va bien). */
 export function debordements(page) {
@@ -42,13 +44,40 @@ export function debordements(page) {
       return null;
     };
 
-    const fautes = [];
+    // Lecture d'un lien, d'un bouton, d'une ligne : deux textes voisins sans espace se lisent d'un bloc.
+    const BLOC = 'a, button, li, p, h1, h2, h3, td, th, label, dt, dd';
+    const MOT = /[\p{L}\p{N}]/u;
+    const textes = [];
+    const tous = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = tous.nextNode(); n; n = tous.nextNode()) if (n.textContent.trim() && n.parentElement && !ignore(n.parentElement)) textes.push(n);
+    const colles = [];
+    for (let i = 0; i + 1 < textes.length; i++) {
+      const [a, b] = [textes[i], textes[i + 1]];
+      const bloc = a.parentElement.closest(BLOC);
+      if (!bloc || bloc !== b.parentElement.closest(BLOC) || a.parentElement === b.parentElement) continue;
+      const entre = document.createRange();
+      entre.setStart(a, a.length);
+      entre.setEnd(b, 0);
+      if (/\s/.test(entre.toString())) continue; // un espace entre les deux, même dans un nœud à part
+      if (MOT.test(a.textContent.at(-1)) && MOT.test(b.textContent[0])) colles.push(`« ${a.textContent.slice(-15)}${b.textContent.slice(0, 15)} » : mots collés (${bloc.tagName.toLowerCase()})`);
+    }
+
+    const fautes = [...colles];
     const parcours = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let noeud = parcours.nextNode(); noeud; noeud = parcours.nextNode()) {
       const texte = noeud.textContent.trim();
       const el = noeud.parentElement;
       if (!texte || !el || ignore(el)) continue;
       const seule = ponctuationSeule(noeud);
+      // En-tête court (.tete) : le texte reste sur l'aplat rouge, jamais sur la trame de points.
+      const tete = el.closest('.tete');
+      const aplat = tete?.querySelector(':scope > .zone-rouge__aplat')?.getBoundingClientRect();
+      if (aplat && !el.closest('form')) {
+        const plageTete = document.createRange();
+        plageTete.selectNodeContents(noeud);
+        const bas = Math.max(...[...plageTete.getClientRects()].map((r) => r.bottom));
+        if (bas > aplat.bottom + TOLERANCE) fautes.push(`« ${texte.slice(0, 40)} » (${el.tagName.toLowerCase()}) : sur la trame, ${Math.round(bas - aplat.bottom)} px sous l'aplat`);
+      }
       if (seule) fautes.push(`« ${texte.slice(0, 40)} » (${el.tagName.toLowerCase()}) : ${seule}`);
       const plage = document.createRange();
       plage.selectNodeContents(noeud);

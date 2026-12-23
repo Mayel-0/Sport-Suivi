@@ -5,6 +5,7 @@ import { ApiError, apiGet, loadErrorText, type Workout } from '../api';
 import { useExerciseStats } from '../catalog';
 import { Bas } from '../ui/Bas';
 import { Icon } from '../ui/Icon';
+import { enChargement, Sq, StatutChargement, useModeSquelette, ZoneSquelette } from '../ui/Squelette';
 import { Trame } from '../ui/Trame';
 import type { TrameOptions } from '../ui/dessinTrame';
 import { abandonWorkout, addExercise, finishWorkout, removeExercise, removeSet, rememberStats, resumeServerWorkout } from '../workout/actions';
@@ -33,7 +34,7 @@ export function WorkoutPage() {
   const { id } = useParams();
   const local = useLocalState();
 
-  if (!local) return <SimpleScreen title="Séance" text="Chargement…" status />;
+  if (!local) return <ChargementSeance />;
   if (local.active && local.active.id === id) return <ActiveWorkout workout={local.active} local={local} />;
   return <OtherWorkout id={id!} hasActive={local.active !== null} />;
 }
@@ -106,8 +107,7 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
             <Icon name="retour" />
           </Link>
           <p className="entete__seance">
-            {workout.title ?? 'Séance libre'}
-            <span>{minutes} min</span>
+            {workout.title ?? 'Séance libre'} <span>{minutes} min</span>
           </p>
           <button className="entete__fin" type="button" onClick={() => setSheet('finish')}>
             Terminer
@@ -302,9 +302,13 @@ function ExerciseBlock({ exercise, pending, onEditSet, children }: ExerciseBlock
 /** Dernière fois et PR en deux blocs, comme la fiche. */
 function Reperes({ exercise, loading }: { exercise: LocalExercise; loading: boolean }) {
   const { previous } = exercise;
-  const empty = !previous ? (loading ? 'Chargement…' : 'Indisponible hors ligne') : 'Première fois';
+  const mode = useModeSquelette(!previous && loading);
+  // Pendant la lecture : une barre à la taille d'une série, annoncée une fois pour les deux blocs.
+  const empty = !previous ? (loading ? <Sq>00 kg × 00</Sq> : 'Indisponible hors ligne') : 'Première fois';
   return (
-    <section className="reperes" aria-label="Repères">
+    <ZoneSquelette value={mode}>
+    <section className="reperes" aria-label="Repères" aria-busy={enChargement(mode) || undefined}>
+      <StatutChargement mode={mode} libelle="Chargement de la dernière fois et du PR" />
       <div className="repere repere--derniere">
         <h2>Dernière fois</h2>
         <p className={previous?.last ? undefined : 'repere__vide'}>{previous?.last ? formatSet(previous.last.best) : empty}</p>
@@ -314,10 +318,23 @@ function Reperes({ exercise, loading }: { exercise: LocalExercise; loading: bool
         <p className={previous?.pr ? undefined : 'repere__vide'}>{previous?.pr ? formatSet(previous.pr) : empty}</p>
       </div>
     </section>
+    </ZoneSquelette>
   );
 }
 
-function SimpleScreen({ title, text, status = false, children }: { title: string; text: string; status?: boolean; children?: React.ReactNode }) {
+/** Lecture de la séance (téléphone ou serveur) : en-tête en place, une barre après 150 ms, annonce pour les lecteurs d'écran. */
+function ChargementSeance() {
+  const mode = useModeSquelette(true);
+  return (
+    <ZoneSquelette value={mode}>
+      <SimpleScreen title="Séance" text={<Sq>Lecture de la séance en cours</Sq>}>
+        <StatutChargement mode={mode} libelle="Chargement de la séance" />
+      </SimpleScreen>
+    </ZoneSquelette>
+  );
+}
+
+function SimpleScreen({ title, text, status = false, children }: { title: string; text: React.ReactNode; status?: boolean; children?: React.ReactNode }) {
   return (
     <div className="ecran-seance">
       <header className="entete entete--court zone-rouge">
@@ -360,7 +377,7 @@ function OtherWorkout({ id, hasActive }: { id: string; hasActive: boolean }) {
       }
     />
   );
-  if (query.isPending || canResume) return <SimpleScreen title="Séance" text="Chargement…" status />;
+  if (query.isPending || canResume) return <ChargementSeance />;
   if (query.error) {
     const notFound = query.error instanceof ApiError && query.error.status === 404;
     return (

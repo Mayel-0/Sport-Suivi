@@ -136,6 +136,30 @@ describe('séance proposée sur l’accueil', () => {
   });
 });
 
+describe('accueil : séance restée ouverte sur le serveur', () => {
+  it('le programme attend la réponse : le bloc « Reprendre » ne le pousse pas après coup', async () => {
+    const OUVERTE = { id: 'w9', startedAt: '2026-12-22T17:00:00.000Z', finishedAt: null, note: null, exerciseCount: 1, split: null, hasPr: false };
+    let repondre: (r: Response) => void = () => {};
+    const fetchMock = loggedIn({ 'GET /api/workouts/suggestion': ok(PULL) });
+    const servi = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url: string, init?: RequestInit) =>
+      url === '/api/workouts?active=true&limit=1' ? new Promise<Response>((r) => (repondre = r)) : servi(url, init),
+    );
+    renderAt('/');
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/workouts/suggestion', expect.anything()));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/workouts?active=true&limit=1', expect.anything()));
+    await new Promise((r) => setTimeout(r, 50)); // la proposition est arrivée, pas la séance ouverte
+    // Encore le gabarit : textes masqués, rien à toucher.
+    expect(screen.queryByText('Tirage horizontal')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Reprendre cette séance' })).toBeNull();
+
+    repondre(new Response(JSON.stringify({ items: [OUVERTE], total: 1 }), { status: 200 }));
+    expect(await screen.findByRole('link', { name: 'Reprendre cette séance' })).toBeInTheDocument();
+    expect(programme().getByText('Tirage horizontal')).toBeInTheDocument(); // arrivés ensemble
+  });
+});
+
 describe('accueil : dernière séance et séance en pause', () => {
   const LAST = {
     items: [
