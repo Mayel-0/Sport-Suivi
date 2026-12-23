@@ -1,4 +1,4 @@
-// Captures des écrans v4.1 (MAEL-473) : inscription et ses états, connexion, accueil sans séance.
+// Captures des écrans v4.1 (MAEL-473) : lancement, inscription et ses états, connexion, accueil sans séance.
 // Mêmes noms que les captures de Léa (docs/design/captures/v4) pour que compose.mjs les mette côte à côte.
 // Usage : node captures-v41.mjs <dossier de sortie brute>  (comptes CAPTURES_EMAIL et CAPTURES_VIDE)
 import { mkdirSync } from 'node:fs';
@@ -42,6 +42,17 @@ async function variante(w, h, theme) {
     await shot(etat ? `inscription-${etat}` : 'inscription');
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   };
+
+  // Lancement : /api/me retenu 2,5 s pour le voir (il n'apparaît qu'après 200 ms, en fondu de 160 ms).
+  await page.route('**/api/me', async (r) => {
+    await new Promise((fin) => setTimeout(fin, 2500));
+    await r.continue().catch(() => {});
+  });
+  await page.goto(`${APP}/login`);
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `${OUT}/lancement-${tag}.png` });
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await page.locator('#lancement').waitFor({ state: 'detached' });
 
   await page.goto(`${APP}/login`);
   await page.getByLabel('Email').waitFor();

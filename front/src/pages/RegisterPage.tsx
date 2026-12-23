@@ -3,6 +3,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { ApiError, apiPost, NetworkError, type Me } from '../api';
 import { ME_KEY, useMe } from '../auth';
+import { useFinLancement } from '../lancement';
 import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
 import type { TrameOptions } from '../ui/dessinTrame';
@@ -86,6 +87,7 @@ export function RegisterPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const me = useMe();
+  useFinLancement(!me.isPending);
   const online = useOnline();
 
   const register = useMutation({

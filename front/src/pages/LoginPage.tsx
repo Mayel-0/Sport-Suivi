@@ -3,6 +3,7 @@ import { useId, useRef, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { ApiError, apiPost, NetworkError, type Me } from '../api';
 import { ME_KEY, useMe } from '../auth';
+import { useFinLancement } from '../lancement';
 import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
 import { ChampMotDePasse, Marque } from './AuthParts';
@@ -27,6 +28,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/';
   const me = useMe();
+  useFinLancement(!me.isPending);
   const password = useRef<HTMLInputElement>(null);
 
   const login = useMutation({
