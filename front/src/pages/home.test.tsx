@@ -102,9 +102,12 @@ describe('séance proposée sur l’accueil', () => {
   it('sans historique, demande le groupe puis le propose', async () => {
     home(ok(CHOOSE));
     expect(await screen.findByRole('heading', { level: 1, name: 'Quel groupe\u00a0?' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Commencer' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Commencer une séance' })).toBeEnabled();
-    fireEvent.click(within(screen.getByRole('group', { name: 'Choisir le groupe' })).getByRole('button', { name: 'Dos / biceps' }));
+    expect(screen.getByText('Première séance')).toBeInTheDocument();
+    expect(screen.getByText('Choisis, l’app proposera la suite.')).toBeInTheDocument();
+    // Comme la maquette : quatre groupes, ni bouton d'action ni dernière séance.
+    expect(screen.queryByRole('button', { name: /^Commencer/ })).toBeNull();
+    const groupes = within(screen.getByRole('region', { name: 'Groupe du jour' }));
+    fireEvent.click(groupes.getByRole('button', { name: 'Dos / biceps' }));
     expect(await scene()).toBeInTheDocument();
     expect(programme().getByText('Tirage horizontal')).toBeInTheDocument();
   });

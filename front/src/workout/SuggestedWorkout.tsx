@@ -37,7 +37,7 @@ function useSuggestion(group: SplitSlug | undefined, local: LocalState) {
       return suggestion;
     },
     gcTime: 0, // l'historique a pu changer : jamais une proposition d'avant
-    // Hors ligne&nbsp;: la dernière proposition tout de suite, sans attendre trois essais.
+    // Hors ligne : la dernière proposition tout de suite, sans attendre trois essais.
     retry: (count, err) => !(err instanceof NetworkError) && count < 1,
   });
   const cached = !group && query.error instanceof NetworkError ? local.suggestion : undefined;
@@ -101,13 +101,16 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
     setRemoved([]);
     setChanging(false);
   };
-  const choices = split ? suggestion.splits.filter((s) => s.slug !== split.slug) : suggestion.splits;
+  const choices = suggestion.splits.filter((s) => s.slug !== split?.slug);
+  // Premier lancement (maquette accueil.html, état « choisir ») : pas de proposition, quatre gros boutons.
+  const first = !split;
 
   return (
     <>
       <Scene muscles={split?.muscles ?? []}>
         <h1 id="accueil-titre">{split ? split.name : 'Quel groupe\u00a0?'}</h1>
-        <p className="scene__pourquoi">{suggestion.reason}</p>
+        <p className="scene__pourquoi">{first ? 'Première séance' : suggestion.reason}</p>
+        {first && <p className="scene__detail">Choisis, l’app proposera la suite.</p>}
         {split && <p className="scene__detail">{plural(exercises.length, 'exercice')}</p>}
         {split && (
           <button className="scene__changer" type="button" aria-expanded={changing} onClick={() => setChanging(!changing)}>
@@ -123,20 +126,29 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
       )}
       {children}
 
-      {(changing || !split) && (
+      {first && (
+        <section className="groupes groupes--premiere" aria-labelledby="groupes-titre">
+          <h2 id="groupes-titre">Groupe du jour</h2>
+          {suggestion.splits.map((s) => (
+            <button key={s.slug} className="btn" type="button" onClick={() => choose(s.slug)} disabled={offline}>
+              {s.name}
+            </button>
+          ))}
+        </section>
+      )}
+
+      {split && changing && (
         <div className="groupes">
-          <div className="groupes__liste" role="group" aria-label={split ? 'Autre groupe' : 'Choisir le groupe'}>
+          <div className="groupes__liste" role="group" aria-label="Autre groupe">
             {choices.map((s) => (
               <button key={s.slug} className="btn" type="button" onClick={() => choose(s.slug)} disabled={offline}>
                 {s.name}
               </button>
             ))}
           </div>
-          {split && (
-            <button className="lien" type="button" onClick={onFree} disabled={starting}>
-              Séance libre, sans proposition
-            </button>
-          )}
+          <button className="lien" type="button" onClick={onFree} disabled={starting}>
+            Séance libre, sans proposition
+          </button>
         </div>
       )}
 
@@ -163,12 +175,10 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
       {after}
       <Bas
         action={
-          split ? (
+          split && (
             <button className="btn btn--action" type="button" onClick={() => onAccept(exercises, split)} disabled={starting}>
               Commencer
             </button>
-          ) : (
-            free
           )
         }
       />

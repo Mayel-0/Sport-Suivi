@@ -56,7 +56,11 @@ export function LoginPage() {
   const describedBy = login.error ? errorId : undefined;
   return (
     <div className="ecran-connexion">
-      <Marque ecran="connexion" />
+      <Marque>
+        Sport-
+        <br />
+        Suivi<span className="visuellement-cache"> : connexion</span>
+      </Marque>
 
       {login.error && (
         <div className="connexion__alerte">
@@ -81,12 +85,14 @@ export function LoginPage() {
         </div>
         <ChampMotDePasse inputRef={password} autoComplete="current-password" describedBy={describedBy} invalid={Boolean(login.error)} />
       </form>
-      <p className="note">
-        Pas encore de compte ? <Link to="/inscription">Créer un compte</Link>
-      </p>
 
       <Bas
         nav={false}
+        lien={
+          <>
+            Pas encore de compte&nbsp;?<Link to="/inscription">Créer un compte</Link>
+          </>
+        }
         action={
           <button className="btn btn--action" type="submit" form={formId} disabled={login.isPending}>
             {login.isPending ? 'Connexion…' : 'Se connecter'}
