@@ -211,7 +211,8 @@ describe('séance en cours sans réseau', () => {
     fireEvent.click(sheet.getByRole('button', { name: 'Échauffement', pressed: true }));
     fireEvent.click(sheet.getByRole('button', { name: 'Enregistrer' }));
     expect(await block.findByRole('button', { name: 'Corriger la série 1, 35 kg × 10' })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).toBeNull();
+    // La feuille se ferme après la mise à jour de la série : on attend sa fermeture.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     const { outbox, active } = await readState();
     expect(active!.exercises[0].sets[0]).toMatchObject({ weightKg: 35, reps: 10, isWarmup: false });
     expect(outbox.at(-1)).toMatchObject({ method: 'PATCH', body: { weightKg: 35, reps: 10, isWarmup: false } });
