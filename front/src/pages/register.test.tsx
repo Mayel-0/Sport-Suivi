@@ -118,10 +118,29 @@ describe('inscription', () => {
     expect(screen.getByLabelText('Email')).toHaveAttribute('readonly');
   });
 
-  it('coupure réseau : bandeau hors connexion, bouton bloqué', async () => {
-    await openRegister('network-error');
+  it('téléphone hors ligne : bandeau hors connexion, bouton bloqué, rien n’est envoyé', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const { fetchMock } = await openRegister();
     fillRegister('mael@test.fr', PASSWORD);
-    expect(await screen.findByText('Hors connexion. L’inscription demande le réseau.')).toBeInTheDocument();
+    expect(screen.getByText('Hors connexion. L’inscription demande le réseau.')).toBeInTheDocument();
     expect(submit()).toHaveAttribute('aria-disabled', 'true');
+    expect(registerCalls(fetchMock)).toHaveLength(0);
+    vi.restoreAllMocks();
+  });
+
+  it('coupure passagère en ligne : message, bouton actif, le renvoi passe sans rien retaper', async () => {
+    const { fetchMock, router } = await openRegister('network-error');
+    fillRegister('mael@test.fr', PASSWORD);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Serveur injoignable. Vérifie ta connexion puis réessaie.');
+    expect(screen.queryByText(/Hors connexion/)).toBeNull();
+    expect(submit()).not.toHaveAttribute('aria-disabled');
+    // Le réseau revient : même formulaire, un seul appui.
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+      url === '/api/auth/register' && init?.method === 'POST'
+        ? new Response(JSON.stringify(ME), { status: 201 })
+        : new Response(JSON.stringify({ error: 'Non connecté' }), { status: 401 }),
+    );
+    fireEvent.click(submit());
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   });
 });

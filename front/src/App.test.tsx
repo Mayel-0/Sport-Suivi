@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DELAI_REQUETE_MS } from './api';
 import { loggedIn, loggedOut, ME, mockApi, renderAt } from './test-utils';
 
 function fillLogin(email: string, password: string) {
@@ -33,6 +34,23 @@ describe('accès', () => {
     // Aux couleurs de l'app : le nom dans la bande rouge, « Réessayer » en bouton d'action sous le pouce.
     expect(screen.getByRole('heading', { level: 1, name: 'Sport-Suivi' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Réessayer' })).toHaveClass('btn', 'btn--action');
+  });
+});
+
+describe('serveur muet', () => {
+  it('la lecture du compte est coupée au bout de 10 s : page « Réessayer », pas « Chargement… » sans fin', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init?: RequestInit) => new Promise((_ok, ko) => init?.signal?.addEventListener('abort', () => ko(new DOMException('coupée', 'AbortError'))))),
+    );
+    renderAt('/');
+    expect(screen.getByRole('status')).toHaveTextContent('Chargement de ton compte');
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled()); // la requête part après le premier rendu
+    await vi.advanceTimersByTimeAsync(DELAI_REQUETE_MS);
+    vi.useRealTimers();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Le serveur ne répond pas');
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeEnabled();
   });
 });
 

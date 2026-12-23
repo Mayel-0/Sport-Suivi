@@ -54,6 +54,13 @@ function ErrorText({ err }: { err: Error }) {
     );
   }
   if (err instanceof ApiError && err.status === 400) return <>{err.message}.</>;
+  if (err instanceof NetworkError) {
+    return (
+      <>
+        <strong>Serveur injoignable.</strong> Vérifie ta connexion puis réessaie.
+      </>
+    );
+  }
   return <>Inscription impossible pour le moment. Réessaie dans un instant.</>;
 }
 
@@ -100,11 +107,13 @@ export function RegisterPage() {
 
   if (me.data && !me.error) return <Navigate to="/" replace />;
 
-  const offline = !online || register.error instanceof NetworkError;
+  // Bloqué seulement si le téléphone se sait hors ligne. Une coupure passagère en ligne (NetworkError)
+  // est dite, et le bouton reste actif : on peut renvoyer dès que le réseau revient.
+  const offline = !online;
   const full = isFull(register.error);
   const blocked = offline || isBlocking(register.error);
   const sending = register.isPending;
-  const alert = register.error && !(register.error instanceof NetworkError);
+  const alert = register.error && !offline;
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

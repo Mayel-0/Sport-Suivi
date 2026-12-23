@@ -1,3 +1,4 @@
+import { fetchLimite } from '../api';
 import { clearState, readState, transact, type Op } from './store';
 
 /**
@@ -22,9 +23,11 @@ async function apiBody(res: Response): Promise<{ error?: unknown } | undefined> 
 }
 
 async function send(op: Op): Promise<Outcome> {
-  let res: Response;
+  let res: Response | null;
   try {
-    res = await fetch(`/api${op.path}`, {
+    // Serveur muet : coupée au bout de 10 s, la requête reste en tête de file et repart avec le même
+    // identifiant (rien de perdu ; si le serveur l'avait faite, la rejouer ne crée pas de doublon).
+    res = await fetchLimite(`/api${op.path}`, {
       method: op.method,
       credentials: 'same-origin',
       headers: op.body === undefined ? undefined : { 'Content-Type': 'application/json' },
@@ -33,6 +36,7 @@ async function send(op: Op): Promise<Outcome> {
   } catch {
     return 'retry'; // pas de réseau
   }
+  if (!res) return 'retry';
   const body = await apiBody(res);
   // Pas une réponse de l'API (panne passagère d'un intermédiaire), même en 200 : à rejouer.
   if (!body) return 'retry';
