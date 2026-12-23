@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { Bas } from '../ui/Bas';
+import { enChargement, StatutChargement, ZoneSquelette, type ModeSquelette } from '../ui/Squelette';
 import { Trame, TRAME_COURTE } from '../ui/Trame';
 
 interface PageProps {
-  title: string;
+  title: ReactNode;
   children?: ReactNode;
   /** Bouton d'action du bas, au-dessus de la navigation. */
   action?: ReactNode;
@@ -12,12 +13,17 @@ interface PageProps {
   /** Élément avant le titre (bouton retour). */
   avant?: ReactNode;
   className?: string;
+  /** Gabarit de chargement : textes en barres (Sq), contenu inerte, annonce pour les lecteurs d'écran. */
+  squelette?: { mode: ModeSquelette; libelle: string };
 }
 
 /** Écran à en-tête court (aplat rouge, trame de 22 px) et navigation basse. */
-export function Page({ title, children, action, entete, avant, className }: PageProps) {
+export function Page({ title, children, action, entete, avant, className, squelette }: PageProps) {
+  const mode = squelette?.mode ?? null;
+  const occupe = enChargement(mode);
   return (
-    <div className={className ? `ecran ${className}` : 'ecran'}>
+    <ZoneSquelette value={mode}>
+    <div className={className ? `ecran ${className}` : 'ecran'} aria-busy={occupe || undefined}>
       <header className="tete zone-rouge">
         <div className="zone-rouge__aplat" />
         <Trame reglage={TRAME_COURTE} />
@@ -26,8 +32,12 @@ export function Page({ title, children, action, entete, avant, className }: Page
         <h1>{title}</h1>
         {entete}
       </header>
-      <main className="page">{children ?? <p className="etat">À venir.</p>}</main>
+      <main className="page" inert={occupe}>
+        {children ?? <p className="etat">À venir.</p>}
+      </main>
+      {squelette && <StatutChargement mode={mode} libelle={squelette.libelle} />}
       <Bas action={action} />
     </div>
+    </ZoneSquelette>
   );
 }

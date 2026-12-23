@@ -7,6 +7,7 @@ import { Bas } from '../ui/Bas';
 import { CorpsFiche } from '../ui/CorpsFiche';
 import type { TrameOptions } from '../ui/dessinTrame';
 import { Icon } from '../ui/Icon';
+import { enChargement, Sq, StatutChargement, useModeSquelette, ZoneSquelette, type ModeSquelette } from '../ui/Squelette';
 import { Trame } from '../ui/Trame';
 import { addExercise, startWorkout } from '../workout/actions';
 import { formatDay, formatKg, formatSet } from '../workout/format';
@@ -26,20 +27,44 @@ const TRAME_FICHE: TrameOptions = {
   pieds: { x: 0.28, rx: 0.25, bas: 16, ry: 26 },
 };
 
+const muscle = (slug: string, name: string): Muscle => ({ slug, name });
+/** Gabarit du chargement (fiche-machine.html, état « chargement ») : textes d'exemple, corps neutre. */
+const EXERCICE_FACTICE: Exercise = {
+  id: -1,
+  name: 'Presse pectorale',
+  originalName: null,
+  equipment: null,
+  equipmentName: 'Machine',
+  kind: 'weighted',
+  isCustom: false,
+  primaryMuscles: [muscle('chest', 'Pecs')],
+  secondaryMuscles: [muscle('shoulders', 'Épaules'), muscle('triceps', 'Triceps')],
+};
+const perf = (workoutId: string, date: string, weightKg: number, reps: number[]) => ({
+  workoutId,
+  date,
+  sets: reps.map((r) => ({ weightKg, reps: r })),
+  best: { weightKg, reps: Math.max(...reps) },
+});
+const HISTORIQUE_FACTICE = [
+  perf('a', '2026-12-19', 60, [8, 8, 7]),
+  perf('b', '2026-12-12', 60, [7, 7, 6]),
+  perf('c', '2026-12-05', 57.5, [8, 8, 7, 6]),
+  perf('d', '2026-12-02', 65, [5, 4, 4]),
+];
+const STATS_FACTICES: ExerciseStats = {
+  last: HISTORIQUE_FACTICE[0],
+  pr: { workoutId: 'd', date: '2026-12-02', weightKg: 65, reps: 5 },
+  e1rm: { workoutId: 'd', date: '2026-12-02', weightKg: 65, reps: 5, valueKg: 75.8 },
+  history: HISTORIQUE_FACTICE,
+};
+
 /** Fiche machine : corps (3D à la demande, 2D sinon), dernière fois, PR et historique. */
 export function ExercisePage() {
   const { id } = useParams();
   const { data: exercise, error, isPending, refetch } = useExercise(id);
 
-  if (isPending) {
-    return (
-      <Page title="Fiche machine" avant={<RetourCatalogue />}>
-        <p className="etat" role="status">
-          Chargement…
-        </p>
-      </Page>
-    );
-  }
+  if (isPending) return <Fiche exercise={EXERCICE_FACTICE} enAttente />;
   if (error) {
     const notFound = error instanceof ApiError && error.status === 404;
     return (
@@ -74,12 +99,17 @@ function RetourCatalogue({ className = 'btn-ico tete__retour' }: { className?: s
   );
 }
 
-function Fiche({ exercise }: { exercise: Exercise }) {
-  const stats = useExerciseStats(exercise.id);
+/** enAttente : l'exercice n'est pas arrivé, la fiche montre son gabarit (même composant, pas de remontage). */
+function Fiche({ exercise, enAttente = false }: { exercise: Exercise; enAttente?: boolean }) {
+  const stats = useExerciseStats(enAttente ? undefined : exercise.id);
+  const modeFiche = useModeSquelette(enAttente);
+  const modePerf = useModeSquelette(enAttente || stats.isPending);
+  const perfEnAttente = enAttente || stats.isPending;
   const [choisi, setChoisi] = useState<string | null>(null);
   const [troisD, setTroisD] = useState(false);
-  const principal = exercise.primaryMuscles.map((m) => m.slug);
-  const secondaires = exercise.secondaryMuscles.map((m) => m.slug);
+  // Corps neutre tant que l'exercice n'est pas là.
+  const principal = enAttente ? [] : exercise.primaryMuscles.map((m) => m.slug);
+  const secondaires = enAttente ? [] : exercise.secondaryMuscles.map((m) => m.slug);
   const tous = [...exercise.primaryMuscles, ...exercise.secondaryMuscles];
 
   const touche = (() => {
@@ -94,7 +124,9 @@ function Fiche({ exercise }: { exercise: Exercise }) {
   const description = `Corps ${troisD ? 'en 3D' : 'de face ou de dos'}${couleurs.length ? ` : ${couleurs.join(', ')}` : ''}`;
 
   return (
-    <div className="ecran-fiche">
+    <div className="ecran-fiche" aria-busy={enChargement(modePerf) || undefined}>
+      <StatutChargement mode={modePerf} libelle="Chargement de la fiche" />
+      <ZoneSquelette value={modeFiche}>
       <section className={exercise.name.length > NOM_LONG ? 'fiche fiche--long zone-rouge' : 'fiche zone-rouge'} aria-labelledby="fiche-titre">
         <div className="zone-rouge__aplat" />
         <Trame reglage={TRAME_FICHE} />
@@ -106,9 +138,13 @@ function Fiche({ exercise }: { exercise: Exercise }) {
           onToucher={(code) => setChoisi(code && tous.some((m) => m.slug === code) ? code : null)}
           onMode={setTroisD}
           description={description}
+          enAttente={enAttente}
         />
-        <div className="infos">
-          <h1 id="fiche-titre">{exercise.name}</h1>
+        {/* Nouveau bloc à l'arrivée : le texte est remplacé (fondu), pas déplacé, même si le nom est plus long. */}
+        <div className="infos" inert={enAttente} key={enAttente ? 'gabarit' : 'fiche'}>
+          <h1 id="fiche-titre">
+            <Sq rouge>{exercise.name}</Sq>
+          </h1>
           <div className="muscles">
             <MuscleGroup titre="Principal" couleur="principal" muscles={exercise.primaryMuscles} choisi={choisi} onChoisir={setChoisi} />
             <MuscleGroup titre="Secondaires" couleur="secondaire" muscles={exercise.secondaryMuscles} choisi={choisi} onChoisir={setChoisi} />
@@ -118,6 +154,7 @@ function Fiche({ exercise }: { exercise: Exercise }) {
           </p>
         </div>
       </section>
+      </ZoneSquelette>
 
       {stats.error ? (
         <div className="fiche__alerte">
@@ -133,13 +170,19 @@ function Fiche({ exercise }: { exercise: Exercise }) {
           </Alerte>
         </div>
       ) : (
-        <Perf stats={stats.data} exercise={exercise} loading={stats.isPending} />
+        <Perf key={perfEnAttente ? 'perf-gabarit' : 'perf'} stats={perfEnAttente ? STATS_FACTICES : stats.data} exercise={exercise} mode={modePerf} />
       )}
-      <p className="fiche__note">
-        {[exercise.equipmentName, exercise.isCustom && 'ma machine'].filter(Boolean).join(' · ')}
+      <p className="fiche__note" key={perfEnAttente ? 'note-gabarit' : 'note'}>
+        <ZoneSquelette value={modeFiche}>
+          <Sq>{[exercise.equipmentName, exercise.isCustom && 'ma machine'].filter(Boolean).join(' · ')}</Sq>
+        </ZoneSquelette>
       </p>
-      {stats.data && <Historique stats={stats.data} exercise={exercise} />}
-      <Bas action={<AjouterALaSeance exercise={exercise} />} />
+      {perfEnAttente ? (
+        <Historique key="historique-gabarit" stats={STATS_FACTICES} exercise={exercise} mode={modePerf} />
+      ) : (
+        stats.data && <Historique stats={stats.data} exercise={exercise} mode={modePerf} />
+      )}
+      <Bas action={<AjouterALaSeance exercise={exercise} enAttente={enAttente} />} />
     </div>
   );
 }
@@ -162,7 +205,7 @@ function MuscleGroup({ titre, couleur, muscles, choisi, onChoisir }: MuscleGroup
       </h2>
       {muscles.map((m) => (
         <button key={m.slug} type="button" aria-pressed={choisi === m.slug} onClick={() => onChoisir(m.slug)}>
-          {nom(m)}
+          <Sq>{nom(m)}</Sq>
         </button>
       ))}
     </div>
@@ -173,56 +216,88 @@ function MuscleGroup({ titre, couleur, muscles, choisi, onChoisir }: MuscleGroup
 function Valeur({ kg, reps }: { kg: number | null; reps: number }) {
   return kg === null ? (
     <p className="perf__val">
-      {reps} <small>reps</small>
+      <Sq>
+        {reps} <small>reps</small>
+      </Sq>
     </p>
   ) : (
     <p className="perf__val">
-      {formatKg(kg).replace(' kg', '')} <small>kg</small>
+      <Sq>
+        {formatKg(kg).replace(' kg', '')} <small>kg</small>
+      </Sq>
     </p>
   );
 }
 
-function Perf({ stats, exercise, loading }: { stats: ExerciseStats | undefined; exercise: Exercise; loading: boolean }) {
-  const vide = loading ? 'Chargement…' : 'Première fois';
+interface PerfProps {
+  stats: ExerciseStats | undefined;
+  exercise: Exercise;
+  mode: ModeSquelette;
+}
+
+function Perf({ stats, exercise, mode }: PerfProps) {
   const last = stats?.last;
   const pr = stats?.pr;
   return (
-    <section className="perf" aria-label="Repères">
-      <div className="perf__bloc perf__bloc--derniere">
-        <h2>
-          Dernière fois {last && <span>{formatDay(last.date)}</span>}
-        </h2>
-        {last ? (
-          <>
-            <Valeur kg={last.best.weightKg} reps={last.best.reps} />
-            <p className="perf__detail">{exercise.kind === 'bodyweight' ? last.sets.map((s) => s.reps).join(', ') : `${last.sets.map((s) => s.reps).join(', ')} reps`}</p>
-          </>
-        ) : (
-          <p className="perf__vide">{vide}</p>
-        )}
-      </div>
-      <div className="perf__bloc perf__bloc--pr">
-        <h2>
-          PR {pr && <span>{formatDay(pr.date)}</span>}
-        </h2>
-        {pr ? (
-          <>
-            <Valeur kg={pr.weightKg} reps={pr.reps} />
-            {pr.weightKg !== null && <p className="perf__detail">{pr.reps} reps</p>}
-            {exercise.kind === 'weighted' && stats?.e1rm && <p className="perf__detail">1RM estimé {formatKg(stats.e1rm.valueKg)}</p>}
-          </>
-        ) : (
-          <p className="perf__vide">{vide}</p>
-        )}
-      </div>
-    </section>
+    <ZoneSquelette value={mode}>
+      <section className="perf" aria-label="Repères" inert={enChargement(mode)}>
+        <div className="perf__bloc perf__bloc--derniere">
+          <h2>
+            Dernière fois{' '}
+            {last && (
+              <span>
+                <Sq>{formatDay(last.date)}</Sq>
+              </span>
+            )}
+          </h2>
+          {last ? (
+            <>
+              <Valeur kg={last.best.weightKg} reps={last.best.reps} />
+              <p className="perf__detail">
+                <Sq>{exercise.kind === 'bodyweight' ? last.sets.map((s) => s.reps).join(', ') : `${last.sets.map((s) => s.reps).join(', ')} reps`}</Sq>
+              </p>
+            </>
+          ) : (
+            <p className="perf__vide">Première fois</p>
+          )}
+        </div>
+        <div className="perf__bloc perf__bloc--pr">
+          <h2>
+            PR{' '}
+            {pr && (
+              <span>
+                <Sq>{formatDay(pr.date)}</Sq>
+              </span>
+            )}
+          </h2>
+          {pr ? (
+            <>
+              <Valeur kg={pr.weightKg} reps={pr.reps} />
+              {pr.weightKg !== null && (
+                <p className="perf__detail">
+                  <Sq>{pr.reps} reps</Sq>
+                </p>
+              )}
+              {exercise.kind === 'weighted' && stats?.e1rm && (
+                <p className="perf__detail">
+                  <Sq>1RM estimé {formatKg(stats.e1rm.valueKg)}</Sq>
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="perf__vide">Première fois</p>
+          )}
+        </div>
+      </section>
+    </ZoneSquelette>
   );
 }
 
-function Historique({ stats, exercise }: { stats: ExerciseStats; exercise: Exercise }) {
+function Historique({ stats, exercise, mode }: { stats: ExerciseStats; exercise: Exercise; mode: ModeSquelette }) {
   if (!stats.history.length) return null;
   return (
-    <section className="historique" aria-labelledby="fiche-historique">
+    <ZoneSquelette value={mode}>
+    <section className="historique" aria-labelledby="fiche-historique" inert={enChargement(mode)}>
       <h2 id="fiche-historique">Historique</h2>
       <table>
         <thead>
@@ -241,29 +316,37 @@ function Historique({ stats, exercise }: { stats: ExerciseStats; exercise: Exerc
             return (
               <tr key={h.workoutId}>
                 <td>
-                  <Link to={`/historique/${h.workoutId}`}>{formatDay(h.date)}</Link>
+                  <Sq>
+                    <Link to={`/historique/${h.workoutId}`}>{formatDay(h.date)}</Link>
+                  </Sq>
                 </td>
                 <td className={isPr ? 'pr' : undefined}>
-                  {formatSet(isPr && stats.pr ? stats.pr : best).replace(' kg', '')}
-                  {isPr && <span className="visuellement-cache"> (PR)</span>}
+                  <Sq>
+                    {formatSet(isPr && stats.pr ? stats.pr : best).replace(' kg', '')}
+                    {isPr && <span className="visuellement-cache"> (PR)</span>}
+                  </Sq>
                 </td>
-                <td className="droite">{h.sets.length}</td>
+                <td className="droite">
+                  <Sq>{h.sets.length}</Sq>
+                </td>
               </tr>
             );
           })}
         </tbody>
       </table>
     </section>
+    </ZoneSquelette>
   );
 }
 
 /** Ajoute l'exercice à la séance en cours, ou en commence une avec lui. */
-function AjouterALaSeance({ exercise }: { exercise: Exercise }) {
+function AjouterALaSeance({ exercise, enAttente }: { exercise: Exercise; enAttente: boolean }) {
   const local = useLocalState();
   const navigate = useNavigate();
   const [failed, setFailed] = useState(false);
   const deja = local?.active?.exercises.some((e) => e.exerciseId === exercise.id);
   const ajouter = async () => {
+    if (enAttente) return; // exercice pas encore arrivé
     setFailed(false);
     try {
       const workout = local?.active ?? (await startWorkout());
@@ -278,7 +361,7 @@ function AjouterALaSeance({ exercise }: { exercise: Exercise }) {
       {failed && (
         <Alerte bloc>Exercice non ajouté&nbsp;: le téléphone n’a pas pu l’enregistrer. Réessaie.</Alerte>
       )}
-      <button className="btn btn--action" type="button" onClick={() => void ajouter()} disabled={!local}>
+      <button className="btn btn--action" type="button" onClick={() => void ajouter()} disabled={!local} aria-disabled={enAttente || undefined}>
         {deja ? 'Voir dans la séance' : 'Ajouter à la séance'}
       </button>
     </>

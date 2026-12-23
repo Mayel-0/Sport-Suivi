@@ -11,7 +11,15 @@
   .retour { position: absolute; left: 8px; top: var(--haut); color: var(--c-sur-rouge); z-index: 3; }
   .corps3d { position: absolute; left: 0; top: calc(var(--haut) + 25px); bottom: 0; width: 56%; z-index: 2; }
   .corps3d canvas { width: 100%; height: 100%; display: block; cursor: grab; user-select: none; -webkit-user-select: none; }
-  .corps3d .corps { padding: 6px 0 14px; }
+  .corps3d .corps { padding: 6px 0 14px; position: absolute; inset: 0; }
+  // Fondu croisé 2D → 3D (handoff v4.1) : la 3D se pose à opacity 0 sous le 2D, puis 250 ms ease-out.
+  .corps3d[data-mode="2d"] canvas { opacity: 0; }
+  .corps3d[data-mode="3d"] canvas { animation: m-fondu 250ms ease-out; }
+  .corps3d[data-mode="3d"] > .corps { animation: m-efface 250ms ease-out forwards; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .corps3d[data-mode="3d"] canvas { animation: m-fondu 120ms linear; }
+    .corps3d[data-mode="3d"] > .corps { animation: m-efface 120ms linear forwards; }
+  }
   .infos { display: contents; }
   .infos > * { grid-column: 2; margin-right: 16px; position: relative; z-index: 3; pointer-events: none; }
   .infos h1 { grid-row: 1; min-height: var(--rouge); padding: var(--haut) 0 14px; display: flex; flex-direction: column; justify-content: flex-end; font: 700 2.5rem/.94 var(--f-chiffres); color: var(--c-sur-rouge); hyphens: manual; overflow-wrap: break-word; }

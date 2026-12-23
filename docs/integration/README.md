@@ -42,3 +42,24 @@ node ecrans.mjs [/tmp/debordements]                    # contrôle des débordem
 ## Contrôle des débordements
 
 `captures.mjs` s'arrête si un texte dépasse le haut de la page ou sort de l'écran, ou si un signe de ponctuation (« ? », « ! », « : »…) se retrouve seul en début de ligne (`outils/debordements.mjs`). `ecrans.mjs` fait le même contrôle sur tous les écrans, à 360, 375, 393 et 430 px de large et 550 et 660 px de haut (iPhone avec les barres du navigateur), texte normal et agrandi à 125 %, plus le zoom 125 % de Safari (314 px). Il prend les noms les plus longs du catalogue (58 caractères, « Hyperextensions ») et l'accueil d'un compte sans séance (`CAPTURES_VIDE`). Il sort en erreur s'il en trouve un et enregistre une capture de chaque cas fautif si on lui donne un dossier.
+
+## Maquettes v4.1 (MAEL-473)
+
+Planches ajoutées : `lancement`, `inscription` et ses états (`-vide`, `-court`, `-email-pris`, `-tentatives`, `-complet`, `-envoi`, `-hors-ligne`), `accueil-choisir`, et les squelettes `accueil-chargement`, `catalogue-chargement`, `fiche-machine-chargement`, `historique-chargement`, `seance-detail-chargement`. Scripts : `captures-v41.mjs`, `mesures-v41.mjs` (détail dans `mesures-v41.md`), `cls-v41.mjs` (détail dans `cls-v41.md`).
+
+### Squelettes
+
+Chaque écran rend son vrai gabarit avec des données d'exemple, textes derrière une barre (`ui/Squelette.tsx`, styles de Léa dans `styles/_squelette.scss`). Rien ne se voit si les données arrivent en moins de 150 ms ou sont en cache. À l'arrivée, les textes apparaissent en fondu (160 ms).
+
+CLS mesuré sur le build de production, API retardée de 800 ms puis de 100 ms : entre 0 et 0,0005 sur les cinq écrans (seuil « bon » : 0,1). Ce qui reste vient du chargement de la police, avant l'arrivée des données. Pour y arriver :
+
+- l'accueil reprend la dernière proposition reçue comme gabarit, donc le même nombre d'exercices. Sur un téléphone qui n'en a jamais reçu, la dernière séance n'apparaît qu'avec la vraie proposition ;
+- les blocs dont la taille dépend des données (texte de la fiche, repères, listes) sont remplacés à l'arrivée, pas déplacés ;
+- le bouton « Supprimer la séance » attend la séance, sa place dépend du nombre d'exercices ;
+- la rangée des groupes du catalogue garde sa hauteur avant leur arrivée.
+
+Écarts avec les maquettes de chargement, tous expliqués :
+
+- la fiche (historique 60 px plus bas) et le détail d'une séance ont déjà ces écarts une fois chargés. Le détail n'a pas encore été repris sur `seance-detail.html` ;
+- la police de quelques barres diffère (texte invisible, sans effet) ;
+- à l'accueil, la dernière séance n'a pas de barre sur un navigateur neuf (voir plus haut).

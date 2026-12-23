@@ -27,6 +27,33 @@ const ECRANS = [
     nom: 'accueil-choisir', maq: 'accueil.html?etat=choisir', app: '/', compte: process.env.CAPTURES_VIDE,
     el: [['.scene .zone-rouge__aplat', 'aplat'], ['.scene h1', 'titre'], ['.scene__pourquoi', 'raison'], ['.scene__detail', 'détail'], ['.groupes h2', 'Groupe du jour'], ['.groupes .btn', '1er groupe'], ['.nav-bas', 'navigation']],
   },
+  // Squelettes : l'API concernée ne répond pas, l'écran reste sur son gabarit de chargement.
+  // Sélecteur [maquette, app] quand les deux diffèrent (ids de la maquette).
+  {
+    nom: 'accueil-chargement', maq: 'accueil.html?etat=chargement', app: '/', compte: process.env.CAPTURES_EMAIL,
+    attente: [/\/api\/workouts\/suggestion/, /\/api\/workouts\?limit=5$/],
+    el: [['.scene h1 .sq', 'titre'], ['.scene__pourquoi .sq', 'raison'], ['.scene__detail .sq', 'détail'], ['.scene__changer .sq', 'changer'], ['.programme li > span .sq', '1er exercice'], ['.programme li > b .sq', '1re perf'], ['.derniere p .sq', 'dernière séance']],
+  },
+  {
+    nom: 'catalogue-chargement', maq: 'catalogue.html?etat=chargement', app: '/exercices', compte: process.env.CAPTURES_EMAIL,
+    attente: [/\/api\/exercises\?/],
+    el: [['.liste h2 .sq', 'titre de section'], ['.liste a > span > .sq', '1re machine'], ['.liste a > b .sq', '1re perf'], ['.liste a .corps', '1er corps']],
+  },
+  {
+    nom: 'fiche-chargement', maq: 'fiche-machine.html?etat=chargement&secours=1', app: '/exercices/1', compte: process.env.CAPTURES_EMAIL,
+    attente: [/\/api\/exercises\/\d+(\/stats)?$/],
+    el: [[['#titre .sq', '#fiche-titre .sq'], 'titre'], ['.muscles button .sq', '1er muscle'], ['.perf__bloc--derniere h2 .sq', 'date dernière fois'], ['.perf__bloc--derniere .perf__val .sq', 'dernière fois'], ['.perf__bloc--pr .perf__val .sq', 'PR'], ['.perf__bloc--derniere .perf__detail .sq', 'détail'], ['.historique tbody td .sq', '1re ligne']],
+  },
+  {
+    nom: 'historique-chargement', maq: 'historique.html?etat=chargement', app: '/historique', compte: process.env.CAPTURES_EMAIL,
+    attente: [/\/api\/workouts\?/],
+    el: [[['#compte .sq', '.mois__tete p .sq'], 'compte'], ['.seances time .sq', 'jour'], ['.seances time small .sq', 'date'], ['.seances a > span .sq', 'séance'], ['.grille', 'mois']],
+  },
+  {
+    nom: 'seance-detail-chargement', maq: 'seance-detail.html?etat=chargement', app: '/historique/00000000-0000-4000-8000-000000000000', compte: process.env.CAPTURES_EMAIL,
+    attente: [/\/api\/workouts\/[0-9a-f-]+$/],
+    el: [[['#titre .sq', '.tete h1 .sq'], 'titre'], [['#quand .sq', '.tete__sous .sq'], 'quand'], [['.exo h2 .sq', '.detail__exo h2 .sq'], '1er exercice'], [['.exo li:not(.echauffement) .sq', '.detail__exo li:not(.echauffement) .sq'], '1re série']],
+  },
 ];
 
 const REFUS = { 'email-pris': [409, 'Un compte existe déjà avec cet email. Connecte-toi.'], complet: [403, 'Les inscriptions sont complètes pour le moment.'] };
@@ -66,6 +93,7 @@ for (const [w, h, theme] of [[390, 844, 'sombre'], [360, 780, 'clair']]) {
     }
     const app = await ctx.newPage();
     const maq = await ctx.newPage();
+    for (const motif of e.attente ?? []) await app.route(motif, () => {}); // jamais de réponse
     // Maquette d'abord : l'état « hors ligne » coupe le réseau du contexte.
     await maq.goto(`${MAQ}/${e.maq}${e.maq.includes('?') ? '&' : '?'}theme=${theme}`);
     await maq.waitForTimeout(800);
@@ -75,8 +103,9 @@ for (const [w, h, theme] of [[390, 844, 'sombre'], [360, 780, 'clair']]) {
     await app.evaluate(() => document.fonts.ready);
     await app.waitForTimeout(800);
     for (const [sel, label] of e.el) {
-      const m = await mesurer(maq, sel);
-      const a = await mesurer(app, sel);
+      const [selMaq, selApp] = Array.isArray(sel) ? sel : [sel, sel];
+      const m = await mesurer(maq, selMaq);
+      const a = await mesurer(app, selApp);
       if (!m || !a) {
         lignes.push(`| ${e.nom} | ${w} ${theme} | ${label} | ${m ? '' : 'absent maquette'} ${a ? '' : 'absent app'} | | | |`);
         ecarts++;

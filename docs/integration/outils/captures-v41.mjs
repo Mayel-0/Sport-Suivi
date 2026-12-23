@@ -1,4 +1,4 @@
-// Captures des écrans v4.1 (MAEL-473) : lancement, inscription et ses états, connexion, accueil sans séance.
+// Captures des écrans v4.1 (MAEL-473) : lancement, inscription et ses états, connexion, accueil sans séance, squelettes.
 // Mêmes noms que les captures de Léa (docs/design/captures/v4) pour que compose.mjs les mette côte à côte.
 // Usage : node captures-v41.mjs <dossier de sortie brute>  (comptes CAPTURES_EMAIL et CAPTURES_VIDE)
 import { mkdirSync } from 'node:fs';
@@ -77,6 +77,25 @@ async function variante(w, h, theme) {
   await page.goto(`${APP}/`);
   await page.getByRole('region', { name: 'Groupe du jour' }).waitFor();
   await shot('accueil-choisir');
+
+  // Squelettes : l'API de l'écran ne répond pas. Mouvement réduit pour une barre figée (pas en pleine respiration).
+  await ctx.request.post(`${APP}/api/auth/login`, { headers, data: { email: process.env.CAPTURES_EMAIL, password: MDP } });
+  await ctx.request.patch(`${APP}/api/me`, { headers, data: { theme: theme === 'sombre' ? 'dark' : 'light' } });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const { items } = await (await ctx.request.get(`${APP}/api/workouts?limit=1`)).json();
+  for (const [nom, chemin, motif] of [
+    ['accueil-chargement', '/', /\/api\/workouts(\/suggestion|\?limit=5$)/],
+    ['catalogue-chargement', '/exercices', /\/api\/exercises\?/],
+    ['fiche-machine-chargement', '/exercices/386', /\/api\/exercises\/\d+(\/stats)?$/],
+    ['historique-chargement', '/historique', /\/api\/workouts\?/],
+    ['seance-detail-chargement', `/historique/${items[0].id}`, /\/api\/workouts\/[0-9a-f-]{36}$/],
+  ]) {
+    await page.route(motif, () => {}); // jamais de réponse
+    await page.goto(APP + chemin);
+    await page.locator('.sq:not(.sq--attente)').first().waitFor();
+    await shot(nom);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  }
   await ctx.close();
 }
 

@@ -6,12 +6,37 @@ import { CreateExerciseSheet } from './CreateExerciseSheet';
 import { Alerte } from '../ui/Alerte';
 import { Corps2D, VUE_PAR_MUSCLE } from '../ui/Corps2D';
 import { Icon } from '../ui/Icon';
+import { Sq, StatutChargement, useModeSquelette, ZoneSquelette } from '../ui/Squelette';
 import { formatSet } from '../workout/format';
 import { MATERIEL, NOM_COURT } from '../muscles';
 import { Page } from './Page';
 
 const SEARCH_DELAY_MS = 300;
 type Filtre = 'q' | 'muscle' | 'equipment';
+
+const facticeExo = (id: number, name: string, equipmentName: string, last: Exercise['last'] = null): Exercise => ({
+  id,
+  name,
+  originalName: null,
+  equipment: null,
+  equipmentName,
+  kind: 'weighted',
+  isCustom: false,
+  primaryMuscles: [],
+  secondaryMuscles: [],
+  last,
+});
+/** Gabarit du chargement (catalogue.html, état « chargement ») : corps neutres, textes en barres. */
+const FAITS_FACTICES = [
+  facticeExo(-1, 'Presse pectorale', 'Machine', { weightKg: 60, reps: 8 }),
+  facticeExo(-2, 'Développé couché', 'Barre', { weightKg: 70, reps: 5 }),
+  facticeExo(-3, 'Écarté à la poulie', 'Poulie', { weightKg: 15, reps: 12 }),
+];
+const AUTRES_FACTICES = [
+  facticeExo(-4, 'Développé couché incliné haltères', 'Haltères'),
+  facticeExo(-5, 'Pompes', 'Poids du corps'),
+  facticeExo(-6, 'Pec deck', 'Machine'),
+];
 
 /** Catalogue. Les filtres vivent dans l'URL : retour depuis une fiche = même liste. */
 export function ExercisesPage() {
@@ -22,6 +47,7 @@ export function ExercisesPage() {
   const search = useExerciseSearch({ q: useDebounced(q.trim(), SEARCH_DELAY_MS), muscle, equipment });
   const { data: groups } = useMuscleGroups();
   const [creating, setCreating] = useState(false);
+  const mode = useModeSquelette(search.isPending);
 
   const setFilter = (name: Filtre, value: string) =>
     setParams(
@@ -77,9 +103,13 @@ export function ExercisesPage() {
       </div>
 
       {search.isPending && (
-        <p className="etat" role="status">
-          Chargement…
-        </p>
+        <ZoneSquelette value={mode}>
+          <div className="liste" key="squelette" aria-busy="true" inert>
+            <ListeSection titre="Déjà faits" items={FAITS_FACTICES} />
+            <ListeSection titre="Les autres" items={AUTRES_FACTICES} />
+          </div>
+          <StatutChargement mode={mode} libelle="Chargement des exercices" />
+        </ZoneSquelette>
       )}
       {search.isError && !search.data && (
         <div className="etat">
@@ -111,11 +141,19 @@ export function ExercisesPage() {
       )}
       {items.length > 0 && (
         <div className="liste">
-          <ListeSection titre="Déjà faits" items={faits} />
-          <ListeSection titre="Les autres" items={autres} />
+          <ZoneSquelette value={mode}>
+            <ListeSection titre="Déjà faits" items={faits} />
+            <ListeSection titre="Les autres" items={autres} />
+          </ZoneSquelette>
           {search.hasNextPage && (
-            <button className="btn btn--neutre plus" type="button" onClick={() => search.fetchNextPage()} disabled={search.isFetchingNextPage}>
-              {search.isFetchingNextPage ? 'Chargement…' : 'Afficher plus'}
+            <button
+              className="btn btn--neutre plus"
+              type="button"
+              onClick={() => search.fetchNextPage()}
+              disabled={search.isFetchingNextPage}
+              aria-busy={search.isFetchingNextPage || undefined}
+            >
+              Afficher plus
             </button>
           )}
           {search.isFetchNextPageError && <Alerte bloc>{loadErrorText(search.error)}</Alerte>}
@@ -134,7 +172,9 @@ function ListeSection({ titre, items }: { titre: string; items: Exercise[] }) {
   const id = `liste-${titre === 'Déjà faits' ? 'faits' : 'autres'}`;
   return (
     <section aria-labelledby={id}>
-      <h2 id={id}>{titre}</h2>
+      <h2 id={id}>
+        <Sq>{titre}</Sq>
+      </h2>
       <ul>
         {items.map((exercise) => (
           <li key={exercise.id}>
@@ -145,10 +185,16 @@ function ListeSection({ titre, items }: { titre: string; items: Exercise[] }) {
                 vues={[VUE_PAR_MUSCLE[exercise.primaryMuscles[0]?.slug] ?? 'face']}
               />
               <span>
-                {exercise.name}
-                <small>{[exercise.equipmentName, exercise.isCustom && 'ma machine'].filter(Boolean).join(' · ')}</small>
+                <Sq>
+                  {exercise.name}
+                  <small>{[exercise.equipmentName, exercise.isCustom && 'ma machine'].filter(Boolean).join(' · ')}</small>
+                </Sq>
               </span>
-              {exercise.last && <b>{formatSet(exercise.last)}</b>}
+              {exercise.last && (
+                <b>
+                  <Sq>{formatSet(exercise.last)}</Sq>
+                </b>
+              )}
             </Link>
           </li>
         ))}

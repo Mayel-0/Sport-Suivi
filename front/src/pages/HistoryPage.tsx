@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { apiGet, loadErrorText, type WorkoutPage } from '../api';
 import { useWorkoutHistory } from '../history/queries';
 import { Alerte } from '../ui/Alerte';
+import { Sq, useModeSquelette, ZoneSquelette } from '../ui/Squelette';
 import { Page } from './Page';
 
 const MONTH_MAX = 100; // une séance par jour au plus, en pratique
@@ -18,18 +19,36 @@ const JOURS = [
 
 type Item = WorkoutPage['items'][number];
 
+/** Gabarit du chargement (historique.html, état « chargement ») : 8 séances, textes en barres. */
+const SEANCES_FACTICES: Item[] = (
+  [
+    [19, 'Pecs / triceps'],
+    [16, 'Jambes'],
+    [13, 'Dos / biceps'],
+    [11, 'Pecs / triceps'],
+    [9, 'Épaules / abdos'],
+    [6, 'Jambes'],
+    [4, 'Dos / biceps'],
+    [2, 'Pecs / triceps'],
+  ] as const
+).map(([jour, name]) => ({
+  id: `factice-${jour}`,
+  startedAt: `2026-12-${String(jour).padStart(2, '0')}T18:00:00`,
+  finishedAt: `2026-12-${String(jour).padStart(2, '0')}T19:00:00`,
+  note: null,
+  exerciseCount: 4,
+  split: { slug: 'push', name },
+  hasPr: false,
+}));
+
 /** Séances passées : le mois en points (un par jour), puis la liste, la plus récente d'abord. */
 export function HistoryPage() {
   const { data, error, isPending, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useWorkoutHistory();
-  const workouts = data?.pages.flatMap((p) => p.items) ?? [];
+  const workouts = isPending ? SEANCES_FACTICES : (data?.pages.flatMap((p) => p.items) ?? []);
+  const mode = useModeSquelette(isPending);
 
   return (
-    <Page title="Historique" className="ecran-historique">
-      {isPending && (
-        <p className="etat" role="status">
-          Chargement…
-        </p>
-      )}
+    <Page title="Historique" className="ecran-historique" squelette={{ mode, libelle: 'Chargement de l’historique' }}>
       {error && !data && (
         <div className="etat">
           <Alerte
@@ -44,7 +63,7 @@ export function HistoryPage() {
           </Alerte>
         </div>
       )}
-      {data && (
+      {(isPending || data) && (
         <>
           <Mois vide={workouts.length === 0} />
           {workouts.length === 0 ? (
@@ -60,14 +79,20 @@ export function HistoryPage() {
               <h2 id="seances-titre" className="visuellement-cache">
                 Séances
               </h2>
-              <ol aria-label="Séances passées">
+              <ol aria-label="Séances passées" key={isPending ? 'squelette' : 'liste'}>
                 {workouts.map((w) => (
                   <SeanceLigne key={w.id} workout={w} />
                 ))}
               </ol>
               {hasNextPage && (
-                <button className="btn btn--neutre plus" type="button" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
-                  {isFetchingNextPage ? 'Chargement…' : 'Voir plus'}
+                <button
+                  className="btn btn--neutre plus"
+                  type="button"
+                  onClick={() => fetchNextPage()}
+                  disabled={isFetchingNextPage}
+                  aria-busy={isFetchingNextPage || undefined}
+                >
+                  Voir plus
                 </button>
               )}
               {error && <Alerte bloc>{loadErrorText(error)}</Alerte>}
@@ -85,16 +110,21 @@ function SeanceLigne({ workout: w }: { workout: Item }) {
   const mois = d.toLocaleDateString('fr-FR', { month: 'short' });
   return (
     <li>
-      <Link to={`/historique/${w.id}`}>
+      {/* Le nombre d'exercices sert au gabarit du détail pendant son chargement. */}
+      <Link to={`/historique/${w.id}`} state={{ exercices: w.exerciseCount }}>
         <time dateTime={w.startedAt}>
-          {d.getDate()}
+          <Sq>{d.getDate()}</Sq>
           <small>
-            {jour} {mois}
+            <Sq>
+              {jour} {mois}
+            </Sq>
           </small>
         </time>
         <span>
-          {w.split?.name ?? 'Séance libre'}
-          {!w.finishedAt && <small>en cours</small>}
+          <Sq>
+            {w.split?.name ?? 'Séance libre'}
+            {!w.finishedAt && <small>en cours</small>}
+          </Sq>
         </span>
         {w.hasPr && (
           <span className="marque-pr">
@@ -110,7 +140,7 @@ function SeanceLigne({ workout: w }: { workout: Item }) {
 function Mois({ vide }: { vide: boolean }) {
   const now = new Date();
   const debut = new Date(now.getFullYear(), now.getMonth(), 1);
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ['workouts', 'month', debut.toISOString()],
     queryFn: () => apiGet<WorkoutPage>(`/workouts?from=${encodeURIComponent(debut.toISOString())}&limit=${MONTH_MAX}`),
   });
@@ -126,6 +156,7 @@ function Mois({ vide }: { vide: boolean }) {
   const n = parJour.size;
   const prs = [...parJour.values()].filter(Boolean).length;
   const derniere = n ? Math.max(...parJour.keys()) : null;
+  const mode = useModeSquelette(isPending);
   const resume = !data
     ? `${titre} : chargement`
     : n
@@ -136,7 +167,19 @@ function Mois({ vide }: { vide: boolean }) {
     <section className="mois" aria-labelledby="mois-titre">
       <div className="mois__tete">
         <h2 id="mois-titre">{titre}</h2>
-        {n > 0 && <p>{n > 1 ? `${n} séances` : '1 séance'}</p>}
+        <ZoneSquelette value={mode}>
+          {isPending ? (
+            <p>
+              <Sq>8 séances</Sq>
+            </p>
+          ) : (
+            n > 0 && (
+              <p>
+                <Sq>{n > 1 ? `${n} séances` : '1 séance'}</Sq>
+              </p>
+            )
+          )}
+        </ZoneSquelette>
       </div>
       <div className="grille" role="img" aria-label={resume}>
         {JOURS.map(([court, long]) => (

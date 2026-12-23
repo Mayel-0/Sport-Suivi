@@ -14,6 +14,8 @@
   .filtres { display: flex; gap: 8px; overflow-x: auto; padding: 4px 16px 10px; scrollbar-width: none; }
   .filtres button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: var(--c-surface-2); color: var(--c-encre); font: 500 1rem var(--f-texte); }
   .filtres button[aria-pressed="true"] { background: var(--c-encre); color: var(--c-fond); font-weight: 600; }
+  // Groupes pas encore arrivés : la rangée garde sa hauteur, la liste ne bouge pas à leur arrivée.
+  .filtres--groupes { min-height: 58px; }
   .filtres--groupes button[aria-pressed="true"] { background: var(--c-rouge); color: var(--c-sur-rouge); }
 
   .liste { padding: 6px 16px 16px; display: grid; }
