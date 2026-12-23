@@ -4,7 +4,7 @@ import { loadErrorText, type Exercise } from '../api';
 import { useDebounced, useExerciseSearch, useMuscleGroups } from '../catalog';
 import { CreateExerciseSheet } from './CreateExerciseSheet';
 import { Alerte } from '../ui/Alerte';
-import { Corps2D } from '../ui/Corps2D';
+import { Corps2D, VUE_PAR_MUSCLE } from '../ui/Corps2D';
 import { Icon } from '../ui/Icon';
 import { formatSet } from '../workout/format';
 import { MATERIEL, NOM_COURT } from '../muscles';
@@ -142,7 +142,7 @@ function ListeSection({ titre, items }: { titre: string; items: Exercise[] }) {
               <Corps2D
                 principal={exercise.primaryMuscles.map((m) => m.slug)}
                 secondaires={exercise.secondaryMuscles.map((m) => m.slug)}
-                vues={['face']}
+                vues={[VUE_PAR_MUSCLE[exercise.primaryMuscles[0]?.slug] ?? 'face']}
               />
               <span>
                 {exercise.name}

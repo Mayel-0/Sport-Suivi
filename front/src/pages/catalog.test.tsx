@@ -45,12 +45,21 @@ describe('catalogue', () => {
   it('sépare les exercices déjà faits, avec leur dernière perf, des autres', async () => {
     loggedIn({
       'GET /api/muscle-groups': { status: 200, body: GROUPS },
-      'GET /api/exercises?limit=30&offset=0': page([{ ...PRESSE, last: { weightKg: 120, reps: 8 } }, { ...PEC_DECK, last: null }]),
+      'GET /api/exercises?limit=30&offset=0': page([
+        { ...PRESSE, last: { weightKg: 120, reps: 8 } },
+        { ...PEC_DECK, last: null },
+        { ...PRESSE, id: 9, name: 'Leg curl', primaryMuscles: [{ slug: 'hamstrings', name: 'Ischio-jambiers' }], secondaryMuscles: [], last: null },
+      ]),
     });
     renderAt('/exercices');
     const faits = within(await screen.findByRole('region', { name: 'Déjà faits' }));
     expect(faits.getByRole('link', { name: /Presse à cuisses/ })).toHaveTextContent('120 kg × 8');
     expect(within(screen.getByRole('region', { name: 'Les autres' })).getByRole('link', { name: /Pec deck/ })).toBeInTheDocument();
+    // Chaque ligne montre la vue où son muscle principal se voit : ischios de dos, quadriceps de face.
+    const curl = screen.getByRole('link', { name: /Leg curl/ });
+    expect(curl.querySelector('figure')).toHaveAttribute('data-vue', 'dos');
+    expect(curl.querySelector('.corps__muscle--principal')).not.toBeNull();
+    expect(faits.getByRole('link', { name: /Presse à cuisses/ }).querySelector('figure')).toHaveAttribute('data-vue', 'face');
   });
 
   it('filtre par groupe musculaire et par matériel, en un geste chacun', async () => {
