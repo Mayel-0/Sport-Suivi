@@ -101,7 +101,7 @@ describe('séance proposée sur l’accueil', () => {
 
   it('sans historique, demande le groupe puis le propose', async () => {
     home(ok(CHOOSE));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Quel groupe aujourd’hui ?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Quel groupe aujourd’hui\u00a0?' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Commencer' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Commencer une séance' })).toBeEnabled();
     fireEvent.click(within(screen.getByRole('group', { name: 'Choisir le groupe' })).getByRole('button', { name: 'Dos / biceps' }));

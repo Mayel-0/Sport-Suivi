@@ -2,6 +2,7 @@
 // Usage : node captures.mjs <dossier de sortie brute>
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { verifierTextes } from './debordements.mjs';
 
 const APP = 'http://localhost:5471';
 const OUT = process.argv[2];
@@ -25,6 +26,7 @@ async function variante(w, h, theme) {
   const page = await ctx.newPage();
   const shot = async (nom) => {
     await pret(page);
+    await verifierTextes(page, `${nom}-${tag}`); // aucun texte au-dessus de 0 ni hors de l'écran
     await page.screenshot({ path: `${OUT}/${nom}-${tag}.png` });
   };
 

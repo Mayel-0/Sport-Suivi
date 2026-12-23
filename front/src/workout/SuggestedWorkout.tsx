@@ -106,7 +106,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
   return (
     <>
       <Scene muscles={split?.muscles ?? []}>
-        <h1 id="accueil-titre">{split ? split.name : 'Quel groupe aujourd’hui ?'}</h1>
+        <h1 id="accueil-titre">{split ? split.name : 'Quel groupe aujourd’hui\u00a0?'}</h1>
         <p className="scene__pourquoi">{suggestion.reason}</p>
         {split && <p className="scene__detail">{plural(exercises.length, 'exercice')}</p>}
         {split && (

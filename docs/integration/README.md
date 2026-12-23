@@ -36,4 +36,9 @@ node seed.mjs                                          # six séances de démons
 node captures.mjs /tmp/brut
 node compose.mjs /tmp/brut <docs/design/captures/v4> ..
 node mesures.mjs ../mesures.md                         # maquettes servies sur :8471
+node ecrans.mjs [/tmp/debordements]                    # contrôle des débordements (ci-dessous)
 ```
+
+## Contrôle des débordements
+
+`captures.mjs` s'arrête si un texte dépasse le haut de la page ou sort de l'écran (`outils/debordements.mjs`). `ecrans.mjs` fait le même contrôle sur tous les écrans, à 360, 375, 393 et 430 px de large et 550 et 660 px de haut (iPhone avec les barres du navigateur), texte normal et agrandi à 125 %, plus le zoom 125 % de Safari (314 px). Il prend les noms les plus longs du catalogue (58 caractères, « Hyperextensions ») et l'accueil d'un compte sans séance (`CAPTURES_VIDE`). Il sort en erreur s'il en trouve un et enregistre une capture de chaque cas fautif si on lui donne un dossier.
