@@ -2,8 +2,7 @@ import type { ExerciseKind, SetValues } from '../api';
 import type { LocalExercise, LocalSet } from './store';
 
 /** Même règle que le serveur (back/src/workouts/stats.ts), pour signaler un PR sans réseau. */
-export function isBetter(kind: ExerciseKind, a: SetValues, b: SetValues): boolean {
-  if (kind === 'bodyweight') return a.reps > b.reps;
+export function isBetter(_kind: ExerciseKind, a: SetValues, b: SetValues): boolean {
   const wa = a.weightKg ?? 0;
   const wb = b.weightKg ?? 0;
   return wa > wb || (wa === wb && a.reps > b.reps);

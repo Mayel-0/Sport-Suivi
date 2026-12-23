@@ -45,6 +45,14 @@ describe('PR', () => {
   });
 });
 
+describe('PR au poids du corps avec lest', () => {
+  it('le lest le plus lourd gagne, puis les répétitions ; sans lest, les répétitions', () => {
+    const rows = [row(null, 30), row(5, 8), row(5, 10, 'w2', DAY2), row(2.5, 15, 'w2', DAY2)];
+    expect(computeStats('bodyweight', rows, 20).pr).toMatchObject({ weightKg: 5, reps: 10 });
+    expect(computeStats('bodyweight', [row(null, 12), row(null, 14)], 20).pr).toMatchObject({ weightKg: null, reps: 14 });
+  });
+});
+
 describe('dernière fois et historique', () => {
   it('séances les plus récentes d’abord, séries dans l’ordre, meilleure série', () => {
     const stats = computeStats('weighted', [row(60, 10), row(62.5, 8), row(65, 6, 'w2', DAY2), row(65, 5, 'w2', DAY2)], 20);

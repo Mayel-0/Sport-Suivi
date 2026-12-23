@@ -202,7 +202,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
                   </span>{' '}
                   {e.last ? (
                     <b>
-                      <Sq>{formatSet(e.last)}</Sq>
+                      <Sq>{formatSet(e.last, e.kind)}</Sq>
                     </b>
                   ) : (
                     <span className="nouveau">

@@ -39,7 +39,7 @@ export interface WorkoutPerformance {
 export interface ExerciseStats {
   /** Dernière séance terminée où l'exercice a été fait. */
   last: WorkoutPerformance | null;
-  /** Charge : le plus lourd, à poids égal le plus de répétitions. Poids du corps : le plus de répétitions. */
+  /** Le plus lourd (charge, ou lest au poids du corps), à poids égal le plus de répétitions. */
   pr: BestSet | null;
   /** 1RM estimé (Epley), charge seulement, séries de 1 à 12 répétitions. */
   e1rm: E1rm | null;
@@ -54,9 +54,12 @@ export function estimateOneRepMax({ weightKg, reps }: StatSet): number | null {
   return Math.round(weightKg * (1 + reps / 30) * 10) / 10;
 }
 
-/** `a` bat-il `b` ? */
-export function isBetter(kind: ExerciseKind, a: StatSet, b: StatSet): boolean {
-  if (kind === 'bodyweight') return a.reps > b.reps;
+/**
+ * `a` bat-il `b` ? Même règle pour les deux types : charge (ou lest au poids du corps) la plus
+ * lourde, puis le plus de répétitions. Sans lest (null), seules les répétitions comptent.
+ * `kind` reste dans la signature : les appelants n'ont pas à savoir que les règles se rejoignent.
+ */
+export function isBetter(_kind: ExerciseKind, a: StatSet, b: StatSet): boolean {
   const wa = a.weightKg ?? 0;
   const wb = b.weightKg ?? 0;
   return wa > wb || (wa === wb && a.reps > b.reps);

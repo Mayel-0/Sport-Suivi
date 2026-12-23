@@ -290,6 +290,22 @@ describe.skipIf(!testDbUrl)('séances', () => {
       expect(result.e1rm).toBeNull();
     });
 
+    it('poids du corps avec lest : lest le plus lourd, puis répétitions ; 0 kg = sans lest', async () => {
+      const { workoutId, weId } = await startWorkout(mael, pompes);
+      const zero = await addSet(mael, weId, { weightKg: 0, reps: 30 });
+      expect(zero.body).toMatchObject({ weightKg: null, reps: 30 });
+      await addSet(mael, weId, { weightKg: 5, reps: 8 });
+      const corrected = await addSet(mael, weId, { weightKg: 5, reps: 6 });
+      expect((await mael.patch(`/api/sets/${corrected.body.id}`, { weightKg: 0 })).body).toMatchObject({ weightKg: null });
+      await mael.patch(`/api/workouts/${workoutId}`, { finishedAt: END1 });
+      expect((await stats(mael, pompes)).pr).toMatchObject({ weightKg: 5, reps: 8 });
+    });
+
+    it('charge : 0 kg reste 0 kg', async () => {
+      const { weId } = await startWorkout(mael, pecDeck);
+      expect((await addSet(mael, weId, { weightKg: 0, reps: 10 })).body).toMatchObject({ weightKg: 0 });
+    });
+
     it('exercice jamais fait : vide', async () => {
       expect(await stats(mael, pecDeck)).toEqual({ last: null, pr: null, e1rm: null, history: [] });
     });

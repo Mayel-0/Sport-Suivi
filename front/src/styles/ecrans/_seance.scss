@@ -63,7 +63,6 @@
 
 // Réglage kg / reps (saisie et feuille de correction)
 .saisie__champs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.saisie__champs--seul { grid-template-columns: 1fr; }
 .bascule { min-height: 48px; padding: 0 14px; border: 0; border-radius: 24px; background: var(--c-surface-2); color: var(--c-encre); font: 500 .9375rem var(--f-texte); }
 .bascule[aria-pressed="true"] { background: var(--c-encre); color: var(--c-fond); font-weight: 600; }
 .bascule--gauche { justify-self: start; }

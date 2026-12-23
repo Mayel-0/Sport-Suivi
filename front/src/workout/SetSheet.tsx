@@ -38,8 +38,8 @@ export function SetSheet({ exercise, set, rank, onClose, onDelete }: SetSheetPro
 
   return (
     <Feuille titre={set.isWarmup ? 'Corriger l’échauffement' : `Corriger la série ${rank}`} onFermer={onClose} onSubmit={() => void save()}>
-      <div className={bodyweight ? 'saisie__champs saisie__champs--seul' : 'saisie__champs'}>
-        {!bodyweight && <Reglage unite="kg" valeur={weight} onChange={setWeight} />}
+      <div className="saisie__champs">
+        <Reglage unite={bodyweight ? 'lest' : 'kg'} valeur={weight} onChange={setWeight} />
         <Reglage unite="reps" valeur={reps} onChange={setReps} />
       </div>
       <button className="bascule bascule--gauche" type="button" aria-pressed={isWarmup} onClick={() => setIsWarmup(!isWarmup)}>

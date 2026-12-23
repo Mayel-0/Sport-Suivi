@@ -2,6 +2,7 @@ import { inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db } from '../db/client.js';
 import { exerciseMuscles, exercises, muscleGroups } from '../db/schema.js';
+import { isBodyweight } from './bodyweight.js';
 import { NAMES_FR } from './names-fr.js';
 import { MUSCLE_GROUPS, SOURCE_EQUIPMENT, SOURCE_MUSCLES, type MuscleSlug } from './reference.js';
 import { searchText } from './search.js';
@@ -46,7 +47,7 @@ export function toCatalogRow(source: SourceExercise): CatalogRow {
     name: source.name,
     nameFr: NAMES_FR[source.id] ?? null,
     equipment,
-    kind: equipment === 'body_only' ? 'bodyweight' : 'weighted',
+    kind: isBodyweight(source.id, equipment) ? 'bodyweight' : 'weighted',
     primary,
     secondary,
   };

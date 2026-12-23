@@ -1,10 +1,16 @@
-import type { SetValues } from '../api';
+import type { ExerciseKind, SetValues } from '../api';
 
 const number = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 
 export const formatKg = (kg: number) => `${number.format(kg)} kg`;
 
-/** « 62,5 kg × 8 », ou « 20 reps » au poids du corps. */
-export const formatSet = ({ weightKg, reps }: SetValues) => (weightKg === null ? `${reps} reps` : `${formatKg(weightKg)} × ${reps}`);
+/**
+ * « 62,5 kg × 8 » ; au poids du corps « 20 reps », ou « Poids du corps + 5 kg × 8 » avec un
+ * lest. Jamais « 0 kg » au poids du corps : 0 ou null = sans lest.
+ */
+export function formatSet({ weightKg, reps }: SetValues, kind: ExerciseKind): string {
+  if (kind === 'bodyweight') return weightKg ? `Poids du corps + ${formatKg(weightKg)} × ${reps}` : `${reps} reps`;
+  return weightKg === null ? `${reps} reps` : `${formatKg(weightKg)} × ${reps}`;
+}
 
 export const formatDay = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });

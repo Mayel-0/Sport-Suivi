@@ -43,6 +43,13 @@
       "when": 1797980462893,
       "tag": "0005_repos_compte",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798063672767,
+      "tag": "0006_poids_du_corps",
+      "breakpoints": true
     }
   ]
 }

@@ -192,7 +192,7 @@ function ListeSection({ titre, items }: { titre: string; items: Exercise[] }) {
               </span>{' '}
               {exercise.last && (
                 <b>
-                  <Sq>{formatSet(exercise.last)}</Sq>
+                  <Sq>{formatSet(exercise.last, exercise.kind)}</Sq>
                 </b>
               )}
             </Link>
