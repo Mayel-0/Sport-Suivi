@@ -4,8 +4,10 @@
 .ecran-seance {
   display: flex; flex-direction: column; flex: 1;
 
-  .entete { --rouge: #{rouge(150px)}; height: calc(var(--rouge) + 26px); color: var(--c-sur-rouge); }
-  .entete--court { --rouge: #{rouge(108px)}; height: calc(var(--rouge) + 22px); }
+  // L'en-tête grandit avec le titre (nom sur deux lignes) : l'aplat suit, la trame reste dessous.
+  .entete { --rouge: #{rouge(150px)}; --bande: 26px; min-height: calc(var(--rouge) + var(--bande)); padding-bottom: calc(var(--bande) + 14px); color: var(--c-sur-rouge); }
+  .entete--court { --rouge: #{rouge(108px)}; --bande: 22px; }
+  .entete .zone-rouge__aplat { height: auto; bottom: var(--bande); }
   .entete__barre { position: relative; display: flex; align-items: center; gap: 4px; padding: 0 8px; height: 48px; }
   .entete__seance { flex: 1; min-width: 0; font: 600 1.0625rem/1.2 var(--f-texte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .entete__seance span { color: var(--c-sur-rouge-2); font-weight: 400; margin-left: 6px; }
