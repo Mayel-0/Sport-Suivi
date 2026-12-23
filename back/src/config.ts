@@ -19,8 +19,9 @@ const envSchema = z
   });
 
 // En production, l'API n'écoute que sur la boucle locale : seul Nginx l'atteint.
-export function listenHost(config: Pick<Config, 'NODE_ENV'>): string | undefined {
-  return config.NODE_ENV === 'production' ? '127.0.0.1' : undefined;
+// Ailleurs, '::' = toutes les interfaces, IPv4 et IPv6 (comportement par défaut de Node).
+export function listenHost(config: Pick<Config, 'NODE_ENV'>): string {
+  return config.NODE_ENV === 'production' ? '127.0.0.1' : '::';
 }
 
 export type Config = z.infer<typeof envSchema>;

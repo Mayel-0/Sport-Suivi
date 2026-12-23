@@ -89,8 +89,8 @@ describe('listenHost', () => {
     expect(listenHost({ NODE_ENV: 'production' })).toBe('127.0.0.1');
   });
 
-  it('ne restreint rien en développement et en test', () => {
-    expect(listenHost({ NODE_ENV: 'development' })).toBeUndefined();
-    expect(listenHost({ NODE_ENV: 'test' })).toBeUndefined();
+  it('écoute sur toutes les interfaces en développement et en test', () => {
+    expect(listenHost({ NODE_ENV: 'development' })).toBe('::');
+    expect(listenHost({ NODE_ENV: 'test' })).toBe('::');
   });
 });
