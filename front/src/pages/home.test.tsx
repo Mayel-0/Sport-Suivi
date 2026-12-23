@@ -23,7 +23,7 @@ const PULL: Suggestion = {
   splits: SPLITS,
 };
 const LEGS: Suggestion = { ...PULL, split: { slug: 'legs', name: 'Jambes', muscles: ['quads'] }, reason: 'Ton choix. Pas encore travaillé', exercises: [{ id: 1, name: 'Presse', kind: 'weighted', alreadyDone: false, last: null }] };
-const CHOOSE: Suggestion = { ...PULL, status: 'choose', split: null, reason: 'Première séance : choisis le groupe à travailler.', exercises: [] };
+const CHOOSE: Suggestion = { ...PULL, status: 'choose', split: null, reason: 'Première séance\u00a0: choisis le groupe à travailler.', exercises: [] };
 
 const ok = (body: unknown): Reply => ({ status: 200, body });
 const home = (suggestion: Reply, extra: Record<string, Reply> = {}) => {
@@ -101,7 +101,7 @@ describe('séance proposée sur l’accueil', () => {
 
   it('sans historique, demande le groupe puis le propose', async () => {
     home(ok(CHOOSE));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Quel groupe aujourd’hui ?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Quel groupe\u00a0?' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Commencer' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Commencer une séance' })).toBeEnabled();
     fireEvent.click(within(screen.getByRole('group', { name: 'Choisir le groupe' })).getByRole('button', { name: 'Dos / biceps' }));

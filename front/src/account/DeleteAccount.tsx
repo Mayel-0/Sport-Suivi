@@ -45,7 +45,7 @@ export function DeleteAccount({ onDeleted, onExport }: { onDeleted: () => Promis
       </button>
       {asking && (
         <Feuille
-          titre="Supprimer ton compte ?"
+          titre={'Supprimer ton compte\u00a0?'}
           onFermer={close}
           onSubmit={() => password && !remove.isPending && remove.mutate()}
           description={`${id}-texte`}

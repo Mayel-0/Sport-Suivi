@@ -126,13 +126,13 @@ export function ProfilePage() {
       <section className="credits" aria-labelledby="profil-credits">
         <h2 id="profil-credits">Modèle 3D</h2>
         <p>
-          Corps 3D : <a href="https://github.com/kalibismail/hoik-muscle-model">hoik-muscle-model</a>, adapté de Z-Anatomy (Gauthier
+          Corps 3D&nbsp;: <a href="https://github.com/kalibismail/hoik-muscle-model">hoik-muscle-model</a>, adapté de Z-Anatomy (Gauthier
           Kervyn) et de BodyParts3D (© The Database Center for Life Science). Zones regroupées par muscle, retouchées et compressées pour
           Sport-Suivi. Ce modèle et notre version sont sous licence{' '}
           <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a>.
         </p>
         <p>
-          Corps 2D : tracés de <a href="https://www.npmjs.com/package/@movekit-dev/muscle-map">MoveKit muscle-map</a>, licence MIT.
+          Corps 2D&nbsp;: tracés de <a href="https://www.npmjs.com/package/@movekit-dev/muscle-map">MoveKit muscle-map</a>, licence MIT.
         </p>
         <HealthStatus />
       </section>

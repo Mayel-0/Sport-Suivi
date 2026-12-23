@@ -37,7 +37,7 @@ function useSuggestion(group: SplitSlug | undefined, local: LocalState) {
       return suggestion;
     },
     gcTime: 0, // l'historique a pu changer : jamais une proposition d'avant
-    // Hors ligne : la dernière proposition tout de suite, sans attendre trois essais.
+    // Hors ligne&nbsp;: la dernière proposition tout de suite, sans attendre trois essais.
     retry: (count, err) => !(err instanceof NetworkError) && count < 1,
   });
   const cached = !group && query.error instanceof NetworkError ? local.suggestion : undefined;
@@ -106,7 +106,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
   return (
     <>
       <Scene muscles={split?.muscles ?? []}>
-        <h1 id="accueil-titre">{split ? split.name : 'Quel groupe aujourd’hui ?'}</h1>
+        <h1 id="accueil-titre">{split ? split.name : 'Quel groupe\u00a0?'}</h1>
         <p className="scene__pourquoi">{suggestion.reason}</p>
         {split && <p className="scene__detail">{plural(exercises.length, 'exercice')}</p>}
         {split && (
@@ -118,7 +118,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
       {offline && (
         <p className="info" role="status">
           <Icon name="hors" />
-          Hors ligne : dernière proposition reçue.
+          Hors ligne&nbsp;: dernière proposition reçue.
         </p>
       )}
       {children}
@@ -156,7 +156,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
               ))}
             </ol>
           ) : (
-            <p className="nouveau">Aucun exercice : tu les ajoutes pendant la séance.</p>
+            <p className="nouveau">Aucun exercice&nbsp;: tu les ajoutes pendant la séance.</p>
           )}
         </section>
       )}
