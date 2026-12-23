@@ -242,9 +242,9 @@ function ExerciseBlock({ exercise, pending, onEditSet, children }: ExerciseBlock
           aria-labelledby={`${exercise.id}-record`}
         >
           <h2 id={`${exercise.id}-record`}>Nouveau PR</h2>
-          <p className="record__val">{formatSet(record.set)}</p>
+          <p className="record__val">{formatSet(record.set, exercise.kind)}</p>
           <p className="record__ancien">
-            Avant : {formatSet(record.before)}
+            Avant : {formatSet(record.before, exercise.kind)}
             {record.date ? `, le ${formatDay(record.date)}` : ', plus tôt dans la séance'}
           </p>
           <Trame reglage={TRAME_PR} />
@@ -253,7 +253,7 @@ function ExerciseBlock({ exercise, pending, onEditSet, children }: ExerciseBlock
         <Reperes exercise={withPrevious} loading={stats.isPending} />
       )}
       <p role="status" className="visuellement-cache">
-        {record ? `Nouveau PR : ${formatSet(record.set)}` : ''}
+        {record ? `Nouveau PR : ${formatSet(record.set, exercise.kind)}` : ''}
       </p>
 
       {exercise.sets.length > 0 && (
@@ -268,9 +268,9 @@ function ExerciseBlock({ exercise, pending, onEditSet, children }: ExerciseBlock
                     className={['serie', set.isWarmup && 'serie--echauffement', neuve(set.id) && 'serie-neuve'].filter(Boolean).join(' ')}
                     type="button"
                     onClick={() => onEditSet(set.id)}
-                    aria-label={`Corriger ${name}, ${formatSet(set)}`}
+                    aria-label={`Corriger ${name}, ${formatSet(set, exercise.kind)}`}
                   >
-                    <span>{formatSet(set)}</span>
+                    <span>{formatSet(set, exercise.kind)}</span>
                     {isPr ? (
                       <span className={neuve(set.id) ? 'marque-pr neuve' : 'marque-pr'}>PR</span>
                     ) : pending.has(set.id) ? (
@@ -311,11 +311,11 @@ function Reperes({ exercise, loading }: { exercise: LocalExercise; loading: bool
       <StatutChargement mode={mode} libelle="Chargement de la dernière fois et du PR" />
       <div className="repere repere--derniere">
         <h2>Dernière fois</h2>
-        <p className={previous?.last ? undefined : 'repere__vide'}>{previous?.last ? formatSet(previous.last.best) : empty}</p>
+        <p className={previous?.last ? undefined : 'repere__vide'}>{previous?.last ? formatSet(previous.last.best, exercise.kind) : empty}</p>
       </div>
       <div className="repere repere--pr">
         <h2>PR</h2>
-        <p className={previous?.pr ? undefined : 'repere__vide'}>{previous?.pr ? formatSet(previous.pr) : empty}</p>
+        <p className={previous?.pr ? undefined : 'repere__vide'}>{previous?.pr ? formatSet(previous.pr, exercise.kind) : empty}</p>
       </div>
     </section>
     </ZoneSquelette>

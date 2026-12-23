@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { ApiError, loadErrorText, type Exercise, type ExerciseStats, type Muscle } from '../api';
+import { ApiError, loadErrorText, type Exercise, type ExerciseKind, type ExerciseStats, type Muscle } from '../api';
 import { useExercise, useExerciseStats } from '../catalog';
 import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
@@ -212,9 +212,13 @@ function MuscleGroup({ titre, couleur, muscles, choisi, onChoisir }: MuscleGroup
   );
 }
 
-/** Valeur en gros : kg pour une charge, reps au poids du corps. */
-function Valeur({ kg, reps }: { kg: number | null; reps: number }) {
-  return kg === null ? (
+/** Colonne étroite de l'historique : « 60 × 8 » pour une charge ; le poids du corps garde son texte. */
+const courte = (texte: string, kind: ExerciseKind) => (kind === 'weighted' ? texte.replace(' kg', '') : texte);
+
+/** Valeur en gros : kg pour une charge, reps au poids du corps, « + 5 kg » avec un lest. */
+function Valeur({ kg, reps, kind }: { kg: number | null; reps: number; kind: ExerciseKind }) {
+  const lest = kind === 'bodyweight';
+  return kg === null || (lest && kg === 0) ? (
     <p className="perf__val">
       <Sq>
         {reps} <small>reps</small>
@@ -223,6 +227,7 @@ function Valeur({ kg, reps }: { kg: number | null; reps: number }) {
   ) : (
     <p className="perf__val">
       <Sq>
+        {lest && '+ '}
         {formatKg(kg).replace(' kg', '')} <small>kg</small>
       </Sq>
     </p>
@@ -252,7 +257,7 @@ function Perf({ stats, exercise, mode }: PerfProps) {
           </h2>
           {last ? (
             <>
-              <Valeur kg={last.best.weightKg} reps={last.best.reps} />
+              <Valeur kg={last.best.weightKg} reps={last.best.reps} kind={exercise.kind} />
               <p className="perf__detail">
                 <Sq>{exercise.kind === 'bodyweight' ? last.sets.map((s) => s.reps).join(', ') : `${last.sets.map((s) => s.reps).join(', ')} reps`}</Sq>
               </p>
@@ -272,10 +277,10 @@ function Perf({ stats, exercise, mode }: PerfProps) {
           </h2>
           {pr ? (
             <>
-              <Valeur kg={pr.weightKg} reps={pr.reps} />
+              <Valeur kg={pr.weightKg} reps={pr.reps} kind={exercise.kind} />
               {pr.weightKg !== null && (
                 <p className="perf__detail">
-                  <Sq>{pr.reps} reps</Sq>
+                  <Sq>{exercise.kind === 'bodyweight' ? `Poids du corps, ${pr.reps} reps` : `${pr.reps} reps`}</Sq>
                 </p>
               )}
               {exercise.kind === 'weighted' && stats?.e1rm && (
@@ -322,7 +327,7 @@ function Historique({ stats, exercise, mode }: { stats: ExerciseStats; exercise:
                 </td>
                 <td className={isPr ? 'pr' : undefined}>
                   <Sq>
-                    {formatSet(isPr && stats.pr ? stats.pr : best).replace(' kg', '')}
+                    {courte(formatSet(isPr && stats.pr ? stats.pr : best, exercise.kind), exercise.kind)}
                     {isPr && <span className="visuellement-cache"> (PR)</span>}
                   </Sq>
                 </td>

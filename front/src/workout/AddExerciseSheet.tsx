@@ -69,7 +69,7 @@ export function AddExerciseSheet({ currentExerciseId, onAdd, onClose }: AddExerc
                 <span>
                   {exercise.name}{' '}
                   <small>
-                    {[exercise.equipmentName, exercise.last && `dernière fois ${formatSet(exercise.last)}`].filter(Boolean).join(', ')}
+                    {[exercise.equipmentName, exercise.last && `dernière fois ${formatSet(exercise.last, exercise.kind)}`].filter(Boolean).join(', ')}
                   </small>
                 </span>
                 <Icon name="plus" />

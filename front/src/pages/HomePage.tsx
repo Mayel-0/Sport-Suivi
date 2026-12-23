@@ -79,7 +79,7 @@ function PausedHome({ workout }: { workout: LocalWorkout }) {
             {left.map((e) => (
               <li key={e.id}>
                 <span>{e.name}</span>{' '}
-                {e.previous?.last ? <b>{formatSet(e.previous.last.best)}</b> : <span className="nouveau">Première fois</span>}
+                {e.previous?.last ? <b>{formatSet(e.previous.last.best, e.kind)}</b> : <span className="nouveau">Première fois</span>}
               </li>
             ))}
           </ol>

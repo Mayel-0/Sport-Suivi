@@ -135,7 +135,7 @@ function WorkoutDetail({ workout, mode }: { workout: Workout; mode: ModeSquelett
                 {done.map((s) => (
                   <li key={s.id} className={s.isWarmup ? 'echauffement' : undefined}>
                     <Sq>
-                      {formatSet(s)}
+                      {formatSet(s, e.kind)}
                       {s.isWarmup && <small> (échauffement)</small>}
                     </Sq>
                   </li>

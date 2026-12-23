@@ -1,17 +1,19 @@
 import { useId } from 'react';
 
 interface ReglageProps {
-  unite: 'kg' | 'reps';
+  /** lest : kg ajoutés au poids du corps, champ vide = sans lest. */
+  unite: 'kg' | 'lest' | 'reps';
   valeur: string;
   onChange: (valeur: string) => void;
   /** Texte relié au champ (« Série 3 la dernière fois… »). */
   decritPar?: string;
 }
 
-const PAS = { kg: 2.5, reps: 1 } as const;
-const MOINS = { kg: 'Moins 2,5 kg', reps: 'Une répétition de moins' } as const;
-const NOM = { kg: 'Poids (kg)', reps: 'Répétitions' } as const;
-const PLUS = { kg: 'Plus 2,5 kg', reps: 'Une répétition de plus' } as const;
+const PAS = { kg: 2.5, lest: 2.5, reps: 1 } as const;
+const MOINS = { kg: 'Moins 2,5 kg', lest: 'Moins 2,5 kg de lest', reps: 'Une répétition de moins' } as const;
+const NOM = { kg: 'Poids (kg)', lest: 'Lest (kg), facultatif', reps: 'Répétitions' } as const;
+const PLUS = { kg: 'Plus 2,5 kg', lest: 'Plus 2,5 kg de lest', reps: 'Une répétition de plus' } as const;
+const ETIQUETTE = { kg: 'kg', lest: '+ kg', reps: 'reps' } as const;
 
 export const lireNombre = (texte: string) => (texte.trim() === '' ? NaN : Number(texte.replace(',', '.')));
 export const ecrireNombre = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
@@ -22,16 +24,18 @@ export function Reglage({ unite, valeur, onChange, decritPar }: ReglageProps) {
   const pas = (sens: 1 | -1) => {
     const actuel = lireNombre(valeur);
     const base = Number.isFinite(actuel) ? actuel : 0;
-    onChange(ecrireNombre(Math.max(unite === 'reps' ? 1 : 0, base + sens * PAS[unite])));
+    const suivant = Math.max(unite === 'reps' ? 1 : 0, base + sens * PAS[unite]);
+    // Lest ramené à 0 : champ vidé, la série redevient « sans lest ».
+    onChange(unite === 'lest' && suivant === 0 ? '' : ecrireNombre(suivant));
   };
   return (
     <div className="reglage">
       <label htmlFor={id}>
-        <span>{unite}</span>
+        <span>{ETIQUETTE[unite]}</span>
         <input
           id={id}
           aria-label={NOM[unite]}
-          inputMode={unite === 'kg' ? 'decimal' : 'numeric'}
+          inputMode={unite === 'reps' ? 'numeric' : 'decimal'}
           value={valeur}
           onChange={(e) => onChange(e.target.value)}
           aria-describedby={decritPar}

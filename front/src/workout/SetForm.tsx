@@ -27,9 +27,13 @@ function appuiCompte(exerciseId: string): (() => void) | null {
   };
 }
 
-/** Valeurs saisies valides ? Renvoie la série arrondie au centième, sinon null. */
+/**
+ * Valeurs saisies valides ? Renvoie la série arrondie au centième, sinon null. Au poids du
+ * corps, le poids est un lest facultatif : vide ou 0 = sans lest (null).
+ */
 export function validSet(bodyweight: boolean, weight: string, reps: string) {
-  const weightKg = bodyweight ? null : lireNombre(weight);
+  const lest = bodyweight && (weight.trim() === '' || lireNombre(weight) === 0);
+  const weightKg = lest ? null : lireNombre(weight);
   const repsCount = lireNombre(reps);
   const ok =
     Number.isInteger(repsCount) &&
@@ -88,13 +92,13 @@ export function SetForm({ exercise, children }: SetFormProps) {
             Échauffement
           </button>
         </div>
-        <div className={bodyweight ? 'saisie__champs saisie__champs--seul' : 'saisie__champs'}>
-          {!bodyweight && <Reglage unite="kg" valeur={weight} onChange={setWeight} decritPar={lastTime ? `${id}-avant` : undefined} />}
+        <div className="saisie__champs">
+          <Reglage unite={bodyweight ? 'lest' : 'kg'} valeur={weight} onChange={setWeight} decritPar={lastTime ? `${id}-avant` : undefined} />
           <Reglage unite="reps" valeur={reps} onChange={setReps} decritPar={lastTime ? `${id}-avant` : undefined} />
         </div>
         {lastTime && (
           <p className="saisie__avant" id={`${id}-avant`}>
-            {title} la dernière fois&nbsp;: <b>{formatSet(lastTime)}</b>
+            {title} la dernière fois&nbsp;: <b>{formatSet(lastTime, exercise.kind)}</b>
           </p>
         )}
         {saveFailed && (
@@ -110,7 +114,7 @@ export function SetForm({ exercise, children }: SetFormProps) {
           <button type="submit" className="btn btn--action valider" disabled={!set}>
             {set ? (
               <>
-                Valider <small>{formatSet(set)}</small>
+                Valider <small>{formatSet(set, exercise.kind)}</small>
               </>
             ) : (
               'Valider la série'

@@ -3,7 +3,7 @@ import { getExercise } from '../catalog/exercises.js';
 import type { Db } from '../db/client.js';
 import { exercises, sets, workoutExercises, workouts } from '../db/schema.js';
 import { HttpError } from '../errors.js';
-import { computeStats, type ExerciseStats } from './stats.js';
+import { computeStats, type ExerciseKind, type ExerciseStats } from './stats.js';
 import { summarizeWorkouts } from './summary.js';
 
 /**
@@ -85,19 +85,21 @@ async function ownWorkout(db: Executor, userId: string, id: string) {
 
 async function ownWorkoutExercise(db: Db, userId: string, id: string) {
   const [row] = await db
-    .select({ id: workoutExercises.id, workoutId: workoutExercises.workoutId, exerciseId: workoutExercises.exerciseId, position: workoutExercises.position })
+    .select({ id: workoutExercises.id, workoutId: workoutExercises.workoutId, exerciseId: workoutExercises.exerciseId, position: workoutExercises.position, kind: exercises.kind })
     .from(workoutExercises)
     .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+    .innerJoin(exercises, eq(exercises.id, workoutExercises.exerciseId))
     .where(and(eq(workoutExercises.id, id), eq(workouts.userId, userId)));
   return row;
 }
 
 async function ownSet(db: Db, userId: string, id: string) {
   const [row] = await db
-    .select({ ...setColumns, workoutExerciseId: sets.workoutExerciseId })
+    .select({ ...setColumns, workoutExerciseId: sets.workoutExerciseId, kind: exercises.kind })
     .from(sets)
     .innerJoin(workoutExercises, eq(workoutExercises.id, sets.workoutExerciseId))
     .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+    .innerJoin(exercises, eq(exercises.id, workoutExercises.exerciseId))
     .where(and(eq(sets.id, id), eq(workouts.userId, userId)));
   return row;
 }
@@ -238,26 +240,34 @@ export async function deleteWorkoutExercise(db: Db, userId: string, id: string) 
   await db.delete(workoutExercises).where(eq(workoutExercises.id, id));
 }
 
+/** Poids du corps : le poids saisi est un lest ; 0 kg = sans lest (null), jamais « 0 kg » affiché. */
+const ballast = (kind: ExerciseKind, weightKg: number | null) => (kind === 'bodyweight' && weightKg === 0 ? null : weightKg);
+
 export async function addSet(db: Db, userId: string, workoutExerciseId: string, input: NewSet) {
-  if (!(await ownWorkoutExercise(db, userId, workoutExerciseId))) throw notFound('Exercice de séance');
+  const parent = await ownWorkoutExercise(db, userId, workoutExerciseId);
+  if (!parent) throw notFound('Exercice de séance');
   const inserted = await db
     .insert(sets)
     .values({
       ...input,
+      weightKg: ballast(parent.kind, input.weightKg),
       workoutExerciseId,
       position: sql`(select coalesce(max(${sets.position}), 0) + 1 from ${sets} where ${sets.workoutExerciseId} = ${workoutExerciseId})`,
     })
     .onConflictDoNothing({ target: sets.id })
     .returning(setColumns);
   if (inserted.length) return { created: true, item: inserted[0] };
-  const { workoutExerciseId: parentId, ...existing } = (await ownSet(db, userId, input.id)) ?? {};
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- kind : interne, pas renvoyé
+  const { workoutExerciseId: parentId, kind, ...existing } = (await ownSet(db, userId, input.id)) ?? {};
   if (parentId !== workoutExerciseId) throw idTaken();
   return { created: false, item: existing };
 }
 
 export async function updateSet(db: Db, userId: string, id: string, changes: Partial<SetValues>) {
-  if (!(await ownSet(db, userId, id))) throw notFound('Série');
-  const [row] = await db.update(sets).set(changes).where(eq(sets.id, id)).returning(setColumns);
+  const current = await ownSet(db, userId, id);
+  if (!current) throw notFound('Série');
+  const values = changes.weightKg === undefined ? changes : { ...changes, weightKg: ballast(current.kind, changes.weightKg) };
+  const [row] = await db.update(sets).set(values).where(eq(sets.id, id)).returning(setColumns);
   return row;
 }
 
