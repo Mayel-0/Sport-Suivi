@@ -1,0 +1,39 @@
+# Intégration des maquettes v4 (MAEL-471)
+
+Chaque planche montre la maquette v4 de Léa à gauche (`docs/design/captures/v4`, branche `design/direction-visuelle`) et l'app à droite, à la même taille : 390 × 844 et 360 × 780, en sombre et en clair. Une planche sans maquette à gauche est un état que Léa n'a dessiné qu'à une taille ou un thème.
+
+Captures prises sur l'app réelle : back et base PostgreSQL locale, compte de test, six séances saisies par l'API, Chrome sans tête (WebGL logiciel pour le corps 3D).
+
+## Écrans
+
+| Écran | Planches |
+|---|---|
+| Séance | `seance`, `seance-corriger`, `seance-ajouter`, `seance-pr`, `seance-echauffement`, `seance-hors-ligne`, `seance-envoi-arrete` |
+| Accueil | `accueil`, `accueil-reprendre` (séance en pause) |
+| Connexion | `connexion`, `connexion-erreur` |
+| Fiche machine | `fiche` (corps 3D), `fiche-secours-2d` (modèle injoignable : corps 2D) |
+| Catalogue | `catalogue`, `catalogue-vide` |
+| Historique | `historique` |
+| Profil | `profil`, `profil-supprimer`, `profil-supprimer-erreur` |
+
+## Mesures
+
+`outils/mesures.mjs` ouvre la maquette et l'app dans le même navigateur. Pour chaque élément clé, il compare la position, la hauteur, la police et les couleurs : 86 mesures, détail dans `mesures.md`. La maquette garde 47 px de fausse barre d'état, l'app 16 px (`--haut`, ou la zone sûre du téléphone). Tout est donc décalé de 31 px vers le haut, et les hauteurs de rouge sont ajustées par `rouge()` dans `tokens.scss`.
+
+Écarts restants (14), tous expliqués :
+
+- **Données réelles plus longues** : la raison de la proposition ne répète plus le groupe (« Pas travaillé depuis 13 jours »). Un nom d'exercice sur deux lignes (« Tirage vertical prise large », à 360 px) fait grandir l'en-tête rouge : le contenu descend de 25 px au lieu de passer sous les pointillés.
+- **Ajouts à valider par Léa** : sur la fiche, une ligne « 1RM estimé » dans le bloc PR (règle du projet, déjà affichée avant). Elle a aussi une ligne matériel sous les repères (le nom anglais est retiré). La colonne Principal / Secondaires reste sur fond uni, sans points rouges. L'historique descend de 60 px.
+- **Sans effet visible** : la couleur de texte héritée par l'aplat rouge du catalogue et de l'historique. Le filtre « Pecs » est enfoncé dans la maquette, alors qu'aucun filtre n'est choisi à l'arrivée dans l'app.
+
+## Refaire les captures
+
+Les captures demandent un back sur une base de test, le front (`vite --port 5471`, `API_URL` vers le back) et un compte de test. L'identifiant et le mot de passe passent par `CAPTURES_EMAIL` et `CAPTURES_MDP`, jamais dans le code.
+
+```bash
+cd docs/integration/outils && npm i playwright-core   # hors du dépôt de préférence
+node seed.mjs                                          # six séances de démonstration
+node captures.mjs /tmp/brut
+node compose.mjs /tmp/brut <docs/design/captures/v4> ..
+node mesures.mjs ../mesures.md                         # maquettes servies sur :8471
+```

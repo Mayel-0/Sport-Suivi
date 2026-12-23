@@ -1,0 +1,34 @@
+@use '../tokens' as *;
+
+// Catalogue (maquette catalogue.html) : le rouge tient la recherche, la trame s'arrête vite,
+// chaque ligne porte un petit corps qui montre le muscle travaillé.
+.ecran-catalogue {
+  .tete { --rouge: #{rouge(150px)}; height: calc(var(--rouge) + 22px); }
+  .tete h1 { padding-bottom: 10px; }
+  .recherche { position: relative; margin: 0 16px; }
+  .recherche input { width: 100%; min-height: 52px; padding: 0 16px 0 46px; border: 0; border-radius: 8px; background: var(--c-surface); color: var(--c-encre); font: 500 1.0625rem var(--f-texte); }
+  .recherche .ico { position: absolute; left: 14px; top: 14px; color: var(--c-encre-2); }
+  .recherche input::placeholder { color: var(--c-encre-2); opacity: 1; }
+  .recherche input:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+
+  .filtres { display: flex; gap: 8px; overflow-x: auto; padding: 4px 16px 10px; scrollbar-width: none; }
+  .filtres button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: var(--c-surface-2); color: var(--c-encre); font: 500 1rem var(--f-texte); }
+  .filtres button[aria-pressed="true"] { background: var(--c-encre); color: var(--c-fond); font-weight: 600; }
+  .filtres--groupes button[aria-pressed="true"] { background: var(--c-rouge); color: var(--c-sur-rouge); }
+
+  .liste { padding: 6px 16px 16px; display: grid; }
+  .liste h2 { font: 600 1.25rem/1.2 var(--f-chiffres); margin: 10px 0 2px; }
+  .liste a { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; min-height: 72px; border-top: 1px solid var(--c-filet); color: inherit; text-decoration: none; }
+  .liste .corps { height: 62px; }
+  .liste .corps__muscle, .liste .corps__accent, .liste .corps__trait { stroke-width: 3; }
+  .liste a span { display: grid; gap: 2px; font-weight: 600; line-height: 1.2; }
+  .liste a small { font-weight: 400; color: var(--c-encre-2); font-size: .9375rem; }
+  .liste a small:empty { display: none; }
+  .liste a b { font: 600 1.25rem/1 var(--f-chiffres); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .liste .plus { margin-top: 12px; }
+  .liste .creer { justify-self: start; margin-top: 8px; }
+
+  .vide { padding: 24px 16px; display: grid; gap: 14px; justify-items: start; }
+  .vide p:first-child { font: 600 1.375rem/1.15 var(--f-chiffres); }
+  .vide .btn { padding: 0 20px; white-space: nowrap; background: var(--c-surface-2); color: var(--c-encre); }
+}

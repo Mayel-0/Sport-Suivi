@@ -1,17 +1,167 @@
+/** Réponse d'erreur de l'API (4xx/5xx). */
 export class ApiError extends Error {
-  constructor(readonly status: number) {
-    super(`Erreur API ${status}`);
+  constructor(
+    readonly status: number,
+    message = `Erreur API ${status}`,
+  ) {
+    super(message);
   }
 }
 
-export async function apiGet<T>(path: string): Promise<T> {
-  const res = await fetch(`/api${path}`, { credentials: 'same-origin' });
+/** Le serveur n'a pas pu être joint (coupure réseau, salle sans 4G…). */
+export class NetworkError extends Error {
+  constructor() {
+    super('Pas de connexion réseau');
+  }
+}
+
+export const isUnauthorized = (err: unknown) => err instanceof ApiError && err.status === 401;
+
+export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, { credentials: 'same-origin', ...init });
+  } catch {
+    throw new NetworkError();
+  }
   const body: unknown = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(res.status);
+  if (!res.ok) {
+    const message = (body as { error?: unknown } | null)?.error;
+    throw new ApiError(res.status, typeof message === 'string' ? message : undefined);
+  }
   return body as T;
 }
+
+export const apiGet = <T>(path: string) => apiFetch<T>(path);
+
+const withBody = (method: 'POST' | 'PATCH' | 'DELETE', body?: unknown): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: body === undefined ? undefined : JSON.stringify(body),
+});
+
+export const apiPost = <T>(path: string, body?: unknown) => apiFetch<T>(path, withBody('POST', body));
+export const apiPatch = <T>(path: string, body: unknown) => apiFetch<T>(path, withBody('PATCH', body));
+export const apiDelete = <T>(path: string, body?: unknown) => apiFetch<T>(path, withBody('DELETE', body));
 
 export interface Health {
   status: 'ok' | 'degraded';
   db: 'ok' | 'down';
+}
+
+export type Theme = 'system' | 'light' | 'dark';
+
+export interface Me {
+  id: string;
+  email: string;
+  theme: Theme;
+  /** Heures de repos avant de reproposer un groupe (48 par défaut). */
+  restHours: number;
+}
+
+/** Groupe musculaire. slug = code stable (chest, lats…) pour colorier le corps. */
+export interface Muscle {
+  slug: string;
+  name: string;
+}
+
+export type ExerciseKind = 'weighted' | 'bodyweight';
+
+export interface Exercise {
+  id: number;
+  name: string;
+  originalName: string | null;
+  equipment: string | null;
+  equipmentName: string | null;
+  kind: ExerciseKind;
+  isCustom: boolean;
+  primaryMuscles: Muscle[];
+  secondaryMuscles: Muscle[];
+  /** Liste seulement : meilleure série de la dernière séance terminée sur cet exercice. */
+  last?: SetValues | null;
+}
+
+export interface ExercisePage {
+  items: Exercise[];
+  total: number;
+}
+
+/** Une série : poids null pour un exercice au poids du corps. */
+export interface SetValues {
+  weightKg: number | null;
+  reps: number;
+}
+
+export interface BestSet extends SetValues {
+  workoutId: string;
+  date: string;
+}
+
+export interface WorkoutPerformance {
+  workoutId: string;
+  date: string;
+  sets: SetValues[];
+  best: SetValues;
+}
+
+/** GET /api/exercises/:id/stats : séries validées hors échauffement des séances terminées. */
+export interface ExerciseStats {
+  last: WorkoutPerformance | null;
+  pr: BestSet | null;
+  e1rm: (BestSet & { valueKg: number }) | null;
+  history: WorkoutPerformance[];
+}
+
+/** GET /api/workouts : séances du compte, la plus récente d'abord. */
+export interface WorkoutPage {
+  items: {
+    id: string;
+    startedAt: string;
+    finishedAt: string | null;
+    note: string | null;
+    exerciseCount: number;
+    /** Groupe travaillé ; null si aucune série. */
+    split: { slug: SplitSlug; name: string } | null;
+    /** Un PR y a été battu. */
+    hasPr: boolean;
+  }[];
+  total: number;
+}
+
+/** GET /api/workouts/:id */
+export interface Workout {
+  id: string;
+  startedAt: string;
+  finishedAt: string | null;
+  note: string | null;
+  exercises: {
+    id: string;
+    exerciseId: number;
+    position: number;
+    name: string;
+    kind: ExerciseKind;
+    sets: (SetValues & { id: string; position: number; isWarmup: boolean; isValidated: boolean })[];
+  }[];
+}
+
+/** Message d'erreur lisible pour un chargement raté. */
+export const loadErrorText = (err: unknown) =>
+  err instanceof NetworkError
+    ? 'Pas de connexion réseau. Vérifie ta connexion puis réessaie.'
+    : 'Le serveur ne répond pas. Réessaie dans un instant.';
+
+export type SplitSlug = 'push' | 'pull' | 'legs' | 'shoulders_abs';
+
+/** GET /api/workouts/suggestion : prochaine séance proposée et pourquoi. */
+export interface Suggestion {
+  /** choose : pas d'historique, l'utilisateur choisit son groupe. */
+  status: 'choose' | 'suggested';
+  split: { slug: SplitSlug; name: string; muscles: string[] } | null;
+  reason: string;
+  /** Tout a été travaillé il y a moins de restHours : la raison le dit. */
+  allRecent: boolean;
+  restHours: number;
+  /** last : meilleure série de la dernière séance où l'exercice a été fait. */
+  exercises: { id: number; name: string; kind: ExerciseKind; alreadyDone: boolean; last: SetValues | null }[];
+  splits: { slug: SplitSlug; name: string; lastWorkedAt: string | null }[];
 }

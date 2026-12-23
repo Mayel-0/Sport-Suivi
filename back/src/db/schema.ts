@@ -18,6 +18,11 @@ const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull(
 
 export const exerciseKind = pgEnum('exercise_kind', ['weighted', 'bodyweight']);
 export const muscleRole = pgEnum('muscle_role', ['primary', 'secondary']);
+export const THEMES = ['system', 'light', 'dark'] as const;
+export const themePreference = pgEnum('theme_preference', THEMES);
+/** Repos avant de reproposer un groupe (section 5) : réglable dans le profil. */
+export const REST_HOURS_DEFAULT = 48;
+export const REST_HOURS_MAX = 168;
 
 export const users = pgTable(
   'users',
@@ -25,22 +30,35 @@ export const users = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     email: text('email').notNull(),
     passwordHash: text('password_hash').notNull(),
+    theme: themePreference('theme').notNull().default('system'),
+    restHours: integer('rest_hours').notNull().default(REST_HOURS_DEFAULT),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex('users_email_lower_idx').on(sql`lower(${t.email})`)],
+  (t) => [
+    uniqueIndex('users_email_lower_idx').on(sql`lower(${t.email})`),
+    check('users_rest_hours_range', sql`${t.restHours} between 0 and ${sql.raw(String(REST_HOURS_MAX))}`),
+  ],
 );
 
 export const muscleGroups = pgTable('muscle_groups', {
   id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  // Code stable (chest, lats…) : le front s'en sert pour colorier le corps.
   slug: text('slug').notNull().unique(),
   name: text('name').notNull(),
+  sortOrder: integer('sort_order').notNull().default(0),
 });
 
 export const exercises = pgTable(
   'exercises',
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    // Nom d'origine (anglais pour le catalogue importé, saisi par l'utilisateur pour une machine perso).
     name: text('name').notNull(),
+    // Traduction française, null si pas encore traduit : affiché à la place de name.
+    nameFr: text('name_fr'),
+    // Noms en minuscules sans accents, pour la recherche (voir catalog/search.ts).
+    search: text('search').notNull().default(''),
+    // Code du matériel (barbell, machine…), libellé français dans catalog/equipment.ts.
     equipment: text('equipment'),
     kind: exerciseKind('kind').notNull().default('weighted'),
     imageUrl: text('image_url'),
@@ -85,7 +103,12 @@ export const workouts = pgTable(
     finishedAt: timestamp('finished_at', { withTimezone: true }),
     note: text('note'),
   },
-  (t) => [index('workouts_user_started_idx').on(t.userId, t.startedAt)],
+  (t) => [
+    index('workouts_user_started_idx').on(t.userId, t.startedAt),
+    // Une seule séance en cours par compte.
+    uniqueIndex('workouts_one_active_idx').on(t.userId).where(sql`${t.finishedAt} is null`),
+    check('workouts_finished_after_start', sql`${t.finishedAt} is null or ${t.finishedAt} >= ${t.startedAt}`),
+  ],
 );
 
 export const workoutExercises = pgTable(
@@ -95,6 +118,8 @@ export const workoutExercises = pgTable(
     workoutId: uuid('workout_id')
       .notNull()
       .references(() => workouts.id, { onDelete: 'cascade' }),
+    // restrict protège l'historique. Conséquence : un simple DELETE sur users échoue si
+    // l'utilisateur a utilisé ses machines perso ; passer par deleteUser (src/auth/users.ts).
     exerciseId: integer('exercise_id')
       .notNull()
       .references(() => exercises.id, { onDelete: 'restrict' }),
@@ -114,14 +139,30 @@ export const sets = pgTable(
       .notNull()
       .references(() => workoutExercises.id, { onDelete: 'cascade' }),
     position: integer('position').notNull(),
-    weightKg: numeric('weight_kg', { precision: 6, scale: 2 }),
+    weightKg: numeric('weight_kg', { precision: 6, scale: 2, mode: 'number' }),
     reps: integer('reps').notNull(),
     isWarmup: boolean('is_warmup').notNull().default(false),
     isValidated: boolean('is_validated').notNull().default(false),
+    // Heure de la série sur le téléphone (corrigée si dans le futur) : sert à clore une séance oubliée.
+    performedAt: timestamp('performed_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex('sets_position_idx').on(t.workoutExerciseId, t.position),
     check('sets_reps_positive', sql`${t.reps} > 0`),
     check('sets_weight_non_negative', sql`${t.weightKg} is null or ${t.weightKg} >= 0`),
   ],
+);
+
+// Session de connexion : seul le hash SHA-256 du jeton est stocké, le jeton reste dans le cookie.
+export const sessions = pgTable(
+  'sessions',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('sessions_user_idx').on(t.userId), index('sessions_expires_idx').on(t.expiresAt)],
 );

@@ -1,0 +1,170 @@
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Suggestion } from '../api';
+import { loggedIn, renderAt, type Reply } from '../test-utils';
+import { readState } from '../workout/store';
+
+const SPLITS: Suggestion['splits'] = [
+  { slug: 'push', name: 'Pecs / triceps', lastWorkedAt: '2026-12-22T10:00:00.000Z' },
+  { slug: 'pull', name: 'Dos / biceps', lastWorkedAt: null },
+  { slug: 'legs', name: 'Jambes', lastWorkedAt: null },
+  { slug: 'shoulders_abs', name: 'Épaules / abdos', lastWorkedAt: null },
+];
+const PULL: Suggestion = {
+  status: 'suggested',
+  split: { slug: 'pull', name: 'Dos / biceps', muscles: ['lats', 'biceps'] },
+  reason: 'Pas encore travaillé',
+  allRecent: false,
+  restHours: 48,
+  exercises: [
+    { id: 3, name: 'Tirage horizontal', kind: 'weighted', alreadyDone: true, last: { weightKg: 45, reps: 12 } },
+    { id: 4, name: 'Curl haltères', kind: 'weighted', alreadyDone: false, last: null },
+  ],
+  splits: SPLITS,
+};
+const LEGS: Suggestion = { ...PULL, split: { slug: 'legs', name: 'Jambes', muscles: ['quads'] }, reason: 'Ton choix. Pas encore travaillé', exercises: [{ id: 1, name: 'Presse', kind: 'weighted', alreadyDone: false, last: null }] };
+const CHOOSE: Suggestion = { ...PULL, status: 'choose', split: null, reason: 'Première séance : choisis le groupe à travailler.', exercises: [] };
+
+const ok = (body: unknown): Reply => ({ status: 200, body });
+const home = (suggestion: Reply, extra: Record<string, Reply> = {}) => {
+  loggedIn({
+    'GET /api/workouts?active=true&limit=1': ok({ items: [], total: 0 }),
+    'GET /api/workouts/suggestion': suggestion,
+    'GET /api/workouts/suggestion?group=legs': ok(LEGS),
+    'GET /api/workouts/suggestion?group=pull': ok(PULL),
+    ...extra,
+  });
+  renderAt('/');
+};
+const scene = () => screen.findByRole('region', { name: 'Dos / biceps' });
+const programme = () => within(screen.getByRole('region', { name: 'Au programme' }));
+const startButton = () => screen.getByRole('button', { name: 'Commencer' });
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('séance proposée sur l’accueil', () => {
+  it('affiche le groupe, la raison et la dernière fois ; l’accepter ouvre la séance avec ses exercices', async () => {
+    home(ok(PULL));
+    const sc = within(await scene());
+    expect(sc.getByRole('heading', { level: 1, name: 'Dos / biceps' })).toBeInTheDocument();
+    expect(sc.getByText(PULL.reason)).toBeInTheDocument();
+    expect(sc.getByText('2 exercices')).toBeInTheDocument();
+    const prog = programme();
+    expect(prog.getByText('Tirage horizontal').closest('li')).toHaveTextContent('45 kg × 12');
+    expect(prog.getByText('Curl haltères').closest('li')).toHaveTextContent('Première fois');
+
+    fireEvent.click(startButton());
+    await screen.findByRole('button', { name: 'Terminer' }); // écran de séance
+    expect(screen.getByText('Dos / biceps')).toBeInTheDocument(); // nom de la séance
+    const { active } = await readState();
+    expect(active).toMatchObject({ title: 'Dos / biceps', muscles: ['lats', 'biceps'] });
+    expect(active!.exercises.map((e) => [e.exerciseId, e.name])).toEqual([
+      [3, 'Tirage horizontal'],
+      [4, 'Curl haltères'],
+    ]);
+  });
+
+  it('retirer un exercice tient en un geste et il n’est pas dans la séance', async () => {
+    home(ok(PULL));
+    await scene();
+    fireEvent.click(programme().getByRole('button', { name: 'Retirer Curl haltères' }));
+    expect(programme().queryByText('Curl haltères')).toBeNull();
+    expect(screen.getByText('1 exercice')).toBeInTheDocument();
+    fireEvent.click(startButton());
+    await screen.findByRole('button', { name: 'Terminer' });
+    expect((await readState()).active!.exercises.map((e) => e.exerciseId)).toEqual([3]);
+  });
+
+  it('« Changer » ouvre les autres groupes et la séance libre ; un groupe se choisit en un geste', async () => {
+    home(ok(PULL));
+    await scene();
+    expect(screen.queryByRole('group', { name: 'Autre groupe' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Changer' }));
+    const others = within(screen.getByRole('group', { name: 'Autre groupe' }));
+    expect(others.queryByRole('button', { name: 'Dos / biceps' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Séance libre, sans proposition' })).toBeEnabled();
+    fireEvent.click(others.getByRole('button', { name: 'Jambes' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Jambes' })).toBeInTheDocument();
+    expect(programme().getByText('Presse')).toBeInTheDocument();
+  });
+
+  it('séance libre depuis « Changer » : aucune proposition, aucun exercice', async () => {
+    home(ok(PULL));
+    await scene();
+    fireEvent.click(screen.getByRole('button', { name: 'Changer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Séance libre, sans proposition' }));
+    await screen.findByRole('button', { name: 'Terminer' });
+    const { active } = await readState();
+    expect(active!.exercises).toEqual([]);
+    expect(active!.title).toBeUndefined();
+  });
+
+  it('sans historique, demande le groupe puis le propose', async () => {
+    home(ok(CHOOSE));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Quel groupe aujourd’hui ?' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Commencer' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Commencer une séance' })).toBeEnabled();
+    fireEvent.click(within(screen.getByRole('group', { name: 'Choisir le groupe' })).getByRole('button', { name: 'Dos / biceps' }));
+    expect(await scene()).toBeInTheDocument();
+    expect(programme().getByText('Tirage horizontal')).toBeInTheDocument();
+  });
+
+  it('sans réseau, la dernière proposition reçue reste affichée et s’accepte', async () => {
+    home(ok(PULL));
+    await scene();
+    await waitFor(async () => expect((await readState()).suggestion?.split?.slug).toBe('pull'));
+    cleanup();
+
+    home('network-error', { 'GET /api/workouts?active=true&limit=1': 'network-error' });
+    await scene();
+    expect(screen.getByText('Hors ligne : dernière proposition reçue.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Changer' }));
+    expect(within(screen.getByRole('group', { name: 'Autre groupe' })).getByRole('button', { name: 'Jambes' })).toBeDisabled();
+    fireEvent.click(startButton());
+    await screen.findByRole('button', { name: 'Terminer' });
+    expect((await readState()).active!.exercises).toHaveLength(2);
+  });
+
+  it('sans réseau ni proposition gardée : le dit, la séance libre reste possible', async () => {
+    home('network-error');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Pas de connexion réseau.');
+    expect(screen.getByRole('heading', { level: 1, name: 'Proposition indisponible' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Commencer une séance' })).toBeEnabled();
+  });
+});
+
+describe('accueil : dernière séance et séance en pause', () => {
+  const LAST = {
+    items: [
+      { id: 'w2', startedAt: '2026-12-19T17:00:00.000Z', finishedAt: '2026-12-19T17:52:00.000Z', note: null, exerciseCount: 5, split: { slug: 'push', name: 'Pecs / triceps' }, hasPr: true },
+    ],
+    total: 1,
+  };
+
+  it('affiche la dernière séance terminée avec ses vrais chiffres', async () => {
+    home(ok(PULL), { 'GET /api/workouts?limit=5': ok(LAST) });
+    await scene();
+    const card = within(await screen.findByRole('region', { name: 'Dernière séance' }));
+    expect(card.getByText('Pecs / triceps')).toBeInTheDocument();
+    expect(card.getByText('5 exercices, 52 min')).toBeInTheDocument();
+    expect(card.getByText('PR battu')).toBeInTheDocument();
+  });
+
+  it('une séance en pause passe avant la proposition : reprendre, ou terminer sans reprendre', async () => {
+    home(ok(PULL));
+    await scene();
+    fireEvent.click(startButton());
+    await screen.findByRole('button', { name: 'Terminer' });
+    fireEvent.click(screen.getByRole('link', { name: 'Mettre la séance en pause' }));
+
+    const sc = within(await screen.findByRole('region', { name: 'Dos / biceps' }));
+    expect(sc.getByText('En pause, 0 exercice sur 2')).toBeInTheDocument();
+    expect(sc.getByText(/^Commencée il y a \d+ min$/)).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Reste à faire' })).getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Reprendre la séance' })).toHaveAttribute('href', expect.stringMatching(/^\/seance\//));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Terminer sans reprendre' }));
+    expect(await screen.findByRole('button', { name: 'Commencer' })).toBeInTheDocument();
+    expect((await readState()).active).toBeNull();
+  });
+});

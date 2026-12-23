@@ -1,0 +1,383 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ExerciseStats } from '../api';
+import { ME, renderAt } from '../test-utils';
+import { readState, transact } from '../workout/store';
+import { flush } from '../workout/sync';
+
+const PEC_DECK = { id: 7, name: 'Pec deck (butterfly)', originalName: 'Butterfly', equipment: 'machine', equipmentName: 'Machine', kind: 'weighted', isCustom: false, primaryMuscles: [], secondaryMuscles: [] };
+const STATS: ExerciseStats = {
+  last: { workoutId: 'w0', date: '2026-12-18T18:00:00.000Z', sets: [{ weightKg: 60, reps: 10 }, { weightKg: 60, reps: 8 }], best: { weightKg: 60, reps: 10 } },
+  pr: { weightKg: 70, reps: 4, workoutId: 'w0', date: '2026-12-18T18:00:00.000Z' },
+  e1rm: { weightKg: 60, reps: 10, valueKg: 80, workoutId: 'w0', date: '2026-12-18T18:00:00.000Z' },
+  history: [],
+};
+/** Proposition d'un compte sans historique (testée dans home.test.tsx). */
+const NO_SUGGESTION = { status: 'choose', split: null, reason: 'Première séance', allRecent: false, restHours: 48, exercises: [], splits: [] };
+/** Réponse de notre API : du JSON, comme Express. */
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+/** Page d'erreur de Cloudflare ou de Nginx. */
+const html = (status: number) => new Response('<html><body>Erreur</body></html>', { status, headers: { 'Content-Type': 'text/html' } });
+const WRITE_PATH = /^\/(workouts|workout-exercises|sets)/;
+
+interface Received {
+  method: string;
+  path: string;
+  body: Record<string, unknown> | undefined;
+}
+
+/**
+ * Faux serveur. Le catalogue et les stats répondent toujours (cache du service worker) ;
+ * les écritures de séance échouent tant que `network` vaut 'down'.
+ */
+function fakeServer() {
+  const server = {
+    network: 'down' as 'down' | 'up' | 'lose-next-response',
+    received: [] as Received[],
+    loggedIn: true,
+    /** Réponses imposées aux prochaines écritures (refus, page d'un intermédiaire…). */
+    nextWrites: [] as Response[],
+    /** GET hors écritures de séance : séance ouverte côté serveur, détail… */
+    extra: {} as Record<string, unknown>,
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET';
+      const path = url.replace(/^\/api/, '');
+      if (path === '/me') return server.loggedIn ? json(200, ME) : json(401, { error: 'Non connecté' });
+      if (path === '/health') return json(200, { status: 'ok', db: 'ok' });
+      if (path.startsWith('/exercises?')) return json(200, { items: [PEC_DECK], total: 1 });
+      if (path === '/exercises/7/stats') return json(200, STATS);
+      if (method === 'GET' && path in server.extra) return json(200, server.extra[path]);
+      if (method === 'GET' && path === '/workouts?active=true&limit=1') return json(200, { items: [], total: 0 });
+      if (method === 'GET' && path.startsWith('/workouts/suggestion')) return json(200, NO_SUGGESTION);
+      if (method === 'GET' && path.startsWith('/workouts?limit=')) return json(200, { items: [], total: 0 });
+      if (path === '/auth/logout') {
+        server.loggedIn = false;
+        return json(200, {});
+      }
+      if (!WRITE_PATH.test(path)) return json(404, { error: 'Ressource introuvable' });
+      if (server.network === 'down') throw new TypeError('Failed to fetch');
+      const forced = server.nextWrites.shift();
+      if (forced) return forced;
+      server.received.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      if (server.network === 'lose-next-response') {
+        server.network = 'up';
+        throw new TypeError('Failed to fetch'); // enregistré côté serveur, réponse perdue
+      }
+      return json(method === 'POST' ? 201 : 200, {});
+    }),
+  );
+  return server;
+}
+
+async function startAndAddPecDeck(startLabel = 'Commencer une séance') {
+  renderAt('/');
+  await screen.findByRole('heading', { level: 1, name: 'Quel groupe aujourd’hui ?' }); // proposition chargée
+  const start = await screen.findByRole('button', { name: startLabel });
+  await waitFor(() => expect(start).toBeEnabled()); // données locales lues
+  fireEvent.click(start);
+  await screen.findByRole('heading', { level: 1, name: 'Séance en cours' });
+  fireEvent.click(screen.getByRole('button', { name: 'Ajouter un exercice' }));
+  fireEvent.change(screen.getByLabelText('Chercher'), { target: { value: 'pec' } });
+  fireEvent.click(await screen.findByRole('button', { name: 'Ajouter Pec deck (butterfly)' }));
+  return screen.findByRole('region', { name: 'Pec deck (butterfly)' });
+}
+
+/** Terminer puis enregistrer, depuis la feuille de fin. */
+async function finish() {
+  fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Terminer et enregistrer' }));
+}
+
+const pendingText = () => screen.getAllByRole('status').map((s) => s.textContent).join(' ');
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('séance en cours sans réseau', () => {
+  it('affiche la dernière fois et le PR, préremplit, valide une série identique en un geste et signale le PR', async () => {
+    fakeServer();
+    const block = within(await startAndAddPecDeck());
+
+    const reperes = within(await block.findByRole('region', { name: 'Repères' }));
+    expect(await reperes.findByText('60 kg × 10')).toBeInTheDocument();
+    expect(reperes.getByText('70 kg × 4')).toBeInTheDocument();
+    expect(block.getByText('60 kg × 10', { selector: 'b' })).toBeInTheDocument(); // série 1 la dernière fois
+
+    // Prérempli avec la première série de la dernière fois.
+    fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 10' }));
+    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+    // Puis avec la série qu'on vient de faire : un seul geste pour la refaire.
+    fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 10' }));
+    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(2));
+
+    fireEvent.change(block.getByLabelText('Poids (kg)'), { target: { value: '72,5' } });
+    fireEvent.change(block.getByLabelText('Répétitions'), { target: { value: '4' } });
+    fireEvent.click(block.getByRole('button', { name: 'Valider 72,5 kg × 4' }));
+    expect(await block.findByText('Nouveau PR : 72,5 kg × 4')).toBeInTheDocument();
+    expect(block.getAllByText(/Nouveau PR/)).toHaveLength(2); // le bloc record + l'annonce
+    expect(block.getByText('Avant : 70 kg × 4, le 18 déc.')).toBeInTheDocument();
+    expect(block.getByRole('button', { name: 'Corriger la série 3, 72,5 kg × 4' })).toHaveTextContent('PR');
+  });
+
+  it('une séance saisie réseau coupé arrive une seule fois, dans l’ordre, quand le réseau revient', async () => {
+    const server = fakeServer();
+    const block = within(await startAndAddPecDeck());
+    fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+    fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 10' }));
+    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(2));
+    await finish();
+
+    await screen.findByRole('button', { name: 'Commencer une séance' });
+    await waitFor(() => expect(pendingText()).toContain('5 modifications en attente d’envoi'));
+    expect(server.received).toEqual([]);
+
+    // Le réseau revient, mais la réponse au premier envoi se perd : il est renvoyé à l'identique.
+    server.network = 'lose-next-response';
+    await flush();
+    await flush();
+    await waitFor(() => expect(pendingText()).not.toContain('en attente'));
+
+    const [first, replay, ...rest] = server.received;
+    expect(replay).toEqual(first);
+    expect(rest.map((r) => `${r.method} ${r.path.replace(/[0-9a-f-]{36}/g, ':id')}`)).toEqual([
+      'POST /workouts/:id/exercises',
+      'POST /workout-exercises/:id/sets',
+      'POST /workout-exercises/:id/sets',
+      'PATCH /workouts/:id',
+    ]);
+    const workoutId = first.body!.id;
+    expect(rest[0].path).toBe(`/workouts/${workoutId}/exercises`);
+    expect(rest[1].body).toMatchObject({ weightKg: 60, reps: 10, isWarmup: false, isValidated: true, performedAt: expect.any(String) });
+    expect(rest[1].body!.id).not.toBe(rest[2].body!.id);
+
+    // Plus rien à envoyer : un nouvel essai n'envoie rien de plus.
+    await flush();
+    expect(server.received).toHaveLength(6);
+  });
+
+  it('fermer l’app en pleine séance ne perd rien', async () => {
+    fakeServer();
+    const block = within(await startAndAddPecDeck());
+    fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+
+    // Ce qui est dans IndexedDB, pas en mémoire.
+    const saved = await readState();
+    expect(saved.active?.exercises[0]).toMatchObject({ name: 'Pec deck (butterfly)', sets: [{ weightKg: 60, reps: 10 }] });
+    expect(saved.active?.exercises[0].previous?.pr).toMatchObject({ weightKg: 70 });
+    expect(saved.outbox).toHaveLength(3);
+
+    renderAt(`/seance/${saved.active!.id}`);
+    expect(await screen.findAllByText('60 kg × 10')).not.toHaveLength(0);
+  });
+
+  it('supprimer une série la retire tout de suite, « Annuler » la rend, sinon la suppression part', async () => {
+    fakeServer();
+    const block = within(await startAndAddPecDeck());
+    fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    fireEvent.click(await block.findByRole('button', { name: 'Corriger la série 1, 60 kg × 10' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer la série' }));
+    await waitFor(() => expect(block.queryAllByRole('listitem')).toHaveLength(0));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+    expect((await readState()).outbox.some((op) => op.method === 'DELETE')).toBe(false);
+
+    fireEvent.click(block.getByRole('button', { name: 'Corriger la série 1, 60 kg × 10' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer la série' }));
+    expect(await screen.findByText('Série supprimée')).toBeInTheDocument();
+    await finish(); // terminer confirme la suppression en attente
+    const { outbox } = await readState();
+    expect(outbox.at(-2)).toMatchObject({ method: 'DELETE', path: expect.stringMatching(/^\/sets\//) });
+  });
+
+  it('une série validée, échauffement compris, se corrige : poids, reps et échauffement', async () => {
+    fakeServer();
+    const block = within(await startAndAddPecDeck());
+    await block.findByRole('button', { name: 'Valider 60 kg × 10' }); // dernière fois arrivée
+    fireEvent.click(block.getByRole('button', { name: 'Échauffement', pressed: false }));
+    fireEvent.change(block.getByLabelText('Poids (kg)'), { target: { value: '30' } });
+    fireEvent.click(block.getByRole('button', { name: 'Valider 30 kg × 10' }));
+    const warmup = await block.findByRole('button', { name: 'Corriger l’échauffement, 30 kg × 10' });
+
+    // Correction de l'échauffement : 35 kg, et ce n'en était pas un.
+    fireEvent.click(warmup);
+    const sheet = within(screen.getByRole('dialog', { name: 'Corriger l’échauffement' }));
+    fireEvent.change(sheet.getByLabelText('Poids (kg)'), { target: { value: '35' } });
+    fireEvent.click(sheet.getByRole('button', { name: 'Échauffement', pressed: true }));
+    fireEvent.click(sheet.getByRole('button', { name: 'Enregistrer' }));
+    expect(await block.findByRole('button', { name: 'Corriger la série 1, 35 kg × 10' })).toBeInTheDocument();
+    // La feuille se ferme après la mise à jour de la série : on attend sa fermeture.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const { outbox, active } = await readState();
+    expect(active!.exercises[0].sets[0]).toMatchObject({ weightKg: 35, reps: 10, isWarmup: false });
+    expect(outbox.at(-1)).toMatchObject({ method: 'PATCH', body: { weightKg: 35, reps: 10, isWarmup: false } });
+  });
+});
+
+describe('compte et données locales', () => {
+  it('s’ouvre hors ligne avec le dernier compte connu', async () => {
+    localStorage.setItem('sport-suivi:me', JSON.stringify(ME));
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))));
+    const router = renderAt('/');
+    expect(await screen.findByRole('button', { name: 'Commencer une séance' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+  });
+
+  it('prévient avant la déconnexion s’il reste des envois, puis efface tout', async () => {
+    fakeServer();
+    await startAndAddPecDeck();
+    fireEvent.click(screen.getByRole('link', { name: 'Mettre la séance en pause' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Profil' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('2 modifications de séance pas encore envoyées');
+    fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter quand même' }));
+    await screen.findByRole('heading', { level: 1, name: /connexion$/ });
+    expect(await readState()).toEqual({ owner: null, active: null, outbox: [], blocked: null });
+    expect(localStorage.getItem('sport-suivi:me')).toBeNull();
+  });
+
+  it('efface les données locales d’un autre compte sans jamais les envoyer', async () => {
+    const server = fakeServer();
+    server.network = 'up';
+    await transact(() => ({
+      owner: 'quelqu-un-d-autre',
+      active: { id: 'a', startedAt: '2026-12-20T10:00:00.000Z', exercises: [] },
+      outbox: [{ id: 'op', method: 'POST', path: '/workouts', body: { id: 'a' } }],
+      blocked: null,
+    }));
+    renderAt('/');
+    await screen.findByRole('button', { name: 'Commencer une séance' });
+    await waitFor(async () => expect((await readState()).owner).toBe(ME.id));
+    expect((await readState()).outbox).toEqual([]);
+    expect(server.received).toEqual([]);
+  });
+
+});
+
+/** Séance hors ligne terminée : 5 envois en attente (séance, exercice, 2 séries, fin). */
+async function offlineWorkoutWithTwoSets() {
+  const block = within(await startAndAddPecDeck());
+  fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+  await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+  fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 10' }));
+  await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(2));
+  await finish();
+  await waitFor(() => expect(pendingText()).toContain('5 modifications en attente d’envoi'));
+}
+
+describe('refus et pannes du serveur', () => {
+  it('un refus arrête la file et garde tout ; « Réessayer » renvoie la même requête', async () => {
+    const server = fakeServer();
+    await offlineWorkoutWithTwoSets();
+    const before = await readState();
+
+    server.network = 'up';
+    server.nextWrites.push(json(409, { error: 'Identifiant déjà utilisé' }));
+    await flush();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Envoi arrêté. 5 modifications sont sur le téléphone. Le serveur a refusé : Identifiant déjà utilisé.');
+    // Rien n'est parti après le refus, rien n'est supprimé, et la file ne repart pas seule.
+    await flush();
+    expect(server.received).toEqual([]);
+    expect((await readState()).outbox).toEqual(before.outbox);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    await waitFor(() => expect(server.received).toHaveLength(5));
+    expect(server.received[0]).toMatchObject({ method: 'POST', path: '/workouts' });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect((await readState()).outbox).toEqual([]);
+  });
+
+  it.each([
+    ['403 HTML (Cloudflare)', html(403)],
+    ['404 HTML (Nginx)', html(404)],
+    ['502 HTML', html(502)],
+    ['200 qui n’est pas du JSON', new Response('ok', { status: 200, headers: { 'Content-Type': 'text/plain' } })],
+  ])('%s : panne passagère, rejouée, jamais comptée comme envoyée', async (_label, reply) => {
+    const server = fakeServer();
+    await offlineWorkoutWithTwoSets();
+    server.network = 'up';
+    server.nextWrites.push(reply);
+    await flush();
+    const state = await readState();
+    expect(state.blocked).toBeNull();
+    expect(state.outbox).toHaveLength(5);
+
+    await flush();
+    await waitFor(() => expect(server.received).toHaveLength(5));
+    expect(server.received[0]).toMatchObject({ method: 'POST', path: '/workouts' });
+  });
+
+  it('un double appui rapide sur Valider n’enregistre qu’une série', async () => {
+    fakeServer();
+    const block = within(await startAndAddPecDeck());
+    const validate = await block.findByRole('button', { name: 'Valider 60 kg × 10' });
+    fireEvent.click(validate);
+    fireEvent.click(validate);
+    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const { active, outbox } = await readState();
+    expect(active!.exercises[0].sets).toHaveLength(1);
+    expect(outbox.filter((op) => op.path.endsWith('/sets'))).toHaveLength(1);
+    expect(block.getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('une écriture refusée par le téléphone est signalée et la série peut être revalidée', async () => {
+    fakeServer();
+    const block = within(await startAndAddPecDeck());
+    const validate = await block.findByRole('button', { name: 'Valider 60 kg × 10' });
+    // Stockage du téléphone plein au moment d'écrire la série.
+    const put = IDBObjectStore.prototype.put;
+    const refuse = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, key) {
+      const ops = (value as { outbox?: { path: string }[] }).outbox ?? [];
+      if (ops.some((op) => op.path.endsWith('/sets'))) throw new DOMException('Quota dépassé', 'QuotaExceededError');
+      return put.call(this, value, key);
+    });
+    fireEvent.click(validate);
+    expect(await block.findByRole('alert')).toHaveTextContent('Série non enregistrée');
+    expect((await readState()).active!.exercises[0].sets).toHaveLength(0);
+
+    refuse.mockRestore();
+    fireEvent.click(validate);
+    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+    expect(block.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('séance restée ouverte sur le serveur', () => {
+  const OPEN = '11111111-1111-4111-8111-111111111111';
+  const openWorkout = {
+    id: OPEN,
+    startedAt: '2026-12-21T18:00:00.000Z',
+    finishedAt: null,
+    note: null,
+    exercises: [{ id: '22222222-2222-4222-8222-222222222222', exerciseId: 7, position: 1, name: 'Pec deck (butterfly)', kind: 'weighted', sets: [{ id: '33333333-3333-4333-8333-333333333333', position: 1, weightKg: 55, reps: 12, isWarmup: false, isValidated: true }] }],
+  };
+
+  it('l’accueil propose de la reprendre et la reprend avec ses séries', async () => {
+    const server = fakeServer();
+    server.network = 'up';
+    server.extra['/workouts?active=true&limit=1'] = { items: [{ id: OPEN, startedAt: openWorkout.startedAt }], total: 1 };
+    server.extra[`/workouts/${OPEN}`] = openWorkout;
+    renderAt('/');
+    await screen.findByRole('heading', { level: 1, name: 'Quel groupe aujourd’hui ?' });
+    fireEvent.click(await screen.findByRole('link', { name: 'Reprendre cette séance' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Pec deck (butterfly)' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Corriger la série 1, 55 kg × 12' })).toBeInTheDocument();
+    expect((await readState()).active?.id).toBe(OPEN);
+  });
+
+  it('commencer une nouvelle séance reste possible : le serveur clôt l’ancienne, rien n’est perdu', async () => {
+    const server = fakeServer();
+    server.network = 'up';
+    server.extra['/workouts?active=true&limit=1'] = { items: [{ id: OPEN, startedAt: openWorkout.startedAt }], total: 1 };
+    await startAndAddPecDeck('Commencer une nouvelle séance');
+    await waitFor(() => expect(server.received.map((r) => r.method)).toEqual(['POST', 'POST']));
+    expect((await readState()).blocked).toBeNull();
+  });
+});

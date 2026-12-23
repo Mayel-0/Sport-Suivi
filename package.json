@@ -16,7 +16,11 @@
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces",
-    "build": "npm run build --workspaces"
+    "build": "npm run build --workspaces",
+    "user:create": "npm run users -w back -- create",
+    "user:password": "npm run users -w back -- password",
+    "check:csp": "bash deploy/check-csp-hash.sh",
+    "catalog:import": "npm run catalog:import -w back"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -24,5 +28,11 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.1",
     "typescript-eslint": "^8.77.0"
+  },
+  "overrides": {
+    "glob": "^14.0.6",
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.28.2"
+    }
   }
 }

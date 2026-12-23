@@ -1,18 +1,41 @@
 import express from 'express';
 import helmet from 'helmet';
+import { requireAuth, sameOrigin } from './auth/middleware.js';
+import type { Config } from './config.js';
+import type { Db } from './db/client.js';
 import { errorHandler, notFound } from './errors.js';
+import { accountRouter } from './routes/account.js';
+import { loginRouter, sessionRouter } from './routes/auth.js';
+import { catalogRouter } from './routes/exercises.js';
 import { healthRouter, type DbCheck } from './routes/health.js';
+import { workoutsRouter } from './routes/workouts.js';
 
 const JSON_BODY_LIMIT = '100kb';
 
-export function createApp({ checkDb }: { checkDb: DbCheck }) {
+interface AppDeps {
+  db: Db;
+  checkDb: DbCheck;
+  config: Pick<Config, 'NODE_ENV' | 'APP_ORIGIN'>;
+}
+
+export function createApp({ db, checkDb, config }: AppDeps) {
+  const secureCookie = config.NODE_ENV === 'production';
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 'loopback'); // derrière Nginx en production
+  // Derrière Nginx en local sur la VM : req.ip = X-Forwarded-For posé par Nginx (voir PROJET.md).
+  app.set('trust proxy', 'loopback');
   app.use(helmet());
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
 
+  // Public : santé et connexion. Tout le reste de /api exige une session.
   app.use('/api/health', healthRouter(checkDb));
+  app.use('/api', sameOrigin(config.APP_ORIGIN));
+  app.use('/api/auth/login', loginRouter(db, { secureCookie }));
+  app.use('/api', requireAuth(db));
+  app.use('/api', sessionRouter(db, { secureCookie }));
+  app.use('/api', accountRouter(db, { secureCookie }));
+  app.use('/api', catalogRouter(db));
+  app.use('/api', workoutsRouter(db));
 
   app.use('/api', notFound);
   app.use(errorHandler);
