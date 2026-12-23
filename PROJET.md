@@ -30,7 +30,8 @@
 - Fait : compte (MAEL-471) — repos réglable enregistré dans le compte (`users.rest_hours`, 48 h, utilisé par la proposition), export JSON (GET /api/me/export), suppression du compte (DELETE /api/me, mot de passe redemandé, 5 échecs / 15 min par compte, effacement en base et sur le téléphone) ; GET /api/workouts renvoie `split` et `hasPr` (3 requêtes par page) ; fusionné dans main
 - Fait : design v4 de Léa intégré sur les 7 écrans + corps 3D de Diane sur la fiche (MAEL-471, branche `feat/design`, PR 6 à relire, corrections de relecture faites) — three.js et le modèle hors du paquet de départ et du précache, chargés à la demande, corps 2D en secours ; tutoiement partout ; planches et mesures dans `docs/integration/`
 - Fait (préparé, rien exécuté sur la VM) : mise en production (MAEL-472) — API sur 127.0.0.1 en production, `deploy/` en Docker Compose (installer/retirer, Nginx + Certbot, sauvegarde 14 j, test de restauration), `npm run check:csp`. Reste l'exécution par Maël
-- Fait (PR à relire, MAEL-473) : titre de l'accueil et de la fiche qui grandit avec le texte (`fix/accueil-titre`), contrôle des débordements dans les scripts de captures ; inscription ouverte (`feat/inscription`) — POST /api/auth/register, /inscription (structure seule, écran à dessiner par Léa)
+- Fait (MAEL-473, fusionné dans main) : titres de l'accueil et de la fiche qui grandissent avec le texte, contrôle des débordements et de la ponctuation seule en début de ligne dans les captures (`docs/integration/outils/ecrans.mjs`) ; inscription ouverte — POST /api/auth/register, /inscription (structure seule)
+- En attente : écran d'inscription, chargements et animations de Léa, à valider par Maël avant intégration
 - Pas encore dans l'app : vérification de l'email, mot de passe oublié. Changer un mot de passe : `npm run user:password -- <email>` en local, sur la VM `sudo docker compose -f /opt/sport-suivi/app/deploy/docker-compose.yml exec api node dist/cli/users.js password <email>` (ferme les sessions du compte)
 - À faire : test en salle réseau coupé, mise en production
 
@@ -47,6 +48,7 @@
 
 - 2026-12-23 · Inscription ouverte, sans vérification d'email ni mot de passe oublié pour l'instant ; limite 5 comptes / h par IP + limite par jour, plafond `REGISTER_MAX_USERS` (100) ; argon2 limité pour tenir dans les 200 Mo de l'API · demandé par Maël (via pilotage Claude, MAEL-473)
 
+- 2026-12-23 · Titre de l'accueil sans historique : « Quel groupe ? » (choix de Léa) ; espace insécable avant « ? » et « : » dans les textes affichés · demandé par Maël (via pilotage Claude, MAEL-473)
 ## À valider
 - 2026-12-22 · Paul : catalogue sans étirements ni cardio ; « middle back » rangé dans grand dorsal, cou dans trapèzes ; filtre muscle = muscle principal seul ; ordre machines perso > français > anglais
 - 2026-12-22 · Paul (proposition hors ligne, rien de codé) : garder le dernier `/api/me` réussi (localStorage, sans donnée sensible) ; RequireAuth laisse passer sur NetworkError si un utilisateur est en cache, et ne renvoie vers /login que sur un vrai 401. Le service worker met en cache le shell de l'app ; la séance en cours vit en IndexedDB et se synchronise au retour du réseau
@@ -60,4 +62,4 @@
 - 2026-12-23 · Paul : inscription — 20 essais / 15 min par IP en plus (freine le test d'emails déjà pris), `REGISTER_MAX_PER_DAY` = 20 par défaut, champ piège `site`, email pris = 409 « Connecte-toi » ; argon2 : 2 hachages ou vérifications à la fois (38 Mio), 32 en attente puis 503 (connexion comprise)
 
 ## Prochaine étape
-Relecture des PR `fix/accueil-titre` et `feat/inscription`, écran d'inscription par Léa ; vraie séance en salle (réseau coupé) et revue sécurité (étape 9).
+Validation par Maël de l'écran d'inscription de Léa, puis intégration ; vraie séance en salle (réseau coupé) et revue sécurité (étape 9).
