@@ -30,7 +30,9 @@
 
   .seances { padding: 0 16px 20px; }
   .seances a { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; min-height: 64px; border-top: 1px solid var(--c-filet); color: inherit; text-decoration: none; }
-  .seances time { display: grid; font: 600 1.375rem/1 var(--f-chiffres); }
+  /* Squelette : barres à 3/4 de la hauteur du texte, centrées, pour que le jour et la date ne se touchent pas */
+  .seances time .sq { display: inline-block; height: .78em; vertical-align: middle; }
+  .seances time { display: grid; justify-items: start; font: 600 1.375rem/1 var(--f-chiffres); }
   .seances time small { font: 500 .8125rem/1.3 var(--f-texte); color: var(--c-encre-2); }
   .seances a span { display: grid; gap: 2px; font-weight: 600; line-height: 1.2; }
   .seances a span small { font-weight: 400; color: var(--c-encre-2); font-size: .9375rem; }
@@ -97,14 +99,14 @@
   const JS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
   $("seances").innerHTML = vide
     ? `<div class="vide"><p>Pas encore de séance</p><p>Ta première séance apparaîtra ici, avec un point dans le mois.</p><a class="btn btn--action" href="accueil.html" style="text-decoration:none">Commencer une séance</a></div>`
-    : Object.entries(SEANCES).reverse().map(([d, [nom, pr]]) => `<a href="seance-detail.html"><time datetime="2026-12-${String(d).padStart(2, "0")}">${d}<small>${JS[new Date(2026, 11, +d).getDay()]} déc.</small></time>
+    : Object.entries(SEANCES).reverse().map(([d, [nom, pr]]) => `<a href="seance-detail.html"><time datetime="2026-12-${String(d).padStart(2, "0")}"><span>${d}</span><small>${JS[new Date(2026, 11, +d).getDay()]} déc.</small></time>
       <span>${nom}</span>${pr ? '<span class="pr">PR</span>' : ""}</a>`).join("");
   if (vide) document.querySelector(".legende").hidden = true;
   /* ?etat=chargement : la grille du mois reste (points de repos partout), compte et lignes en barres. */
   if (etat === "chargement") {
     document.querySelectorAll(".grille span").forEach((c) => c.classList.remove("s", "pr"));
     document.querySelectorAll(".seances .pr").forEach((t) => t.remove());
-    window.SS.squelette({ sel: ["#compte", ".seances time", ".seances a > span"], libelle: "Chargement de l'historique" });
+    window.SS.squelette({ sel: ["#compte", ".seances time > *", ".seances a > span"], libelle: "Chargement de l'historique" });
   }
 
   const dessiner = () => pointiller($("trame"), { portee: () => 22, rMax: 5.6, gris: false });

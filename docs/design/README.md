@@ -78,7 +78,7 @@ Une seule fonction, réglée écran par écran : où l'aplat rouge s'arrête (`-
 
 - **Même famille que la connexion**, aplat plus court : le formulaire a une ligne de plus. Titre « Créer un compte ».
 - **Règle du mot de passe visible avant toute erreur**, sous le champ : « 12 caractères au moins », puis « 8/12 caractères, encore 4 » pendant la frappe, puis une coche. Jamais de rouge avant l'envoi. Champ `autocomplete="new-password"`, bouton Voir.
-- **Ce qui est enregistré**, en une ligne : l'email et les séances, rien d'autre, mot de passe jamais gardé en clair.
+- **Ce qui est enregistré**, en une ligne : « Enregistré : ton email, tes séances et tes réglages. Tu peux tout supprimer depuis ton profil. »
 - **Lien dans les deux sens**, sous le bouton, 48 px : « Pas encore de compte ? Créer un compte » sur la connexion, « Déjà un compte ? Se connecter » sur l'inscription. L'app s'ouvre toujours sur la connexion si l'on n'est pas connecté.
 - **États** :
   - email déjà pris : bandeau ambre avec lien « Se connecter », champ email relié au message ;
@@ -90,8 +90,8 @@ Une seule fonction, réglée écran par écran : où l'aplat rouge s'arrête (`-
 
 ## Écran de lancement
 
-- **Ce que l'on voit** : l'aplat rouge et « Sport-Suivi » exactement à la place qu'ils ont sur la connexion, puis une trame légère qui ondule doucement (une vague d'opacité qui descend, cycle de 1,2 s). Quand la connexion arrive, rien ne bouge : seul le formulaire apparaît.
-- **Technique** : HTML et CSS seuls, 4,6 Ko (1,3 Ko compressé). Trame en motifs SVG, une ligne de points par motif, sans la vague irrégulière de la version canvas.
+- **Ce que l'on voit** : l'aplat rouge et « Sport-Suivi » exactement à la place qu'ils ont sur la connexion, puis une trame légère qui ondule doucement (une vague d'opacité qui descend, cycle de 1,2 s). Les 5 premières rangées restent pleines : pas de bande sombre sous l'aplat. Aucun joint entre l'aplat et la trame, vérifié au pixel à x2 et x3. Quand la connexion arrive, rien ne bouge : seul le formulaire apparaît.
+- **Technique** : HTML et CSS seuls, 4,9 Ko (1,5 Ko compressé). Trame en motifs SVG, une ligne de points par motif, sans la vague irrégulière de la version canvas.
 - **Pas vu si l'app est prête en moins de 200 ms** : le bloc reste transparent 200 ms (`animation-delay`), puis apparaît en 160 ms.
 - **Sortie** : classe `lancement--fin` (fondu 180 ms), puis retrait du nœud. Détails dans `handoff.md`.
 

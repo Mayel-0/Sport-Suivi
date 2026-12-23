@@ -48,6 +48,10 @@
   .perf__val small { font-size: 1.25rem; font-weight: 600; }
   .perf__detail { font: 500 1.25rem/1.1 var(--f-chiffres); }
   .perf__bloc--derniere { background: var(--c-surface-2); }
+  /* Squelette : dans les blocs Dernière fois et PR, chaque barre fait 3/4 de la hauteur de sa ligne et se centre,
+     pour laisser de l'air entre le titre, la valeur et le détail (la hauteur des lignes ne change pas). */
+  .perf__val .sq, .perf__detail .sq { display: inline-block; height: .74em; vertical-align: middle; }
+  .perf__bloc h2 .sq { display: inline-block; width: 2.6em; height: .74em; overflow: hidden; vertical-align: middle; }
   .perf__bloc--derniere h2 span, .perf__bloc--derniere .perf__detail { color: var(--c-encre-2); }
   .perf__bloc--pr { background: var(--c-rouge-fonce); color: var(--c-sur-rouge); }
   .perf__bloc--pr h2 span, .perf__bloc--pr .perf__detail { color: var(--c-sur-rouge-2); }
