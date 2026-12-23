@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bilan de la séance — Sport-Suivi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="v3.css">
+<link rel="stylesheet" href="mouvement.css">
+<link rel="stylesheet" href="v5.css">
+<script src="commun.js"></script>
+<script src="pictos.js"></script>
+<style>
+  /* Bilan de fin de séance. Le corps est la pièce centrale : chaque muscle prend la couleur du nombre de machines
+     qui l'ont fait travailler. Gris = pas travaillé. Les PR et objectifs atteints sont en doré, juste au-dessus. */
+  .tete { --rouge: 176px; height: calc(var(--rouge) + 26px); color: var(--c-sur-rouge); }
+  .tete h1 { position: relative; padding: 4px 16px 0; font: 700 2.5rem/1 var(--f-chiffres); }
+  .tete p { position: relative; padding: 6px 16px 0; color: var(--c-sur-rouge-2); font-weight: 500; }
+
+  .compare { display: grid; grid-template-columns: 1fr 1fr 1fr; background: var(--c-surface-2); }
+  .compare div { padding: 10px 16px 12px; }
+  .compare div + div { border-left: 1px solid var(--c-fond); }
+  .compare dt { font: 500 .9375rem/1.2 var(--f-texte); color: var(--c-encre-2); }
+  .compare dd { font: 700 1.75rem/1.1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
+  .compare dd small { display: block; font: 500 .875rem/1.2 var(--f-texte); color: var(--c-encre-2); }
+  .compare__titre { padding: 12px 16px 6px; color: var(--c-encre-2); }
+
+  .trophees { margin: 14px 16px 0; padding: 12px 16px 6px; border-radius: 10px; overflow: hidden; }
+  .trophees h2 { display: flex; align-items: center; gap: 6px; color: var(--c-or); font: 600 1.0625rem/1.2 var(--f-texte); }
+  .trophees h2 svg { width: 16px; height: 16px; fill: currentColor; stroke: none; }
+  .trophees li { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 48px; padding: 6px 0; border-top: 1px solid rgb(232 205 140 / .22); }
+  .trophees li:first-child { border-top: 0; }
+  .trophees li span { font-weight: 500; }
+  .trophees li b { color: var(--c-or); font: 700 1.75rem/1 var(--f-chiffres); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  .muscles { padding: 14px 16px 4px; }
+  .tete .marque-or { margin-top: 4px; }
+  .muscles h2 { font: 600 1.25rem/1.2 var(--f-chiffres); }
+  .carte { display: flex; justify-content: center; gap: 8px; height: 280px; margin-top: 10px; }
+  .carte figure { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 4px; height: 100%; }
+  .carte svg { height: 100%; width: auto; }
+  .carte figcaption { font-size: .8125rem; color: var(--c-encre-2); }
+  .carte .peau { fill: var(--m-neutre); }
+  .carte .mu { stroke: var(--c-fond); stroke-width: 1.6; stroke-linejoin: round; }
+  .carte .trait { fill: none; stroke: var(--c-fond); stroke-width: 1.6; stroke-linecap: round; }
+
+  /* Échelle : le nombre est écrit sous chaque couleur, la couleur ne porte jamais l'information seule. */
+  .echelle { margin-top: 12px; }
+  .echelle p { font: 500 .9375rem/1.2 var(--f-texte); color: var(--c-encre-2); margin-bottom: 6px; }
+  .echelle ol { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+  .echelle li { display: grid; gap: 4px; text-align: center; font: 600 1.125rem/1 var(--f-chiffres); }
+  .echelle i { display: block; height: 14px; border-radius: 3px; }
+
+  .detail { padding: 10px 16px 0; }
+  .detail li { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid var(--c-filet); }
+  .detail i { width: 14px; height: 14px; border-radius: 3px; }
+  .detail span { font-weight: 500; }
+  .detail b { font: 600 1.25rem/1 var(--f-chiffres); white-space: nowrap; }
+  .detail .oublie { color: var(--c-encre-2); }
+  .detail .oublie span { font-weight: 400; }
+
+  .complement { padding: 4px 12px 4px; }
+  .compare { margin-bottom: 20px; }
+  .complement .lien { color: var(--c-encre-2); font-size: .9375rem; }
+
+  .bas__action { display: grid; grid-template-columns: auto 1fr; gap: 8px; padding-bottom: max(var(--sure-bas), 20px); }
+  .garder { min-height: 64px; padding: 0 14px; background: var(--c-surface-2); color: var(--c-encre); }
+  .garder[aria-pressed="true"] svg { fill: currentColor; }
+
+  .voile { position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / .55); display: flex; align-items: flex-end; justify-content: center; }
+  .feuille { width: 100%; max-width: 480px; padding: 8px 16px max(var(--sure-bas), 24px); border-radius: 16px 16px 0 0; background: var(--c-surface); display: grid; gap: 12px; }
+  .feuille__tete { display: flex; justify-content: space-between; align-items: center; }
+  .feuille h2 { font: 600 1.5rem/1.15 var(--f-chiffres); }
+  .feuille > p { color: var(--c-encre-2); }
+  .feuille__actions { display: grid; gap: 8px; }
+  .feuille__actions .btn--action { min-height: 56px; font-size: 1.375rem; }
+  @media (max-width: 370px) { .carte { height: 270px; } .compare div { padding: 10px 12px 12px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-etoile" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol>
+    <symbol id="i-scintille" viewBox="0 0 24 24"><path d="M12 0c.8 6.4 3.6 9.6 12 12-8.4 2.4-11.2 5.6-12 12-.8-6.4-3.6-9.6-12-12 8.4-2.4 11.2-5.6 12-12z"/></symbol>
+    <symbol id="i-croix" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  </svg>
+
+  <header class="tete zone-rouge">
+    <div class="zone-rouge__aplat"></div>
+    <canvas class="trame" id="trame" aria-hidden="true"></canvas>
+    <div class="statut-os" aria-hidden="true"><span>19:36</span><span class="statut-os__ico"><i></i><i></i></span></div>
+    <h1>Séance finie</h1>
+    <p>Pecs et triceps · 54 min · 5 machines</p>
+    <p id="marque-tete"><span class="marque-or"><svg aria-hidden="true"><use href="#i-etoile"/></svg>2 PR et 1 objectif</span></p>
+  </header>
+
+
+
+  <section class="muscles" aria-labelledby="titre-muscles">
+    <h2 id="titre-muscles">Muscles travaillés</h2>
+    <div class="carte" id="carte" role="img"></div>
+    <div class="echelle">
+      <p id="titre-echelle">Nombre de machines</p>
+      <ol aria-labelledby="titre-echelle">
+        <li><i style="background:var(--m-neutre)"></i>0</li>
+        <li><i style="background:var(--b-1)"></i>1</li>
+        <li><i style="background:var(--b-2)"></i>2</li>
+        <li><i style="background:var(--b-3)"></i>3</li>
+        <li><i style="background:var(--b-4)"></i>4+</li>
+      </ol>
+    </div>
+  </section>
+  <section class="detail" aria-label="Détail par muscle"><ul id="detail"></ul></section>
+  <div class="complement"><button class="lien" type="button" id="completer">Un complément pour les abdos&nbsp;?</button></div>
+  <section class="trophees or" id="trophees" aria-labelledby="titre-trophees">
+    <h2 id="titre-trophees"><svg aria-hidden="true"><use href="#i-etoile"/></svg>2 PR et 1 objectif</h2>
+    <ul>
+      <li><span>Presse pectorale</span><b>67,5 kg × 5</b></li>
+      <li><span>Dips</span><b>13 reps</b></li>
+      <li><span>Objectif : plus qu'au 17 déc.</span><b>4 sur 5</b></li>
+    </ul>
+    <span class="etoiles" aria-hidden="true">
+      <svg class="etoile" style="left:58%;top:8px;--t:12px"><use href="#i-scintille"/></svg>
+      <svg class="etoile" style="left:84%;top:16px;--t:9px;--d:300ms"><use href="#i-scintille"/></svg>
+      <svg class="etoile" style="left:71%;top:30px;--t:7px;--d:600ms"><use href="#i-scintille"/></svg>
+    </span>
+  </section>
+  <p class="compare__titre">Comparé au jeudi 17 déc. (pecs et triceps)</p>
+  <dl class="compare">
+    <div><dt>Séries</dt><dd>17<small>2 de plus</small></dd></div>
+    <div><dt>Reps</dt><dd>148<small>12 de plus</small></dd></div>
+    <div><dt>Durée</dt><dd>54<small>min, 4 de moins</small></dd></div>
+  </dl>
+  <div id="feuille"></div>
+
+  <div class="bas">
+    <div class="bas__action">
+      <button class="btn garder" type="button" id="garder" aria-pressed="false"><svg class="ico"><use href="#i-etoile"/></svg>Garder</button>
+      <a class="btn btn--action" href="depart.html" style="text-decoration:none">Fermer</a>
+    </div>
+  </div>
+  <div class="indicateur-accueil" aria-hidden="true"></div>
+</div>
+<script src="illustrations/corps.js"></script>
+<script>
+  const $ = (i) => document.getElementById(i), { trame: pointiller, suivre, etat } = window.SS;
+  /* ?etat=complement (feuille ouverte) | sans-pr (aucun PR ni objectif : le bloc doré disparaît) */
+
+  /* Nombre de machines par muscle (muscle principal ou secondaire d'une machine faite, hors échauffement).
+     Presse pectorale : pecs, triceps, épaules · Pec deck : pecs · Dips : pecs, triceps
+     Triceps poulie : triceps, avant-bras · Développé épaules : épaules, triceps */
+  const COMPTE = { Chest: 3, Triceps: 4, Shoulders: 2, Forearms: 1 };
+  const NOMS = { Chest: "Pecs", Triceps: "Triceps", Shoulders: "Épaules", Forearms: "Avant-bras", Core: "Abdos", Back: "Dos", Biceps: "Biceps", Quadriceps: "Quadriceps", Hamstrings: "Ischios", Glutes: "Fessiers", Calves: "Mollets" };
+  const teinte = (k) => k ? `var(--b-${Math.min(k, 4)})` : "var(--m-neutre)";
+
+  function carte() {
+    const ns = "http://www.w3.org/2000/svg", el = $("carte");
+    el.innerHTML = "";
+    const chemin = (d, cls, fill) => { const p = document.createElementNS(ns, "path"); p.setAttribute("d", d); p.setAttribute("class", cls); if (fill) p.style.fill = fill; return p; };
+    for (const [cote, nom] of [["front", "Face"], ["back", "Dos"]]) {
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", "0 0 240 520"); svg.setAttribute("aria-hidden", "true");
+      const s = CORPS_TRACES.silhouettes[cote];
+      svg.append(chemin(s.body, "peau"), chemin(s.head, "peau"));
+      s.ears.forEach((d) => svg.append(chemin(d, "peau")));
+      for (const [muscle, traces] of Object.entries(CORPS_TRACES[cote])) traces.forEach((d) => svg.append(chemin(d, "mu", teinte(COMPTE[muscle] || 0))));
+      s.accents.forEach((d) => svg.append(chemin(d, "trait")));
+      const fig = document.createElement("figure"); fig.append(svg);
+      const cap = document.createElement("figcaption"); cap.textContent = nom; fig.append(cap);
+      el.append(fig);
+    }
+    el.setAttribute("aria-label", "Corps de face et de dos. " + Object.entries(COMPTE).sort((a, b) => b[1] - a[1]).map(([m, k]) => `${NOMS[m]} : ${k} machine${k > 1 ? "s" : ""}`).join(", ") + ". Le reste n'a pas travaillé.");
+  }
+  carte();
+
+  const machines = (k) => `${k} machine${k > 1 ? "s" : ""}`;
+  $("detail").innerHTML = Object.entries(COMPTE).sort((a, b) => b[1] - a[1])
+    .map(([m, k]) => `<li><i style="background:${teinte(k)}"></i><span>${NOMS[m]}</span><b>${machines(k)}</b></li>`).join("")
+    + `<li class="oublie"><i style="background:var(--m-neutre)"></i><span>Abdos, dos, jambes</span><b>0</b></li>`;
+
+  if (etat === "sans-pr") { $("trophees").remove(); $("marque-tete").remove(); }
+
+  /* Complément facultatif : jamais proposé de force, un lien discret sous le détail. */
+  function complement() {
+    $("feuille").innerHTML = `<div class="voile" data-fermer><div class="feuille" role="dialog" aria-modal="true" aria-labelledby="titre-feuille">
+      <div class="feuille__tete"><h2 id="titre-feuille">Un complément&nbsp;?</h2><button class="btn-ico" type="button" data-fermer aria-label="Fermer"><svg class="ico"><use href="#i-croix"/></svg></button></div>
+      <p>Les abdos n'ont pas travaillé depuis 9 jours. Deux machines, une dizaine de minutes.</p>
+      <ul>${[["abdos", "Crunch machine", "Abdos", "35 kg × 15"], ["abdos", "Relevé de jambes", "Abdos", null]].map(([p, n, mu, perf]) => `<li class="machine">${picto(p)}<span class="machine__nom">${n}<small>${mu}</small></span>${perf ? `<b class="machine__perf">${perf}</b>` : '<span class="machine__perf machine__perf--neuf">Première fois</span>'}</li>`).join("")}</ul>
+      <div class="feuille__actions"><a class="btn btn--action" href="seance.html" style="text-decoration:none">Reprendre avec ces 2 machines</a>
+      <button class="btn btn--neutre" type="button" data-fermer>Non merci</button></div></div></div>`;
+  }
+  $("completer").onclick = complement;
+  $("feuille").addEventListener("click", (e) => {
+    const f = e.target.closest("[data-fermer]"); if (!f || !(f === e.target || f.tagName === "BUTTON")) return;
+    $("feuille").querySelector(".voile").classList.add("ferme"); setTimeout(() => { $("feuille").innerHTML = ""; }, 200);
+  });
+  $("garder").onclick = (e) => { const b = e.currentTarget; const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); b.lastChild.textContent = on ? "Gardée" : "Garder"; };
+  if (etat === "complement") complement();
+
+  const dessiner = () => pointiller($("trame"), { portee: () => 26, rMax: 5.6, gris: false });
+  suivre(dessiner, $("trame"));
+  dessiner();
+  window.SS.pret();
+</script>
+</body>
+</html>

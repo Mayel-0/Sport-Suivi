@@ -25,6 +25,7 @@
   .lignes a, .lignes button { width: 100%; min-height: 56px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0; border: 0; border-top: 1px solid var(--c-filet); background: none; color: var(--c-encre); font: 500 1.0625rem var(--f-texte); text-decoration: none; text-align: left; }
   .lignes b { font: 600 1.25rem/1 var(--f-chiffres); }
   .lignes .ico { color: var(--c-encre-2); }
+  .lignes .a-remplir span { color: var(--c-encre-2); }
   .lignes .supprimer { color: var(--c-encre); font-weight: 600; }
 
   .credits { padding: 18px 16px 24px; color: var(--c-encre-2); font-size: .9375rem; line-height: 1.5; display: grid; gap: 8px; }
@@ -62,6 +63,15 @@
     <h1>Maël</h1>
     <p>mael@exemple.fr</p>
   </header>
+
+  <!-- v5 (MAEL-474) : les réponses de la création de compte, toutes facultatives et modifiables ici. -->
+  <section class="bloc lignes" aria-labelledby="titre-toi">
+    <h2 id="titre-toi">Toi</h2>
+    <a href="bienvenue.html?etat=rempli">Objectif<b>Prendre du muscle</b></a>
+    <a href="bienvenue.html?etat=rempli">Intensité<b>Normale</b></a>
+    <a href="bienvenue.html?etat=rempli">Taille<b>178 cm</b></a>
+    <a href="bienvenue.html" class="a-remplir">Poids<span>À remplir</span></a>
+  </section>
 
   <section class="bloc" aria-labelledby="titre-theme">
     <h2 id="titre-theme">Thème</h2>

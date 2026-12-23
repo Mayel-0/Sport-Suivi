@@ -32,6 +32,7 @@
 - Fait (préparé, rien exécuté sur la VM) : mise en production (MAEL-472) — API sur 127.0.0.1 en production, `deploy/` en Docker Compose (installer/retirer, Nginx + Certbot, sauvegarde 14 j, test de restauration), `npm run check:csp`. Reste l'exécution par Maël
 - Fait (MAEL-473, fusionné dans main) : titres de l'accueil et de la fiche qui grandissent avec le texte, contrôle des débordements et de la ponctuation seule en début de ligne dans les captures (`docs/integration/outils/ecrans.mjs`) ; inscription ouverte — POST /api/auth/register, /inscription (structure seule)
 - Fait (MAEL-473, PR 11 fusionnée dans main le 2026-12-23, 255 tests verts sur main) : design v4.1 de Léa validé par Maël — écran d'inscription (tous les états) et lien depuis la connexion, accueil sans séance, lancement dans index.html (police préchargée, jamais bloqué : 6 s au plus), squelettes sur 5 écrans (CLS ≤ 0,0005), fondu 2D → 3D, mouvements de `mouvement.css`, page « Réessayer » aux couleurs de l'app, lectures coupées à 10 s, rebond de 500 ms sur Valider ; mesures dans `docs/integration/` (`mesures-v41.md`, `cls-v41.md`, `mouvements-v41.md`)
+- Fait (MAEL-474, branche `design/direction-visuelle`, à valider par Maël) : design v5 des retours de salle — `docs/design/depart.html` (proposée / perso / mes séances, nombre de machines), séance (type de séries, charge proposée, dégressif, poids du corps, fin de liste, ajout avec pictogrammes), doré pour PR et objectifs, `bilan.html`, `bienvenue.html` + section « Toi » du profil ; détail dans `docs/design/handoff.md` (v5), captures `docs/design/captures/v5/`
 - Pas encore dans l'app : vérification de l'email, mot de passe oublié. Changer un mot de passe : `npm run user:password -- <email>` en local, sur la VM `sudo docker compose -f /opt/sport-suivi/app/deploy/docker-compose.yml exec api node dist/cli/users.js password <email>` (ferme les sessions du compte)
 - À faire : test en salle réseau coupé, mise en production
 
@@ -65,6 +66,8 @@
 - 2026-12-23 · Paul : la navigation basse reste immobile pendant les changements d'écran (seul le contenu bouge) ; une feuille fermée est retirée tout de suite, une copie inerte joue la descente ; gabarit de l'accueil = dernière proposition reçue
 - 2026-12-23 · Paul : le détail d'une séance n'est pas encore repris sur `seance-detail.html` (écarts visibles sur les planches de chargement)
 - 2026-12-23 · Paul : inscription — 20 essais / 15 min par IP en plus (freine le test d'emails déjà pris), `REGISTER_MAX_PER_DAY` = 20 par défaut, champ piège `site`, email pris = 409 « Connecte-toi » ; argon2 : 2 hachages ou vérifications à la fois (38 Mio), 32 en attente puis 503 (connexion comprise)
+
+- 2026-12-23 · Léa (v5) : doré seulement pour ce qui vient de tomber (PR battu, objectif atteint), jamais en aplat ; le bloc PR de référence reste rouge foncé ; étoiles 3 scintillements puis immobiles ; bilan compté par muscle principal ou secondaire ; intensité = 3/4/5 machines proposées ; PR d'une série dégressive = première partie
 
 ## Prochaine étape
 Mise en ligne groupée (Claude construit le paquet, Maël l'installe) ; tickets 10 à 15 en attente du signal du pilote ; vraie séance en salle (réseau coupé) et revue sécurité (étape 9).

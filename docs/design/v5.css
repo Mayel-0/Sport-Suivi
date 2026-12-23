@@ -1,0 +1,65 @@
+/* Sport-Suivi — ajouts v5 (Léa, MAEL-474, 23 décembre 2026) : retours de Maël après une vraie séance.
+   Se charge après v3.css et mouvement.css. Valeurs de prod : tokens.scss (section v5). */
+
+:root, [data-theme="sombre"] {
+  /* Doré : PR et objectifs atteints. Toujours sur un fond sombre (--c-or-fond), même en thème clair :
+     c'est ce qui le sépare du jaune ambre des alertes, qui est un aplat avec texte foncé et triangle. */
+  --c-or: #e8cd8c;            /* 10,8:1 sur --c-or-fond ; même luminance que l'alerte, mais plus pâle (saturation 67 % contre 88 %) et jamais en aplat */
+  --c-or-2: #c8a75c;          /* étoiles, filets ; 7,3:1 */
+  --c-or-fond: #221d1a;
+  --c-or-texte: #efe4cf;      /* texte courant sur --c-or-fond, 14:1 */
+  /* Bilan : plus un muscle a été travaillé sur beaucoup de machines, plus il est rouge. Gris = pas travaillé. */
+  --b-1: #6e2c25; --b-2: #a3241a; --b-3: #d8251b; --b-4: #ff3b2f;
+}
+[data-theme="clair"] {
+  --c-or: #e8cd8c;
+  --c-or-2: #c8a75c;
+  --c-or-fond: #221d1a;
+  --c-or-texte: #efe4cf;
+  --b-1: #efb3ab; --b-2: #e2685d; --b-3: #c8191f; --b-4: #9e0f12;
+}
+
+/* ══ Doré ══ */
+.or { position: relative; background: var(--c-or-fond); color: var(--c-or-texte); }
+.or__val { color: var(--c-or); font: 700 2.75rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
+.marque-or { display: inline-flex; align-items: center; gap: 3px; padding: 5px 8px; border-radius: 4px; background: var(--c-or-fond); color: var(--c-or); font: 700 1rem/1 var(--f-chiffres); }
+.marque-or svg { width: 12px; height: 12px; fill: currentColor; stroke: none; }
+/* Étoiles : 4 branches, posées autour des chiffres. Elles scintillent 3 fois (2,7 s) puis restent allumées :
+   pas de boucle sans fin, l'écran reste calme entre deux séries. */
+.etoiles { position: absolute; inset: 0; pointer-events: none; }
+.etoile { position: absolute; width: var(--t, 12px); height: var(--t, 12px); fill: var(--c-or-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .etoile { animation: scintille 900ms ease-in-out 3 both; animation-delay: var(--d, 0ms); }
+}
+@keyframes scintille { 0%, 100% { opacity: .9; transform: scale(1); } 45% { opacity: .25; transform: scale(.55) rotate(20deg); } }
+.mouvement-reduit .etoile { animation: none; }
+
+/* ══ Choix segmenté (type de séance, nombre de machines, type de série) ══ */
+.segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 10px; background: var(--c-surface-2); }
+.segments button { min-height: 48px; padding: 0 6px; border: 0; border-radius: 7px; background: none; color: var(--c-encre); font: 500 1rem/1.1 var(--f-texte); }
+.segments button[aria-pressed="true"], .segments button[aria-checked="true"] { background: var(--c-encre); color: var(--c-fond); font-weight: 600; }
+.segments--chiffres button { font: 700 1.5rem/1 var(--f-chiffres); }
+
+/* ══ Pictogrammes de machine (pictos.js) : lecture d'étiquette de salle, de profil, muscle visé en rouge ══ */
+.picto { flex: none; width: 56px; height: 56px; border-radius: 8px; background: var(--c-surface-2); display: grid; place-items: center; }
+.picto svg { width: 46px; height: 46px; }
+.picto--grand { width: 72px; height: 72px; }
+.picto--grand svg { width: 60px; height: 60px; }
+.pm { fill: none; stroke: var(--c-encre-2); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pm-plein { fill: var(--c-encre-2); stroke: none; }
+.pf { fill: none; stroke: var(--c-encre); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.pf-tete { fill: var(--c-encre); stroke: none; }
+.pv { fill: var(--c-muscle-principal); stroke: none; }
+[data-theme="clair"] .pv { fill: var(--c-rouge); }
+
+/* Ligne de machine : pictogramme, nom, groupe, dernière fois */
+.machine { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 8px 0; border-top: 1px solid var(--c-filet); }
+.machine__nom { flex: 1; min-width: 0; font-weight: 600; line-height: 1.25; }
+.machine__nom small { display: block; font-weight: 400; font-size: .9375rem; color: var(--c-encre-2); }
+.machine__perf { font: 600 1.25rem/1 var(--f-chiffres); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.machine__perf--neuf { font: 500 .9375rem/1.2 var(--f-texte); color: var(--c-encre-2); }
+.machine .btn-ico { color: var(--c-encre-2); }
+button.machine { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; background: none; color: inherit; text-align: left; font: inherit; }
+
+.btn--neutre { width: 100%; background: var(--c-surface-2); color: var(--c-encre); }
+.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; color: var(--c-encre); font: 500 1rem var(--f-texte); text-decoration: underline 1px; text-underline-offset: 4px; }

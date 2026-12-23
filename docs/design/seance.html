@@ -6,10 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="v3.css">
 <link rel="stylesheet" href="mouvement.css">
+<link rel="stylesheet" href="v5.css">
 <script src="commun.js"></script>
+<script src="pictos.js"></script>
 <style>
   /* Séance : la lisibilité passe avant. Aplat rouge court, une bande de trame étroite et sans points gris,
-     puis fond uni sous tous les chiffres. */
+     puis fond uni sous tous les chiffres. v5 : type de série, charge proposée, doré pour les PR, poids du corps. */
   .entete { --rouge: 150px; height: calc(var(--rouge) + 26px); color: var(--c-sur-rouge); }
   .entete__barre { position: relative; display: flex; align-items: center; gap: 4px; padding: 0 8px; height: 48px; }
   .entete__seance { flex: 1; font: 600 1.0625rem/1.2 var(--f-texte); }
@@ -23,15 +25,20 @@
   .repere { padding: 10px 16px 12px; }
   .repere h2 { font: 600 .9375rem/1.2 var(--f-texte); }
   .repere p { font: 700 1.75rem/1.1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
+  .repere p small { display: block; margin-top: 2px; font: 500 .875rem/1.2 var(--f-texte); }
   .repere--derniere { background: var(--c-surface-2); }
   .repere--pr { background: var(--c-rouge-fonce); color: var(--c-sur-rouge); }
 
-  /* PR battu : un aplat rouge pleine largeur qui se dissout en trame, à la place des repères */
-  .record { position: relative; margin-bottom: 30px; padding: 12px 16px 6px; background: var(--c-rouge); color: var(--c-sur-rouge); }
-  .record h2 { font: 600 1.0625rem/1.2 var(--f-texte); }
-  .record__val { font: 700 2.75rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
-  .record__ancien { color: var(--c-sur-rouge-2); font-weight: 500; }
-  .record canvas { position: absolute; left: 0; top: 100%; width: 100%; height: 30px; pointer-events: none; }
+  /* PR battu ou objectif atteint : bloc sombre, chiffres dorés, quelques étoiles. Remplace les repères. */
+  .record { padding: 12px 16px 14px; overflow: hidden; }
+  .record h2 { display: flex; align-items: center; gap: 6px; font: 600 1.0625rem/1.2 var(--f-texte); color: var(--c-or); }
+  .record h2 svg { width: 16px; height: 16px; fill: currentColor; stroke: none; }
+  .record__ancien { margin-top: 2px; }
+
+  /* PR à portée : repère neutre (pas doré, rien n'est encore battu), étoile en contour. */
+  .portee { display: flex; gap: 10px; align-items: flex-start; margin: 10px 16px 0; padding: 10px 12px; border-radius: 8px; background: var(--c-surface-2); }
+  .portee svg { margin-top: 1px; }
+  .portee b { font-weight: 600; }
 
   .info { display: flex; gap: 10px; align-items: center; padding: 10px 16px; font-weight: 500; }
   .info--hors { background: var(--c-surface-2); }
@@ -40,21 +47,24 @@
   .alerte button { flex: none; min-height: 48px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--c-sur-alerte); color: var(--c-alerte); font: 700 1rem var(--f-texte); }
 
   .series { padding: 14px 16px 0; }
-  /* Chaque série validée est un bouton : la toucher ouvre la correction (modifier, échauffement, supprimer). */
+  .series:empty { display: none; }
   .series li { border-bottom: 1px solid var(--c-filet); }
   .serie { width: 100%; min-height: 48px; padding: 0; border: 0; background: none; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; text-align: left; font: 600 1.5rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
   .serie small { font-size: 1rem; font-weight: 500; }
+  .serie i { font-style: normal; color: var(--c-encre-2); padding: 0 2px; }
   .serie--echauffement { color: var(--c-encre-2); font-size: 1.25rem; }
+  .serie--or { margin: 4px -8px; padding: 0 8px; width: calc(100% + 16px); border-radius: 6px; background: var(--c-or-fond); color: var(--c-or); }
+  .serie--or i, .serie--or small { color: var(--c-or-texte); }
   .serie .tag { font: 500 .9375rem/1 var(--f-texte); color: var(--c-encre-2); }
   .series .ico { color: var(--c-encre-2); }
-  .series .marque-pr { font: 700 1rem/1 var(--f-chiffres); padding: 5px 8px; border-radius: 4px; background: var(--c-rouge); color: var(--c-sur-rouge); }
   .series .attente { display: flex; align-items: center; gap: 4px; font: 500 .875rem/1 var(--f-texte); color: var(--c-encre-2); }
 
   .saisie { padding: 14px 16px 0; }
-  .saisie__tete { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-  .saisie h2 { font: 600 1.25rem/1.2 var(--f-chiffres); }
-  .bascule { min-height: 48px; padding: 0 14px; border: 0; border-radius: 24px; background: var(--c-surface-2); color: var(--c-encre); font: 500 .9375rem var(--f-texte); }
+  .saisie__tete { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .saisie h2 { flex: 1; font: 600 1.25rem/1.2 var(--f-chiffres); white-space: nowrap; }
+  .bascule { min-height: 48px; padding: 0 12px; border: 0; border-radius: 24px; background: var(--c-surface-2); color: var(--c-encre); font: 500 .9375rem var(--f-texte); display: inline-flex; align-items: center; gap: 4px; }
   .bascule[aria-pressed="true"] { background: var(--c-encre); color: var(--c-fond); font-weight: 600; }
+  .bascule svg { width: 20px; height: 20px; }
   .saisie__champs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .reglage { display: grid; grid-template-columns: 1fr 1fr; border-radius: 10px; overflow: hidden; background: var(--c-surface-2); }
   .reglage label { grid-column: 1 / -1; display: grid; grid-template-rows: auto 1fr; padding: 8px 12px 0; cursor: text; }
@@ -63,40 +73,69 @@
   .reglage input:focus-visible { outline: 3px solid var(--c-focus); outline-offset: -3px; border-radius: 6px; }
   .reglage button { height: 52px; border: 0; background: var(--c-surface); color: var(--c-encre); font: 600 1.75rem/1 var(--f-chiffres); }
   .reglage button + button { border-left: 1px solid var(--c-fond); }
+  /* Baisse d'une série dégressive : même réglage, plus bas */
+  .baisse { margin-top: 10px; }
+  .baisse__tete { display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
+  .baisse__tete b { font: 600 1.125rem/1 var(--f-chiffres); }
+  .reglage--bas input { height: 48px; font-size: 2.25rem; line-height: 48px; }
+  .reglage--bas button { height: 44px; }
+  .ajout-baisse { width: 100%; margin-top: 10px; background: var(--c-surface-2); color: var(--c-encre); font-weight: 500; }
+  /* Poids du corps : pas de champ à 0 kg. Un bloc fixe, et un lest facultatif. */
+  .pdc { display: grid; align-content: space-between; gap: 8px; padding: 8px 12px 10px; border-radius: 10px; background: var(--c-surface-2); }
+  .pdc span { font: 500 .9375rem/1 var(--f-texte); color: var(--c-encre-2); }
+  .pdc strong { font: 700 1.75rem/1 var(--f-chiffres); }
+  .pdc .btn { min-height: 48px; background: var(--c-surface); color: var(--c-encre); font-size: 1rem; }
   .saisie__avant { margin-top: 8px; color: var(--c-encre-2); }
   .saisie__avant b { color: var(--c-encre); font-weight: 600; }
+  .propose { margin-top: 8px; }
+  .propose b { font-weight: 600; }
+
+  /* Début d'une machine : comment tu fais tes séries */
+  .types { padding: 14px 16px 0; }
+  .types h2 { font: 600 1.25rem/1.2 var(--f-chiffres); margin-bottom: 8px; }
+  .types .segments button { display: grid; justify-items: center; gap: 2px; min-height: 64px; font-size: .9375rem; }
+  .types .segments svg { width: 28px; height: 24px; }
+  .types__note { margin-top: 8px; color: var(--c-encre-2); }
 
   .apres { display: grid; grid-template-columns: 1fr 56px; gap: 8px; margin: 16px 16px 20px; }
+  .apres--fin { grid-template-columns: 1fr 1fr; }
   .suivant, .ajouter { justify-content: space-between; background: var(--c-surface-2); color: var(--c-encre); font-weight: 500; }
   .ajouter { padding: 0; justify-content: center; }
   .suivant { min-width: 0; }
   .suivant span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .suivant b { font-weight: 600; }
+  .apres--fin .btn { min-height: 56px; justify-content: center; gap: 6px; font-size: 1rem; }
+  .terminer { background: var(--c-rouge-fonce); color: var(--c-sur-rouge); font-weight: 600; }
 
-  /* Feuille du bas : correction d'une série, ajout d'un exercice. Fond assombri uni, sans flou. */
+  /* Séance perso vide : le choix de la première machine est dans la page */
+  .choisir { padding: 14px 16px 24px; display: grid; gap: 10px; }
+  .choisir h2 { font: 600 1.375rem/1.2 var(--f-chiffres); }
+  .choisir > p { color: var(--c-encre-2); }
+
+  /* Feuilles du bas. Fond assombri uni, sans flou. */
   .voile { position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / .55); display: flex; align-items: flex-end; justify-content: center; }
-  .feuille { width: 100%; max-width: 480px; padding: 8px 16px max(var(--sure-bas), 24px); border-radius: 16px 16px 0 0; background: var(--c-surface); display: grid; gap: 14px; }
+  .feuille { width: 100%; max-width: 480px; max-height: 90dvh; overflow-y: auto; padding: 8px 16px max(var(--sure-bas), 24px); border-radius: 16px 16px 0 0; background: var(--c-surface); display: grid; gap: 12px; }
   .feuille__tete { display: flex; justify-content: space-between; align-items: center; }
   .feuille h2 { font: 600 1.5rem/1.2 var(--f-chiffres); }
+  .feuille h3 { margin-top: 4px; font: 600 1.0625rem/1.2 var(--f-texte); color: var(--c-encre-2); }
   .feuille .reglage { background: var(--c-surface-2); }
   .feuille .reglage button { background: var(--c-fond); }
   .feuille__actions { display: grid; gap: 8px; }
   .feuille__actions .btn--action { min-height: 56px; font-size: 1.375rem; }
-  .btn--neutre { width: 100%; background: var(--c-surface-2); color: var(--c-encre); }
-  .feuille .champ input { background: var(--c-surface-2); }
-  .choix li { border-top: 1px solid var(--c-filet); }
-  .choix button { width: 100%; min-height: 56px; padding: 0; border: 0; background: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; font: 500 1.0625rem var(--f-texte); }
-  .choix small { display: block; font-size: .9375rem; color: var(--c-encre-2); }
-  .suivant b { font-weight: 600; }
+  .champ input { width: 100%; }
+  /* Filtres par groupe : défilent à l'horizontale, comme le catalogue */
+  .filtres { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: none; }
+  .filtres button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: var(--c-surface-2); color: var(--c-encre); font: 500 .9375rem var(--f-texte); }
+  .filtres button[aria-pressed="true"] { background: var(--c-rouge); color: var(--c-sur-rouge); font-weight: 600; }
   .bas__action { padding-bottom: max(var(--sure-bas), 20px); }
   .valider small { font: 600 1.25rem/1 var(--f-chiffres); margin-left: 4px; opacity: .9; }
-  @media (max-width: 370px) { .entete h1 { font-size: 1.875rem; } .reglage input { font-size: 2.625rem; } }
+  @media (max-width: 370px) { .entete h1 { font-size: 1.875rem; } .reglage input { font-size: 2.625rem; } .reglage--bas input { font-size: 2rem; } .types .segments button { font-size: .875rem; } }
 </style>
 </head>
 <body>
 <div class="app">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
-    <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-hors" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 017 0M5 12.8a10 10 0 014.2-2.4M19 12.8a10 10 0 00-3-1.9M2 9a15 15 0 014.5-2.8M22 9a15 15 0 00-11-3.9M12 20h.01"/></symbol>
     <symbol id="i-attente" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
     <symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></symbol>
@@ -105,6 +144,11 @@
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-croix" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-poubelle" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-etoile" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol>
+    <symbol id="i-scintille" viewBox="0 0 24 24"><path d="M12 0c.8 6.4 3.6 9.6 12 12-8.4 2.4-11.2 5.6-12 12-.8-6.4-3.6-9.6-12-12 8.4-2.4 11.2-5.6 12-12z"/></symbol>
+    <symbol id="i-progressif" viewBox="0 0 28 24"><path d="M3 20h6v-6h6V8h6V3"/><path d="M19 3h4v4"/></symbol>
+    <symbol id="i-constant" viewBox="0 0 28 24"><path d="M3 12h22M3 7v10M25 7v10"/></symbol>
+    <symbol id="i-degressif" viewBox="0 0 28 24"><path d="M3 4h6v6h6v6h6v5"/><path d="M19 21h4v-4"/></symbol>
   </svg>
 
   <header class="entete zone-rouge">
@@ -112,138 +156,226 @@
     <canvas class="trame" id="trame" aria-hidden="true"></canvas>
     <div class="statut-os" aria-hidden="true"><span>18:42</span><span class="statut-os__ico"><i></i><i></i></span></div>
     <div class="entete__barre">
-      <a class="btn-ico" href="accueil.html" aria-label="Mettre la séance en pause"><svg class="ico"><use href="#i-retour"/></svg></a>
-      <p class="entete__seance">Pecs et triceps<span>32 min</span></p>
-      <button class="entete__fin" type="button">Terminer</button>
+      <a class="btn-ico" href="depart.html" aria-label="Mettre la séance en pause"><svg class="ico"><use href="#i-retour"/></svg></a>
+      <p class="entete__seance" id="seance">Pecs et triceps<span>32 min</span></p>
+      <a class="entete__fin" href="bilan.html" style="display:grid;place-items:center;text-decoration:none">Terminer</a>
     </div>
-    <div class="entete__exo"><h1>Presse pectorale</h1><p>2 sur 5</p></div>
+    <div class="entete__exo"><h1 id="exo">Presse pectorale</h1><p id="rang">2 sur 5</p></div>
   </header>
 
   <div id="bandeau"></div>
-
-  <section class="reperes" id="reperes" aria-label="Repères">
-    <div class="repere repere--derniere"><h2>Dernière fois</h2><p>60 kg × 8</p></div>
-    <div class="repere repere--pr"><h2>PR</h2><p>65 kg × 5</p></div>
-  </section>
-
-  <section class="series" aria-label="Séries faites">
-    <ol id="series"></ol>
-  </section>
-
-  <section class="saisie" aria-labelledby="titre-saisie">
-    <div class="saisie__tete"><h2 id="titre-saisie">Série <span id="num">3</span></h2><button class="bascule" id="echauffement" type="button" aria-pressed="false">Échauffement</button></div>
-    <div class="saisie__champs">
-      <div class="reglage">
-        <label><span>kg</span><input id="kg" inputmode="decimal" value="60" aria-describedby="avant"></label>
-        <button type="button" data-champ="kg" data-pas="-2.5" aria-label="Moins 2,5 kg">−</button>
-        <button type="button" data-champ="kg" data-pas="2.5" aria-label="Plus 2,5 kg">+</button>
-      </div>
-      <div class="reglage">
-        <label><span>reps</span><input id="reps" inputmode="numeric" value="8" aria-describedby="avant"></label>
-        <button type="button" data-champ="reps" data-pas="-1" aria-label="Une répétition de moins">−</button>
-        <button type="button" data-champ="reps" data-pas="1" aria-label="Une répétition de plus">+</button>
-      </div>
-    </div>
-    <p class="saisie__avant" id="avant">Série 3 la dernière fois : <b>60 × 7</b></p>
-  </section>
-
-  <div class="apres">
-    <button class="btn suivant" type="button"><span>Ensuite : <b>Écarté à la poulie</b></span><svg class="ico"><use href="#i-fleche"/></svg></button>
-    <button class="btn ajouter" id="ajouter" type="button" aria-label="Ajouter un exercice à la séance"><svg class="ico"><use href="#i-plus"/></svg></button>
-  </div>
+  <section class="reperes" id="reperes" aria-label="Repères"></section>
+  <div id="portee"></div>
+  <div id="types"></div>
+  <section class="series" aria-label="Séries faites"><ol id="series"></ol></section>
+  <section class="saisie" id="saisie" aria-labelledby="titre-saisie"></section>
+  <div class="apres" id="apres"></div>
   <div id="feuille"></div>
 
-  <div class="bas">
+  <div class="bas" id="bas">
     <div class="bas__action"><button class="btn btn--action valider" id="valider" type="button"></button></div>
   </div>
-  <p class="visuellement-cache" id="annonce" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+  <p id="annonce" role="status" class="lecteur"></p>
   <div class="indicateur-accueil" aria-hidden="true"></div>
 </div>
 <script>
   const $ = (i) => document.getElementById(i), { trame: pointiller, suivre, etat } = window.SS;
-  const nombre = (v) => String(v).replace(".", ",");
-  const lu = (i) => parseFloat($(i).value.replace(",", ".")) || 0;
+  const params = new URLSearchParams(location.search);
+  const nb = (v) => String(v).replace(".", ",");
+  const lu = (i) => parseFloat(($(i)?.value || "0").replace(",", ".")) || 0;
+  const ico = (id, cls = "ico") => `<svg class="${cls}"><use href="#${id}"/></svg>`;
 
-  /* Données d'exemple selon l'état demandé : ?etat=pr | hors-ligne | envoi-arrete | echauffement | corriger | ajouter
-     L'échauffement est une série comme les autres, marquée : elle ne compte ni dans le numéro ni dans le PR. */
-  const ECHAUFFEMENT = { kg: 40, reps: 12, echauffement: true };
-  const faites = etat === "pr"
-    ? [ECHAUFFEMENT, { kg: 60, reps: 8 }, { kg: 60, reps: 8 }, { kg: 67.5, reps: 5, pr: true }]
-    : etat === "echauffement" ? [] : [ECHAUFFEMENT, { kg: 60, reps: 8 }, { kg: 60, reps: 8 }];
+  /* ── Données d'exemple selon l'état demandé ──
+     ?etat= (rien) | pr | objectif | proche | type | degressif | pdc | pdc-lest | perso-vide | fin-liste
+            | hors-ligne | envoi-arrete | echauffement | corriger | ajouter (&groupe=dos)
+     Série : { kg, reps, echauffement?, pr?, objectif?, baisses?: [[kg, reps]], pdc?: true, lest?: kg } */
+  const ECH = { kg: 40, reps: 12, echauffement: true };
+  const S = {
+    "":            { faites: [ECH, { kg: 60, reps: 8 }, { kg: 60, reps: 8 }], saisie: { kg: 60, reps: 8 }, type: "constant", avant: "Série 3 la dernière fois : <b>60 × 7</b>" },
+    pr:            { faites: [ECH, { kg: 60, reps: 8 }, { kg: 62.5, reps: 8 }, { kg: 67.5, reps: 5, pr: true }], saisie: { kg: 67.5, reps: 5 }, type: "progressif", avant: "Série 4 la dernière fois : <b>62,5 × 6</b>",
+                     record: { titre: "Nouveau PR", val: "67,5 kg × 5", sous: "Avant : 65 kg × 5, le 2 déc." } },
+    objectif:      { exo: "Tirage vertical", rang: "1 sur 5", seance: "Dos lourd", faites: [{ kg: 57.5, reps: 10, objectif: true }], saisie: { kg: 57.5, reps: 10 }, type: "constant", avant: "Série 2 la dernière fois : <b>55 × 10</b>",
+                     record: { titre: "Objectif atteint", val: "57,5 kg × 10", sous: "Tu voulais faire plus que 55 × 10 : c'est fait." } },
+    proche:        { faites: [ECH, { kg: 60, reps: 8 }, { kg: 62.5, reps: 6 }], saisie: { kg: 65, reps: 5 }, type: "progressif", propose: "<b>Proposé : 65 kg</b>, 2,5 kg de plus (progressif).", portee: true, avant: "Série 3 la dernière fois : <b>62,5 × 5</b>" },
+    type:          { rang: "1 sur 5", faites: [], saisie: { kg: 55, reps: 10 }, type: "progressif", choixType: true, propose: "<b>Proposé : 55 kg × 10</b> pour commencer, puis 2,5 kg de plus à chaque série.", avant: "Série 1 la dernière fois : <b>52,5 × 10</b>" },
+    degressif:     { exo: "Curl haltères", rang: "4 sur 5", seance: "Dos et biceps", reperes: ["16 kg × 8", "18 kg × 6"], faites: [{ kg: 18, reps: 8, baisses: [[15, 2]] }], saisie: { kg: 18, reps: 8, baisses: [[15, 2]] }, type: "degressif", avant: "Série 2 la dernière fois : <b>16 × 8 → 12 × 4</b>" },
+    pdc:           { exo: "Dips", rang: "4 sur 5", reperes: ["10 reps", "12 reps"], pdcRep: true, faites: [{ pdc: true, reps: 10 }, { pdc: true, reps: 10 }], saisie: { pdc: true, reps: 10 }, type: "constant", avant: "Série 3 la dernière fois : <b>9 reps</b>" },
+    "pdc-lest":    { exo: "Dips", rang: "4 sur 5", reperes: ["+10 kg × 6", "+12,5 kg × 5"], faites: [{ pdc: true, lest: 10, reps: 8 }], saisie: { pdc: true, lest: 10, reps: 8 }, type: "constant", avant: "Série 2 la dernière fois : <b>+10 kg × 6</b>" },
+    "fin-liste":   { exo: "Écarté à la poulie", rang: "3 sur 3", seance: "Séance perso", reperes: ["12,5 kg × 12", "15 kg × 12"], faites: [{ kg: 15, reps: 12 }, { kg: 15, reps: 12 }, { kg: 15, reps: 10 }], saisie: { kg: 15, reps: 10 }, type: "constant", avant: "Série 4 la dernière fois : <b>12,5 × 12</b>", fin: true },
+    echauffement:  { faites: [], saisie: { kg: 40, reps: 12 }, type: "constant", echauffe: true, avant: "Échauffement la dernière fois : <b>40 × 12</b>" },
+  };
+  const d = { exo: "Presse pectorale", rang: "2 sur 5", seance: "Pecs et triceps", reperes: ["60 kg × 8", "65 kg × 5"], ...(S[etat] || S[""]) };
   const enAttente = etat === "hors-ligne" || etat === "envoi-arrete" ? 2 : 0;
-  if (etat === "pr") { $("kg").value = "67,5"; $("reps").value = "5"; $("avant").innerHTML = "Série 4 la dernière fois : <b>57,5 × 8</b>"; }
-  const travail = faites.filter((f) => !f.echauffement).length;
-  $("num").textContent = travail + 1;
-  if (etat === "echauffement") { $("echauffement").setAttribute("aria-pressed", "true"); $("kg").value = "40"; $("reps").value = "12"; $("avant").innerHTML = "Échauffement la dernière fois : <b>40 × 12</b>"; }
-  const titreSaisie = () => { const e = $("echauffement").getAttribute("aria-pressed") === "true"; $("titre-saisie").innerHTML = e ? "Échauffement" : `Série <span id="num">${travail + 1}</span>`; };
-  titreSaisie();
+  const TYPES = { progressif: "Progressif", constant: "Constant", degressif: "Dégressif" };
 
-  let n = 0;
-  $("series").innerHTML = faites.map((s, i) => {
-    const nom = s.echauffement ? "échauffement" : `série ${++n}`;
-    const fin = s.pr ? '<span class="marque-pr">PR</span>'
-      : i >= faites.length - enAttente ? '<span class="attente"><svg class="ico"><use href="#i-attente"/></svg>sur le téléphone</span>'
-      : s.echauffement ? '<span class="tag">Échauffement</span>' : '<svg class="ico"><use href="#i-crayon"/></svg>';
-    return `<li><button class="serie${s.echauffement ? " serie--echauffement" : ""}" type="button" data-i="${i}" aria-label="Corriger ${nom}, ${nombre(s.kg)} kg × ${s.reps}"><span>${nombre(s.kg)} <small>kg</small> × ${s.reps}</span>${fin}</button></li>`;
-  }).join("");
+  $("exo").textContent = d.exo; $("rang").textContent = d.rang;
+  $("seance").innerHTML = `${d.seance}<span>32 min</span>`;
 
-  if (etat === "pr") {
-    $("reperes").outerHTML = `<section class="record" aria-live="polite"><h2>Nouveau PR</h2><p class="record__val">67,5 kg × 5</p><p class="record__ancien">Avant : 65 kg × 5, le 2 déc.</p><canvas id="trame-pr" aria-hidden="true"></canvas></section>`;
+  /* Écriture d'une série : 60 kg × 8 · poids du corps × 10 · +10 kg × 8 · 18 × 8 → 15 × 2 */
+  const charge = (s) => s.pdc ? (s.lest ? `+${nb(s.lest)} <small>kg</small>` : `<small>Poids du corps</small>`) : `${nb(s.kg)} <small>kg</small>`;
+  const ecrire = (s) => s.pdc && !s.lest ? `${s.reps} <small>reps, poids du corps</small>` : `${charge(s)} × ${s.reps}${(s.baisses || []).map(([k, r]) => ` <i>→</i> ${nb(k)} × ${r}`).join("")}`;
+  const texte = (s) => s.pdc ? (s.lest ? `+${nb(s.lest)} kg × ${s.reps}` : `${s.reps} reps`) : `${nb(s.kg)} kg × ${s.reps}${(s.baisses || []).map(([k, r]) => ` → ${nb(k)} × ${r}`).join("")}`;
+  const total = (s) => s.reps + (s.baisses || []).reduce((t, [, r]) => t + r, 0);
+
+  /* ── Repères (ou bloc doré si un PR ou un objectif vient de tomber) ── */
+  const etoiles = () => `<span class="etoiles" aria-hidden="true">${[[64, 14, 14, 0], [86, 40, 10, 300], [74, 70, 12, 600], [92, 12, 8, 450]].map(([x, y, t, dl]) => `<svg class="etoile" style="left:${x}%;top:${y}%;--t:${t}px;--d:${dl}ms"><use href="#i-scintille"/></svg>`).join("")}</span>`;
+  if (d.record) {
+    $("reperes").outerHTML = `<section class="record or" aria-live="polite"><h2>${ico("i-etoile", "")}${d.record.titre}</h2><p class="or__val">${d.record.val}</p><p class="record__ancien">${d.record.sous}</p>${etoiles()}</section>`;
+  } else {
+    const [der, pr] = d.reperes;
+    const sous = d.pdcRep ? "<small>poids du corps</small>" : "";
+    $("reperes").innerHTML = `<div class="repere repere--derniere"><h2>Dernière fois</h2><p>${der}${sous}</p></div><div class="repere repere--pr"><h2>PR</h2><p>${pr}${sous}</p></div>`;
   }
-  if (etat === "hors-ligne") $("bandeau").outerHTML = `<p class="info info--hors" role="status"><svg class="ico"><use href="#i-hors"/></svg>Hors connexion. Les séries attendent sur le téléphone.</p>`;
-  if (etat === "envoi-arrete") $("bandeau").outerHTML = `<div class="alerte" role="alert"><p><svg class="ico"><use href="#i-alerte"/></svg><span><strong>Envoi arrêté.</strong> 2 séries sont sur le téléphone.</span></p><button type="button">Réessayer</button></div>`;
+  if (d.portee) $("portee").innerHTML = `<p class="portee">${ico("i-etoile")}<span><b>PR à portée : 65 kg × 5.</b> Une rep de plus à 65 kg et il tombe.</span></p>`;
 
-  /* Bouton du bas : une touche valide la série affichée, identique à la précédente par défaut */
-  const libelle = () => { $("valider").innerHTML = `Valider <small>${nombre(lu("kg"))} kg × ${lu("reps")}</small>`; };
-  document.querySelectorAll("[data-pas]").forEach((b) => b.onclick = () => {
-    const v = Math.max(0, lu(b.dataset.champ) + parseFloat(b.dataset.pas));
-    $(b.dataset.champ).value = nombre(v); libelle();
+  /* ── Type de série, au début d'une machine (retenu pour la fois suivante) ── */
+  function types(choisi) {
+    if (!d.choixType) return;
+    const notes = { progressif: "La charge monte à chaque série.", constant: "La même charge à chaque série.", degressif: "Tu pars lourd et tu baisses dans la même série, sans pause." };
+    $("types").innerHTML = `<section class="types" aria-labelledby="titre-types"><h2 id="titre-types">Tes séries</h2>
+      <div class="segments" role="radiogroup" aria-labelledby="titre-types">${Object.entries(TYPES).map(([k, t]) => `<button type="button" role="radio" aria-checked="${k === choisi}" data-type="${k}"><svg class="ico"><use href="#i-${k}"/></svg>${t}</button>`).join("")}</div>
+      <p class="types__note">${notes[choisi]}</p></section>`;
+  }
+  types(d.type);
+  $("types").addEventListener("click", (e) => { const b = e.target.closest("[data-type]"); if (b) { d.type = b.dataset.type; types(d.type); saisie(); } });
+
+  /* ── Séries faites ── */
+  let n = 0;
+  $("series").innerHTML = d.faites.map((s, i) => {
+    const nom = s.echauffement ? "échauffement" : `série ${++n}`;
+    const or = s.pr || s.objectif;
+    const fin = s.pr ? `<span class="marque-or">${ico("i-etoile", "")}PR</span>`
+      : s.objectif ? `<span class="marque-or">${ico("i-etoile", "")}Objectif</span>`
+      : i >= d.faites.length - enAttente ? `<span class="attente">${ico("i-attente")}sur le téléphone</span>`
+      : s.baisses ? `<span class="tag">${total(s)} reps</span>`
+      : s.echauffement ? '<span class="tag">Échauffement</span>' : ico("i-crayon");
+    return `<li><button class="serie${s.echauffement ? " serie--echauffement" : ""}${or ? " serie--or" : ""}" type="button" data-i="${i}" aria-label="Corriger ${nom}, ${texte(s)}${s.baisses ? ", " + total(s) + " répétitions en tout" : ""}"><span>${ecrire(s)}</span>${fin}</button></li>`;
+  }).join("");
+  const travail = d.faites.filter((f) => !f.echauffement).length;
+
+  if (etat === "hors-ligne") $("bandeau").outerHTML = `<p class="info info--hors" role="status">${ico("i-hors")}Hors connexion. Les séries attendent sur le téléphone.</p>`;
+  if (etat === "envoi-arrete") $("bandeau").outerHTML = `<div class="alerte" role="alert"><p>${ico("i-alerte")}<span><strong>Envoi arrêté.</strong> 2 séries sont sur le téléphone.</span></p><button type="button">Réessayer</button></div>`;
+
+  /* ── Saisie ── */
+  const reglage = (id, val, label, pas, bas) => `<div class="reglage${bas ? " reglage--bas" : ""}">
+    <label><span>${label}</span><input id="${id}" inputmode="${pas % 1 ? "decimal" : "numeric"}" value="${nb(val)}" aria-describedby="avant"></label>
+    <button type="button" data-champ="${id}" data-pas="${-pas}" aria-label="${pas % 1 ? "Moins 2,5 kg" : "Une répétition de moins"}">−</button>
+    <button type="button" data-champ="${id}" data-pas="${pas}" aria-label="${pas % 1 ? "Plus 2,5 kg" : "Une répétition de plus"}">+</button></div>`;
+  let echauffe = !!d.echauffe;
+  function saisie() {
+    const s = d.saisie;
+    const titre = echauffe ? "Échauffement" : `Série ${travail + 1}`;
+    const gauche = !s.pdc ? reglage("kg", s.kg, "kg", 2.5)
+      : s.lest != null ? reglage("kg", s.lest, "lest, kg", 2.5)
+      : `<div class="pdc"><span>Charge</span><strong>Poids du corps</strong><button class="btn" type="button" data-lest>${ico("i-plus")}Lest</button></div>`;
+    const baisses = d.type === "degressif" ? (s.baisses || []).map(([k, r], j) => `<div class="baisse"><div class="baisse__tete"><b>Puis, sans pause</b><button class="btn-ico" type="button" aria-label="Retirer la baisse ${j + 1}">${ico("i-croix")}</button></div>
+        <div class="saisie__champs">${reglage("bk" + j, k, "kg", 2.5, true)}${reglage("br" + j, r, "reps", 1, true)}</div></div>`).join("")
+      + `<button class="btn ajout-baisse" type="button" data-baisse>${ico("i-plus")}Baisser la charge</button>` : "";
+    $("saisie").innerHTML = `<div class="saisie__tete"><h2 id="titre-saisie">${titre}</h2>
+        ${d.choixType ? "" : `<button class="bascule" type="button" aria-label="Type de séries : ${TYPES[d.type]}, changer"><svg class="ico"><use href="#i-${d.type}"/></svg>${TYPES[d.type]}</button>`}
+        <button class="bascule" id="echauffement" type="button" aria-pressed="${echauffe}">Échauffement</button></div>
+      <div class="saisie__champs">${gauche}${reglage("reps", s.reps, "reps", 1)}</div>${baisses}
+      ${d.propose ? `<p class="propose">${d.propose}</p>` : ""}
+      <p class="saisie__avant" id="avant">${d.avant}</p>`;
+    libelle();
+  }
+  /* Bouton du bas : il dit toujours ce qu'il enregistre */
+  function libelle() {
+    const s = d.saisie;
+    const reps = lu("reps");
+    let t = s.pdc ? (s.lest != null ? `+${nb(lu("kg"))} kg × ${reps}` : `${reps} reps`) : `${nb(lu("kg"))} kg × ${reps}`;
+    if (d.type === "degressif" && s.baisses) t = `${nb(lu("kg"))} × ${reps} → ${s.baisses.map((_, j) => `${nb(lu("bk" + j))} × ${lu("br" + j)}`).join(" → ")}`;
+    $("valider").innerHTML = `Valider <small>${t}</small>`;
+  }
+  saisie();
+  $("saisie").addEventListener("click", (e) => {
+    const p = e.target.closest("[data-pas]");
+    if (p) { const i = p.dataset.champ; $(i).value = nb(Math.max(0, lu(i) + parseFloat(p.dataset.pas))); libelle(); return; }
+    if (e.target.closest("#echauffement")) { echauffe = !echauffe; saisie(); return; }
+    if (e.target.closest("[data-lest]")) { d.saisie.lest = 2.5; saisie(); return; }
+    if (e.target.closest("[data-baisse]")) { const b = d.saisie.baisses || []; const [k] = b.at(-1) || [d.saisie.kg]; d.saisie.baisses = [...b, [Math.max(0, k - 2.5), 2]]; saisie(); }
   });
-  ["kg", "reps"].forEach((i) => $(i).addEventListener("input", libelle));
-  $("valider").onclick = () => { $("annonce").textContent = `${$("titre-saisie").textContent} validée, ${nombre(lu("kg"))} kilos, ${lu("reps")} répétitions`; };
-  libelle();
-  $("echauffement").onclick = (e) => { const b = e.currentTarget; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); titreSaisie(); };
+  $("saisie").addEventListener("input", libelle);
+  $("valider").onclick = () => { $("annonce").textContent = `${$("titre-saisie").textContent} validée, ${$("valider").textContent.replace("Valider", "").trim()}`; };
 
-  /* Feuilles du bas. En prod : <dialog> modal, fermeture au geste vers le bas, focus rendu au bouton d'origine. */
-  /* Fermeture animée (mouvement.css) : la feuille descend en 180 ms puis est retirée. */
+  /* ── Après la machine : la suivante, ou en fin de liste « Ajouter une machine » / « Terminer » ── */
+  $("apres").innerHTML = d.fin
+    ? `<button class="btn" type="button" id="ajouter" style="background:var(--c-surface-2);color:var(--c-encre)">${ico("i-plus")}Ajouter une machine</button><a class="btn terminer" href="bilan.html" style="text-decoration:none">Terminer</a>`
+    : `<button class="btn suivant" type="button"><span>Ensuite : <b>Écarté à la poulie</b></span>${ico("i-fleche")}</button>
+       <button class="btn ajouter" id="ajouter" type="button" aria-label="Ajouter une machine à la séance">${ico("i-plus")}</button>`;
+  if (d.fin) $("apres").classList.add("apres--fin");
+
+  /* ── Ajouter une machine : pictogramme, nom, muscle, dernière fois ── */
+  const MACHINES = [
+    ["presse-pectorale", "Presse pectorale", "pecs", "Pecs", "60 kg × 8", true],
+    ["ecarte", "Pec deck", "pecs", "Pecs", "45 kg × 12", true],
+    ["dips", "Dips", "pecs", "Pecs, triceps", "10 reps", true],
+    ["tirage-vertical", "Tirage vertical", "dos", "Grand dorsal", "55 kg × 10", true],
+    ["tirage-horizontal", "Rowing machine", "dos", "Milieu du dos", "50 kg × 10", true],
+    ["developpe-couche", "Développé couché barre", "pecs", "Pecs", null],
+    ["tirage-horizontal", "Tirage horizontal poulie basse", "dos", "Milieu du dos", null],
+    ["presse-cuisses", "Presse à cuisses", "jambes", "Quadriceps, fessiers", null],
+    ["leg-extension", "Leg extension", "jambes", "Quadriceps", null],
+    ["developpe-epaules", "Développé épaules machine", "epaules", "Épaules", null],
+    ["poulie-triceps", "Triceps à la poulie", "bras", "Triceps", "25 kg × 12", true],
+    ["curl", "Curl pupitre", "bras", "Biceps", null],
+    ["abdos", "Crunch machine", "abdos", "Abdos", null],
+  ];
+  const GROUPES = [["", "Tous"], ["pecs", "Pecs"], ["dos", "Dos"], ["jambes", "Jambes"], ["epaules", "Épaules"], ["bras", "Bras"], ["abdos", "Abdos"]];
+  function listeMachines(groupe) {
+    const garde = MACHINES.filter((m) => !groupe || m[2] === groupe);
+    const rang = ([p, nom, , muscle, perf]) => `<li><button class="machine" type="button" data-fermer>${picto(p)}<span class="machine__nom">${nom}<small>${muscle}</small></span>${perf ? `<b class="machine__perf">${perf}</b>` : '<span class="machine__perf machine__perf--neuf">Première fois</span>'}</button></li>`;
+    const tes = garde.filter((m) => m[5]), autres = garde.filter((m) => !m[5]);
+    return `${tes.length ? `<h3>Tes machines</h3><ul>${tes.map(rang).join("")}</ul>` : ""}${autres.length ? `<h3>Catalogue</h3><ul>${autres.map(rang).join("")}</ul>` : ""}`;
+  }
+  const choixMachine = (groupe) => `<div class="champ"><label for="q" class="lecteur">Chercher une machine</label><input id="q" type="search" placeholder="Chercher une machine"></div>
+      <div class="filtres" role="group" aria-label="Groupe musculaire">${GROUPES.map(([k, t]) => `<button type="button" aria-pressed="${k === groupe}" data-groupe="${k}">${t}</button>`).join("")}</div>
+      <div id="machines">${listeMachines(groupe)}</div>`;
+  const filtrer = (racine) => racine.addEventListener("click", (e) => {
+    const g = e.target.closest("[data-groupe]"); if (!g) return;
+    racine.querySelectorAll("[data-groupe]").forEach((b) => b.setAttribute("aria-pressed", String(b === g)));
+    racine.querySelector("#machines").innerHTML = listeMachines(g.dataset.groupe);
+  });
+
+  /* ── Feuilles du bas. En prod : <dialog> modal, focus rendu au bouton d'origine. ── */
   const fermer = () => {
     const v = $("feuille").querySelector(".voile"); if (!v || v.classList.contains("ferme")) return;
     v.classList.add("ferme"); setTimeout(() => { $("feuille").innerHTML = ""; }, 200);
   };
-  const tete = (titre) => `<div class="feuille__tete"><h2 id="titre-feuille">${titre}</h2><button class="btn-ico" type="button" data-fermer aria-label="Fermer"><svg class="ico"><use href="#i-croix"/></svg></button></div>`;
+  const tete = (titre) => `<div class="feuille__tete"><h2 id="titre-feuille">${titre}</h2><button class="btn-ico" type="button" data-fermer aria-label="Fermer">${ico("i-croix")}</button></div>`;
   function corriger(i) {
-    const s = faites[i];
+    const s = d.faites[i];
+    const g = s.pdc ? (s.lest ? reglage("ck", s.lest, "lest, kg", 2.5) : `<div class="pdc"><span>Charge</span><strong>Poids du corps</strong></div>`) : reglage("ck", s.kg, "kg", 2.5);
     $("feuille").innerHTML = `<div class="voile" data-fermer><div class="feuille" role="dialog" aria-modal="true" aria-labelledby="titre-feuille">
-      ${tete(s.echauffement ? "Corriger l'échauffement" : "Corriger la série " + faites.slice(0, i + 1).filter((f) => !f.echauffement).length)}
-      <div class="saisie__champs">
-        <div class="reglage"><label><span>kg</span><input inputmode="decimal" value="${nombre(s.kg)}"></label><button type="button" aria-label="Moins 2,5 kg">−</button><button type="button" aria-label="Plus 2,5 kg">+</button></div>
-        <div class="reglage"><label><span>reps</span><input inputmode="numeric" value="${s.reps}"></label><button type="button" aria-label="Une répétition de moins">−</button><button type="button" aria-label="Une répétition de plus">+</button></div>
-      </div>
+      ${tete(s.echauffement ? "Corriger l'échauffement" : "Corriger la série " + d.faites.slice(0, i + 1).filter((f) => !f.echauffement).length)}
+      <div class="saisie__champs">${g}${reglage("cr", s.reps, "reps", 1)}</div>
       <button class="bascule" type="button" aria-pressed="${!!s.echauffement}" style="justify-self:start">Échauffement</button>
       <div class="feuille__actions">
         <button class="btn btn--action" type="button" data-fermer>Enregistrer</button>
-        <button class="btn btn--neutre" type="button" data-fermer><svg class="ico"><use href="#i-poubelle"/></svg>Supprimer la série</button>
+        <button class="btn btn--neutre" type="button" data-fermer>${ico("i-poubelle")}Supprimer la série</button>
       </div></div></div>`;
   }
-  function ajouter() {
-    const choix = [["Écarté couché haltères", "Haltères", "12 kg × 12"], ["Dips", "Poids du corps", "PDC × 10"], ["Pec deck", "Machine", null]];
+  function ajouter(groupe = "") {
     $("feuille").innerHTML = `<div class="voile" data-fermer><div class="feuille" role="dialog" aria-modal="true" aria-labelledby="titre-feuille">
-      ${tete("Ajouter un exercice")}
-      <div class="champ"><label for="q" class="visuellement-cache" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Chercher</label><input id="q" type="search" placeholder="Chercher une machine"></div>
-      <ul class="choix">${choix.map(([nom, mat, perf]) => `<li><button type="button" data-fermer><span>${nom}<small>${mat}${perf ? ", dernière fois " + perf : ""}</small></span><svg class="ico"><use href="#i-plus"/></svg></button></li>`).join("")}</ul>
-      </div></div>`;
+      ${tete("Ajouter une machine")}${choixMachine(groupe)}</div></div>`;
+    filtrer($("feuille"));
   }
   $("series").addEventListener("click", (e) => { const b = e.target.closest(".serie"); if (b) corriger(+b.dataset.i); });
-  $("ajouter").onclick = ajouter;
+  $("apres").addEventListener("click", (e) => { if (e.target.closest("#ajouter")) ajouter(); });
   $("feuille").addEventListener("click", (e) => { const f = e.target.closest("[data-fermer]"); if (f && (f === e.target || f.tagName === "BUTTON")) fermer(); });
-  if (etat === "corriger") corriger(1);
-  if (etat === "ajouter") ajouter();
 
-  /* Trame : bande courte et régulière sous l'en-tête ; sous le PR battu, elle « coule » un peu plus loin */
-  const dessiner = () => {
-    pointiller($("trame"), { portee: () => 26, rMax: 5.6, gris: false });
-    if ($("trame-pr")) pointiller($("trame-pr"), { haut: 0, portee: () => 30, rMax: 6, gris: false });
-  };
+  /* ── Séance perso vide : rien n'est proposé, le choix de la première machine est la page ── */
+  if (etat === "perso-vide") {
+    $("exo").textContent = "Liste vide"; $("rang").textContent = "0 machine"; $("seance").innerHTML = "Séance perso<span>1 min</span>";
+    ["reperes", "types", "saisie", "apres", "bas"].forEach((i) => $(i).remove());
+    document.querySelector(".series").outerHTML = `<section class="choisir" aria-labelledby="titre-choisir"><h2 id="titre-choisir">Première machine</h2>
+      <p>Choisis-la, fais tes séries. À la fin, tu ajoutes la suivante ou tu termines.</p>${choixMachine("")}</section>`;
+    filtrer(document.querySelector(".choisir"));
+  }
+  if (etat === "corriger") corriger(1);
+  if (etat === "ajouter") ajouter(params.get("groupe") || "");
+
+  const dessiner = () => pointiller($("trame"), { portee: () => 26, rMax: 5.6, gris: false });
   suivre(dessiner, $("trame"));
   dessiner();
   window.SS.pret();

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pictogrammes de machine — Sport-Suivi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="v3.css">
+<link rel="stylesheet" href="v5.css">
+<script src="commun.js"></script>
+<script src="pictos.js"></script>
+<style>
+  /* Planche des pictogrammes (référence pour Paul). Deux tailles : 56 px dans les listes, 72 px dans l'ajout. */
+  main { padding: 20px 16px 32px; display: grid; gap: 16px; }
+  h1 { font: 700 2.25rem/1 var(--f-chiffres); }
+  p { color: var(--c-encre-2); }
+  .planche { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 8px; }
+  .planche figure { display: grid; justify-items: center; gap: 6px; text-align: center; font-size: .875rem; line-height: 1.2; }
+</style>
+</head>
+<body>
+<main class="app">
+  <h1>Pictogrammes</h1>
+  <p>La machine en gris, le corps en encre, le muscle visé en rouge. Vue de profil, tournée vers la droite.</p>
+  <div class="planche" id="planche"></div>
+</main>
+<script>
+  const NOMS = { "presse-pectorale": "Presse pectorale", "ecarte": "Écarté, pec deck", "tirage-vertical": "Tirage vertical", "tirage-horizontal": "Tirage horizontal, rowing", "presse-cuisses": "Presse à cuisses", "leg-extension": "Leg extension", "poulie-triceps": "Triceps à la poulie", "curl": "Curl biceps", "dips": "Dips", "developpe-couche": "Développé couché", "developpe-epaules": "Développé épaules", "abdos": "Abdos" };
+  document.getElementById("planche").innerHTML = Object.keys(PICTOS).map((k) => `<figure>${picto(k, true)}<figcaption>${NOMS[k]}</figcaption></figure>`).join("");
+  window.SS.pret();
+</script>
+</body>
+</html>

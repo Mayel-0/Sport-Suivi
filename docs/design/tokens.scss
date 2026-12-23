@@ -105,3 +105,26 @@ $duree-pr: 250ms;
 $ease-sortie: cubic-bezier(.2, .8, .2, 1);
 $ease-entree: cubic-bezier(.4, 0, 1, 1);
 // prefers-reduced-motion: reduce → pas d'élan sur le corps 3D, pas d'apparition du bloc PR.
+
+// ── v5 (Léa, MAEL-474, 23 décembre 2026) : doré, bilan, pictogrammes. Mêmes valeurs que v5.css ──
+// Doré = PR battu ou objectif atteint. Toujours sur $or-fond, dans les deux thèmes : c'est ce qui le sépare
+// du jaune ambre des alertes (aplat ambre, texte foncé, triangle). Jamais de doré en aplat.
+$or: #e8cd8c;              // 10,8:1 sur $or-fond
+$or-2: #c8a75c;            // étoiles, filets ; 7,3:1 sur $or-fond
+$or-fond: #221d1a;         // 14,9:1 avec le fond clair, se fond dans le sombre (le doré porte le signal)
+$or-texte: #efe4cf;        // texte courant sur $or-fond, 13,2:1
+// Bilan : couleur d'un muscle selon le nombre de machines qui l'ont fait travailler (1, 2, 3, 4 et plus).
+// Gris (m-neutre) = 0. Le nombre est toujours écrit à côté (échelle, liste, aria-label) : la couleur ne porte
+// jamais l'information seule (certaines teintes sont sous 3:1 avec le fond).
+$bilan: (
+  sombre: (#6e2c25, #a3241a, #d8251b, #ff3b2f),
+  clair: (#efb3ab, #e2685d, #c8191f, #9e0f12),
+);
+// Pictogrammes de machine : grille 48 × 48, machine 2,4 px (encre-2), corps 3,2 px (encre), muscle visé plein
+// (muscle-principal en sombre, rouge en clair). Tuile 56 px (listes), 72 px (planche). Source : pictos.js.
+$picto-tuile: 56px;
+$picto-trait-machine: 2.4px;
+$picto-trait-corps: 3.2px;
+// Étoiles : scintillent 3 fois (900 ms ease-in-out, décalées de 0 à 600 ms) puis restent allumées.
+// Mouvement réduit : immobiles.
+$duree-scintille: 900ms;

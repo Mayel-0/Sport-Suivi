@@ -9,7 +9,7 @@ Pour voir les maquettes : `python3 -m http.server 8791 --bind 127.0.0.1` dans ce
 | Fichier | Écran | Paramètres de maquette |
 |---|---|---|
 | `fiche-machine.html` | Fiche machine | `?nom=long` (nom de 33 signes), `?secours=1` (corps 2D), `?etat=chargement` |
-| `seance.html` | Séance en cours | `?etat=pr`, `?etat=hors-ligne`, `?etat=envoi-arrete`, `?etat=echauffement`, `?etat=corriger`, `?etat=ajouter` |
+| `seance.html` | Séance en cours | v5 : `?etat=type`, `proche`, `degressif`, `objectif`, `pdc`, `pdc-lest`, `perso-vide`, `fin-liste`, `ajouter&groupe=dos` ; v4 : `?etat=pr`, `?etat=hors-ligne`, `?etat=envoi-arrete`, `?etat=echauffement`, `?etat=corriger`, `?etat=ajouter` |
 | `accueil.html` | Accueil | `?etat=reprendre` (séance en pause), `?etat=choisir` (aucun historique), `?etat=chargement` |
 | `connexion.html` | Connexion | `?etat=erreur` |
 | `inscription.html` | Inscription (`/inscription`) | `?etat=vide`, `court`, `email-pris`, `tentatives`, `complet`, `hors-ligne`, `envoi` |
@@ -18,7 +18,11 @@ Pour voir les maquettes : `python3 -m http.server 8791 --bind 127.0.0.1` dans ce
 | `demo-mouvement.html` | Démonstration jouable des mouvements | `?vue=seance&pr=1`, `?vue=seance&feuille=1` ; bouton « Mouvement réduit » pour simuler le réglage |
 | `catalogue.html` | Catalogue | `?etat=vide` (recherche sans résultat), `?etat=chargement` |
 | `historique.html` | Historique | `?etat=vide` (aucune séance), `?etat=chargement` |
-| `profil.html` | Profil | `?etat=supprimer`, `?etat=supprimer-erreur` ; le choix du thème est gardé pour toutes les maquettes |
+| `profil.html` | Profil | `?etat=supprimer`, `?etat=supprimer-erreur` ; le choix du thème est gardé pour toutes les maquettes ; section « Toi » (v5) |
+| `depart.html` | Avant la séance (v5) | `?vue=proposee`, `?n=3…6`, `?vue=perso`, `?vue=mes`, `?vue=mes&etat=vide`, `?etat=refaire` |
+| `bilan.html` | Bilan de fin de séance (v5) | `?etat=complement`, `?etat=sans-pr` |
+| `bienvenue.html` | Questions après la création du compte (v5) | `?etat=rempli` |
+| `pictos.html` | Planche des pictogrammes de machine (v5) | — |
 
 ## Fichiers communs
 
@@ -143,3 +147,14 @@ Une seule fonction, réglée écran par écran : où l'aplat rouge s'arrête (`-
 
 - Corps 3D : CC BY-SA 4.0, détail dans `fiche3d/CREDITS.md`. Crédits affichés dans le profil.
 - Corps 2D : tracés de [@movekit-dev/muscle-map](https://www.npmjs.com/package/@movekit-dev/muscle-map) 1.0.0, licence MIT (Copyright (c) 2026 MoveKit). Seules les couleurs changent. Paul installera le paquet dans `front/`, ce qui embarque la licence.
+
+## v5 : retours de salle (MAEL-474)
+
+Après une vraie séance de 2 h. Détail pour l'intégration : `handoff.md`, section v5. Captures : `captures/v5/` (390 et 360 px, sombre et clair), refaites avec `node outils/captures-v5.mjs`.
+
+- **Avant la séance** : Proposée, Perso ou Mes séances, en onglets dans le rouge. Nombre de machines en un geste (3, 4, 5, 6+). Perso part d'une liste vide. Mes séances : favorites, et « Refaire » avec Moins, Pareil ou Plus.
+- **Séance** : type de séries au début de chaque machine, charge proposée dans les champs, PR à portée. Dégressif en une seule série (`18 × 8 → 15 × 2`, 10 reps). Poids du corps sans champ à 0 kg, lest facultatif. En fin de liste : Ajouter une machine ou Terminer.
+- **Doré** : PR battu et objectif atteint, chiffres dorés sur fond sombre, quelques étoiles qui scintillent 3 fois. Jamais en aplat : l'ambre reste aux alertes.
+- **Bilan** : le corps montre chaque muscle d'autant plus rouge qu'il a travaillé sur plus de machines, nombre écrit sous chaque couleur. Gris = pas travaillé. Lien discret pour un complément.
+- **Compte** : 4 questions facultatives après l'inscription, reprises dans le profil.
+- **Pictogrammes** : 12 machines dessinées comme les étiquettes de salle, muscle visé en rouge.
