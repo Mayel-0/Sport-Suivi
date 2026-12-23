@@ -28,7 +28,7 @@ const loginLimiter = (limit: number, keyGenerator?: (req: { body?: unknown; ip?:
     skipSuccessfulRequests: true,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    message: { error: 'Trop de tentatives, réessayez dans 15 minutes' },
+    message: { error: 'Trop de tentatives, réessaie dans 15 minutes' },
     ...(keyGenerator && { keyGenerator }),
   });
 

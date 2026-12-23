@@ -16,12 +16,12 @@ describe('choix du groupe', () => {
     const history = [workout(hoursAgo(2), ex('chest'), ex('triceps'))];
     const choice = chooseSplit(history, NOW);
     expect(choice).toMatchObject({ status: 'suggested', split: { slug: 'pull' }, allRecent: false });
-    expect(choice.reason).toBe('Dos / biceps : pas encore travaillé · complément de Pecs / triceps');
+    expect(choice.reason).toBe('Pas encore travaillé');
   });
 
   it('écarte les groupes travaillés il y a moins de 48 h, même s’ils attendent depuis longtemps ailleurs', () => {
     const history = [workout(hoursAgo(47), ex('lats')), workout(daysAgo(3), ex('chest')), workout(daysAgo(6), ex('quads')), workout(daysAgo(8), ex('shoulders'))];
-    expect(chooseSplit(history, NOW)).toMatchObject({ split: { slug: 'shoulders_abs' }, reason: 'Épaules / abdos : pas travaillé depuis 8 jours' });
+    expect(chooseSplit(history, NOW)).toMatchObject({ split: { slug: 'shoulders_abs' }, reason: 'Pas travaillé depuis 8 jours' });
   });
 
   it('48 h pile : le groupe redevient proposable', () => {
@@ -31,7 +31,7 @@ describe('choix du groupe', () => {
 
   it('prend le groupe qui attend depuis le plus de jours', () => {
     const history = [workout(daysAgo(3), ex('chest')), workout(daysAgo(4), ex('quads')), workout(daysAgo(6), ex('lats')), workout(daysAgo(5), ex('abs'))];
-    expect(chooseSplit(history, NOW)).toMatchObject({ split: { slug: 'pull' }, reason: 'Dos / biceps : pas travaillé depuis 6 jours' });
+    expect(chooseSplit(history, NOW)).toMatchObject({ split: { slug: 'pull' }, reason: 'Pas travaillé depuis 6 jours' });
   });
 
   it('à égalité de jours, préfère le complément de la dernière séance', () => {
@@ -39,7 +39,7 @@ describe('choix du groupe', () => {
     const history = [workout(daysAgo(2), ex('quads')), workout(daysAgo(3), ex('lats')), workout(daysAgo(5.2), ex('chest')), workout(daysAgo(5.8), ex('shoulders'))];
     expect(chooseSplit(history, NOW)).toMatchObject({
       split: { slug: 'shoulders_abs' },
-      reason: 'Épaules / abdos : pas travaillé depuis 5 jours · complément de Jambes',
+      reason: 'Pas travaillé depuis 5 jours',
     });
   });
 
@@ -47,7 +47,7 @@ describe('choix du groupe', () => {
     // Dernière : pecs (complément dos, travaillé il y a 3 jours) ; jambes et épaules à 6 jours.
     const history = [workout(daysAgo(2), ex('chest')), workout(daysAgo(3), ex('lats')), workout(daysAgo(6.1), ex('shoulders')), workout(daysAgo(6.5), ex('quads'))];
     const choice = chooseSplit(history, NOW);
-    expect(choice).toMatchObject({ split: { slug: 'legs' }, reason: 'Jambes : pas travaillé depuis 6 jours' });
+    expect(choice).toMatchObject({ split: { slug: 'legs' }, reason: 'Pas travaillé depuis 6 jours' });
   });
 
   it('tout travaillé il y a moins de 48 h : le dit et propose le plus reposé', () => {
@@ -56,7 +56,7 @@ describe('choix du groupe', () => {
       status: 'suggested',
       split: { slug: 'shoulders_abs' },
       allRecent: true,
-      reason: 'Tout a été travaillé il y a moins de 48 h. Le plus reposé : Épaules / abdos : travaillé il y a 40 h.',
+      reason: 'Tout a été travaillé il y a moins de 48 h. Travaillé il y a 40 h, le plus reposé.',
     });
   });
 
@@ -70,7 +70,7 @@ describe('choix du groupe', () => {
 
   it('le groupe choisi par l’utilisateur l’emporte, même travaillé hier', () => {
     const history = [workout(hoursAgo(20), ex('quads'))];
-    expect(chooseSplit(history, NOW, 48, 'legs')).toMatchObject({ status: 'suggested', split: { slug: 'legs' }, reason: 'Votre choix. Jambes : travaillé il y a 20 h' });
+    expect(chooseSplit(history, NOW, 48, 'legs')).toMatchObject({ status: 'suggested', split: { slug: 'legs' }, reason: 'Ton choix. Travaillé il y a 20 h' });
     expect(chooseSplit([], NOW, 48, 'push')).toMatchObject({ status: 'suggested', split: { slug: 'push' } });
   });
 

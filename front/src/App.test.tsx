@@ -14,14 +14,14 @@ describe('accès', () => {
   it.each(['/', '/exercices', '/profil'])('%s redirige vers /login sans session', async (path) => {
     loggedOut();
     const router = renderAt(path);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Connexion' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /connexion$/ })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
   });
 
   it('affiche la page demandée avec une session (rechargement)', async () => {
     loggedIn();
     renderAt('/');
-    expect(await screen.findByText('API : ok · base : ok')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Accueil' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('signale une coupure réseau sans renvoyer vers la connexion', async () => {
@@ -55,7 +55,21 @@ describe('connexion', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Email ou mot de passe incorrect');
-    expect(screen.getByLabelText('Mot de passe')).toHaveAttribute('aria-describedby', alert.id);
+    expect(alert).toHaveTextContent('Vérifie et réessaie.');
+    const password = screen.getByLabelText('Mot de passe');
+    expect(password).toHaveAttribute('aria-describedby', alert.closest('[id]')!.id);
+    expect(password).toHaveValue(''); // effacé, prêt à être retapé
+  });
+
+  it('« Voir » affiche le mot de passe, « Cacher » le masque', async () => {
+    loggedOut();
+    renderAt('/login');
+    const password = await screen.findByLabelText('Mot de passe');
+    expect(password).toHaveAttribute('type', 'password');
+    fireEvent.click(screen.getByRole('button', { name: /^Voir\s?le mot de passe$/ }));
+    expect(password).toHaveAttribute('type', 'text');
+    fireEvent.click(screen.getByRole('button', { name: /^Cacher\s?le mot de passe$/ }));
+    expect(password).toHaveAttribute('type', 'password');
   });
 
   it('signale une coupure réseau à la connexion', async () => {
@@ -85,7 +99,7 @@ describe('profil', () => {
   it('déconnecte et renvoie vers /login', async () => {
     loggedIn({ 'POST /api/auth/logout': { status: 204 } });
     const router = renderAt('/profil');
-    expect(await screen.findByText('Connecté avec mael@test.fr')).toBeInTheDocument();
+    expect(await screen.findByText('mael@test.fr')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
     expect(await screen.findByLabelText('Email')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');

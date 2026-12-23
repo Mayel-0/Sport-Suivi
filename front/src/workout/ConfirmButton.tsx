@@ -12,18 +12,18 @@ export function ConfirmButton({ label, warning, confirmLabel, onConfirm }: Confi
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
-      <button type="button" onClick={() => setAsking(true)}>
+      <button className="lien confirmer__ouvrir" type="button" onClick={() => setAsking(true)}>
         {label}
       </button>
     );
   }
   return (
-    <div role="alert">
+    <div className="confirmer" role="alert">
       <p>{warning}</p>
-      <button type="button" onClick={() => void onConfirm()}>
+      <button className="btn btn--encre" type="button" onClick={() => void onConfirm()}>
         {confirmLabel}
       </button>
-      <button type="button" onClick={() => setAsking(false)}>
+      <button className="btn btn--neutre" type="button" onClick={() => setAsking(false)}>
         Annuler
       </button>
     </div>

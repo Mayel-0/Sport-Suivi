@@ -104,14 +104,18 @@ const restDays = (rest: SplitRest, now: Date) =>
 
 export function chooseSplit(history: PastWorkout[], now: Date, restHours = REST_HOURS_DEFAULT, chosen?: SplitSlug): SplitChoice {
   const splits = lastWorked(history);
-  const describe = (rest: SplitRest) => `${rest.name} : ${restText(rest.lastWorkedAt, now, restHours)}`;
+  // Le groupe est déjà le titre de l'accueil : la raison ne le répète pas.
+  const describe = (rest: SplitRest) => {
+    const text = restText(rest.lastWorkedAt, now, restHours);
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  };
 
   if (chosen) {
     const rest = splits.find((s) => s.slug === chosen)!;
-    return { status: 'suggested', split: splitOf(chosen), reason: `Votre choix. ${describe(rest)}`, allRecent: false, splits };
+    return { status: 'suggested', split: splitOf(chosen), reason: `Ton choix. ${describe(rest)}`, allRecent: false, splits };
   }
   if (splits.every((s) => !s.lastWorkedAt)) {
-    return { status: 'choose', reason: 'Première séance : choisissez le groupe à travailler.', splits };
+    return { status: 'choose', reason: 'Première séance : choisis le groupe à travailler.', splits };
   }
 
   const rested = splits.filter((s) => !s.lastWorkedAt || hoursSince(s.lastWorkedAt, now) >= restHours);
@@ -120,7 +124,7 @@ export function chooseSplit(history: PastWorkout[], now: Date, restHours = REST_
     return {
       status: 'suggested',
       split: splitOf(mostRested.slug),
-      reason: `Tout a été travaillé il y a moins de ${restHours} h. Le plus reposé : ${describe(mostRested)}.`,
+      reason: `Tout a été travaillé il y a moins de ${restHours} h. ${describe(mostRested)}, le plus reposé.`,
       allRecent: true,
       splits,
     };
@@ -131,8 +135,7 @@ export function chooseSplit(history: PastWorkout[], now: Date, restHours = REST_
   const longest = Math.max(...rested.map((s) => restDays(s, now)));
   const tied = rested.filter((s) => restDays(s, now) === longest);
   const pick = tied.find((s) => s.slug === complement) ?? tied[0];
-  const why = tied.length > 1 && pick.slug === complement ? ` · complément de ${lastType!.name}` : '';
-  return { status: 'suggested', split: splitOf(pick.slug), reason: `${describe(pick)}${why}`, allRecent: false, splits };
+  return { status: 'suggested', split: splitOf(pick.slug), reason: describe(pick), allRecent: false, splits };
 }
 
 /**

@@ -1,0 +1,48 @@
+@use '../tokens' as *;
+
+// Accueil (maquette accueil.html) : même scène que la fiche (corps à gauche, texte à droite), en 2D.
+.ecran-accueil {
+  display: flex; flex-direction: column; flex: 1;
+
+  .scene { --rouge: #{rouge(176px)}; height: calc(#{rouge(384px)}); }
+  .scene .corps { position: absolute; left: 4px; top: calc(var(--haut) + 9px); bottom: 8px; height: auto; width: 53%; z-index: 2; gap: 2px; }
+  .scene .corps__figure { flex: 1; min-width: 0; }
+  .scene .corps__vue { width: 100%; height: 100%; }
+  .scene__texte { position: absolute; left: 54%; right: 16px; top: 0; bottom: 0; z-index: 3; }
+  .scene h1 { height: var(--rouge); padding-bottom: 14px; display: flex; flex-direction: column; justify-content: flex-end; color: var(--c-sur-rouge); font: 700 2.5rem/.94 var(--f-chiffres); overflow-wrap: anywhere; }
+  .scene__pourquoi { margin-top: 34px; font: 600 1.375rem/1.1 var(--f-chiffres); }
+  .scene__detail { margin-top: 6px; color: var(--c-encre-2); }
+  .scene__changer { margin-top: 10px; margin-left: -4px; padding: 0 4px; min-height: 48px; border: 0; background: none; font: 600 1rem var(--f-texte); text-decoration: underline 2px var(--c-rouge); text-underline-offset: 5px; }
+
+  .programme { padding: 16px 16px 8px; }
+  .programme h2, .derniere h2 { font: 600 1.25rem/1.2 var(--f-chiffres); margin-bottom: 4px; }
+  .programme li { display: flex; align-items: center; gap: 12px; min-height: 52px; border-top: 1px solid var(--c-filet); }
+  .programme li > span:first-child { flex: 1; font-weight: 500; }
+  .programme li b { font: 600 1.25rem/1 var(--f-chiffres); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .programme .nouveau { font: 500 .9375rem/1 var(--f-texte); color: var(--c-encre-2); }
+  .programme .btn-ico { margin-right: -12px; color: var(--c-encre-2); }
+  .programme .btn-ico .ico { width: 20px; height: 20px; }
+
+  .derniere { margin: 12px 16px 20px; padding: 14px 16px; border-radius: 10px; background: var(--c-surface-2); }
+  .derniere p { display: flex; justify-content: space-between; gap: 12px; }
+  .derniere p + p { margin-top: 2px; color: var(--c-encre-2); }
+  .derniere strong { color: var(--c-encre); font-weight: 600; }
+  .derniere .pr { color: var(--c-rouge); font-weight: 600; }
+
+  // Séance en pause ou restée ouverte : elle passe avant la proposition.
+  .pause { position: relative; z-index: 4; display: grid; gap: 8px; padding: 0 16px 4px; }
+  .pause .btn { width: 100%; background: var(--c-surface-2); color: var(--c-encre); text-decoration: none; }
+  .accueil__alerte { padding: 8px 16px 0; }
+
+  .groupes { display: grid; gap: 4px; padding: 8px 16px 0; }
+  .groupes__liste { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .groupes__liste .btn { background: var(--c-surface-2); color: var(--c-encre); font-weight: 600; }
+  .groupes .lien { justify-self: start; }
+}
+[data-theme="sombre"] .ecran-accueil .derniere .pr { color: var(--c-muscle-principal); }
+
+@media (max-height: 800px) {
+  .ecran-accueil .scene { --rouge: #{rouge(164px)}; height: #{rouge(356px)}; }
+  .ecran-accueil .scene__pourquoi { margin-top: 28px; }
+}
+@media (max-width: 370px) { .ecran-accueil .scene h1 { font-size: 2.25rem; } }

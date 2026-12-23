@@ -59,8 +59,8 @@ describe.skipIf(!testDbUrl)('proposition de séance', () => {
     expect(first.splits.map((s: { slug: string }) => s.slug)).toEqual(['push', 'pull', 'legs', 'shoulders_abs']);
 
     const legs = await suggestion(mael, '?group=legs');
-    expect(legs).toMatchObject({ status: 'suggested', split: { slug: 'legs', name: 'Jambes' } });
-    expect(legs.exercises).toEqual([{ id: ids.presse, name: expect.any(String), kind: 'weighted', alreadyDone: false }]);
+    expect(legs).toMatchObject({ status: 'suggested', split: { slug: 'legs', name: 'Jambes', muscles: expect.arrayContaining(['quads', 'glutes']) } });
+    expect(legs.exercises).toEqual([{ id: ids.presse, name: expect.any(String), kind: 'weighted', alreadyDone: false, last: null }]);
   });
 
   it('après une séance pecs, propose un autre groupe et dit pourquoi', async () => {
@@ -70,7 +70,7 @@ describe.skipIf(!testDbUrl)('proposition de séance', () => {
       status: 'suggested',
       split: { slug: 'pull' },
       allRecent: false,
-      reason: 'Dos / biceps : pas encore travaillé · complément de Pecs / triceps',
+      reason: 'Pas encore travaillé',
     });
     expect(body.exercises.map((e: { id: number }) => e.id)).toEqual([ids.tirage]);
     expect(body.splits.find((s: { slug: string }) => s.slug === 'push').lastWorkedAt).not.toBeNull();
@@ -80,9 +80,10 @@ describe.skipIf(!testDbUrl)('proposition de séance', () => {
     await doWorkout(mael, 24 * 5, [ids.pompes]);
     await doWorkout(mael, 24 * 3, [ids.tirage]);
     await doWorkout(mael, 24 * 2, [ids.presse]);
+    await doWorkout(autre, 1, [ids.pecDeck], { weightKg: 90, reps: 8 }); // jamais visible pour Mael
     const push = await suggestion(mael, '?group=push');
-    expect(push.exercises[0]).toMatchObject({ id: ids.pompes, alreadyDone: true });
-    expect(push.exercises.slice(1).every((e: { alreadyDone: boolean }) => !e.alreadyDone)).toBe(true);
+    expect(push.exercises[0]).toMatchObject({ id: ids.pompes, alreadyDone: true, last: { reps: 10 } });
+    expect(push.exercises.slice(1).every((e: { alreadyDone: boolean; last: unknown }) => !e.alreadyDone && e.last === null)).toBe(true);
   });
 
   it('écarte les groupes récents et prend celui qui attend depuis le plus longtemps', async () => {
@@ -91,7 +92,7 @@ describe.skipIf(!testDbUrl)('proposition de séance', () => {
     await doWorkout(mael, 20, [ids.pecDeck]);
     // Pecs (20 h) écarté ; épaules / abdos, jamais travaillé, attend depuis le plus longtemps.
     const body = await suggestion(mael);
-    expect(body).toMatchObject({ split: { slug: 'shoulders_abs' }, reason: 'Épaules / abdos : pas encore travaillé' });
+    expect(body).toMatchObject({ split: { slug: 'shoulders_abs' }, reason: 'Pas encore travaillé' });
     // Délai réglable : à 0 h, pecs redevient proposable mais attend moins que les autres.
     expect(await suggestion(mael, '?rest=0')).toMatchObject({ split: { slug: 'shoulders_abs' }, restHours: 0 });
   });

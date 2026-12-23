@@ -7,6 +7,7 @@ const PAGE_SIZE = 30;
 export interface ExerciseFilters {
   q: string;
   muscle: string;
+  equipment?: string;
 }
 
 export function useMuscleGroups() {
@@ -18,13 +19,14 @@ export function useMuscleGroups() {
 }
 
 /** Recherche paginée : « Afficher plus » charge la page suivante. */
-export function useExerciseSearch({ q, muscle }: ExerciseFilters) {
+export function useExerciseSearch({ q, muscle, equipment = '' }: ExerciseFilters) {
   return useInfiniteQuery({
-    queryKey: ['exercises', { q, muscle }],
+    queryKey: ['exercises', { q, muscle, equipment }],
     queryFn: ({ pageParam }) => {
       const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(pageParam) });
       if (q) params.set('q', q);
       if (muscle) params.set('muscle', muscle);
+      if (equipment) params.set('equipment', equipment);
       return apiGet<ExercisePage>(`/exercises?${params}`);
     },
     initialPageParam: 0,

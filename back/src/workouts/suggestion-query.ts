@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, exists, inArray, isNotNull, sql } from 'drizzle-orm';
-import { listExercises } from '../catalog/exercises.js';
+import { lastPerformances, listExercises } from '../catalog/exercises.js';
+import type { StatSet } from './stats.js';
 import type { MuscleSlug } from '../catalog/reference.js';
 import type { Db } from '../db/client.js';
 import { exerciseMuscles, exercises, muscleGroups, sets, workoutExercises, workouts } from '../db/schema.js';
@@ -27,11 +28,13 @@ export interface SuggestionOptions {
 
 export interface Suggestion {
   status: 'choose' | 'suggested';
-  split: { slug: SplitSlug; name: string } | null;
+  /** Muscles du groupe : le corps de l'accueil les colore. */
+  split: { slug: SplitSlug; name: string; muscles: readonly MuscleSlug[] } | null;
   reason: string;
   allRecent: boolean;
   restHours: number;
-  exercises: SuggestedExercise[];
+  /** Avec la meilleure série de la dernière séance terminée où l'exercice a été fait. */
+  exercises: (SuggestedExercise & { last: StatSet | null })[];
   splits: { slug: SplitSlug; name: string; lastWorkedAt: Date | null }[];
 }
 
@@ -111,11 +114,13 @@ export async function workoutSuggestion(db: Db, userId: string, options: Suggest
       }),
     ),
   );
+  const chosen = chooseExercises(choice.split, history, catalog);
+  const last = await lastPerformances(db, userId, chosen);
   return {
     ...base,
     status: 'suggested',
-    split: { slug: choice.split.slug, name: choice.split.name },
+    split: { slug: choice.split.slug, name: choice.split.name, muscles: choice.split.muscles },
     allRecent: choice.allRecent,
-    exercises: chooseExercises(choice.split, history, catalog),
+    exercises: chosen.map((e) => ({ ...e, last: last.get(e.id) ?? null })),
   };
 }

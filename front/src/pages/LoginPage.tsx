@@ -1,27 +1,51 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useId, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { ApiError, apiPost, NetworkError, type Me } from '../api';
 import { ME_KEY, useMe } from '../auth';
+import { Alerte } from '../ui/Alerte';
+import { Bas } from '../ui/Bas';
+import type { TrameOptions } from '../ui/dessinTrame';
+import { Trame } from '../ui/Trame';
 
-function errorMessage(err: Error) {
-  if (err instanceof NetworkError) return 'Pas de connexion réseau. Vérifiez votre connexion puis réessayez.';
-  if (err instanceof ApiError && (err.status === 401 || err.status === 429)) return err.message;
-  return 'Connexion impossible pour le moment. Réessayez dans un instant.';
+/** Trame longue et régulière sur toute la largeur : elle porte l'identité de l'app. */
+const TRAME_MARQUE: TrameOptions = { portee: () => 92, rMax: 7, grisJusqua: 1e4 };
+
+function ErrorText({ err }: { err: Error }) {
+  if (err instanceof ApiError && err.status === 401) {
+    return (
+      <>
+        <strong>Email ou mot de passe incorrect.</strong> Vérifie et réessaie.
+      </>
+    );
+  }
+  if (err instanceof ApiError && err.status === 429) return <>{err.message}.</>;
+  if (err instanceof NetworkError) return <>Pas de connexion réseau. Vérifie ta connexion puis réessaie.</>;
+  return <>Connexion impossible pour le moment. Réessaie dans un instant.</>;
 }
 
 export function LoginPage() {
   const errorId = useId();
+  const formId = useId();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/';
   const me = useMe();
+  const password = useRef<HTMLInputElement>(null);
+  const [visible, setVisible] = useState(false);
 
   const login = useMutation({
     mutationFn: (credentials: { email: string; password: string }) => apiPost<Me>('/auth/login', credentials),
     onSuccess: (user) => {
       queryClient.setQueryData(ME_KEY, user);
       navigate(from, { replace: true });
+    },
+    onError: (err) => {
+      // Identifiants refusés : le mot de passe est effacé, prêt à être retapé.
+      if (err instanceof ApiError && err.status === 401 && password.current) {
+        password.current.value = '';
+        password.current.focus();
+      }
     },
   });
 
@@ -36,39 +60,66 @@ export function LoginPage() {
 
   const describedBy = login.error ? errorId : undefined;
   return (
-    <main className="page">
-      <h1>Connexion</h1>
-      <form onSubmit={onSubmit}>
-        <label htmlFor="email">Email</label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          inputMode="email"
-          autoComplete="username"
-          required
-          aria-describedby={describedBy}
-          aria-invalid={login.error ? true : undefined}
-        />
-        <label htmlFor="password">Mot de passe</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          aria-describedby={describedBy}
-          aria-invalid={login.error ? true : undefined}
-        />
-        {login.error && (
-          <p id={errorId} role="alert">
-            {errorMessage(login.error)}
-          </p>
-        )}
-        <button type="submit" disabled={login.isPending}>
-          {login.isPending ? 'Connexion…' : 'Se connecter'}
-        </button>
+    <div className="ecran-connexion">
+      <header className="marque zone-rouge">
+        <div className="zone-rouge__aplat" />
+        <Trame reglage={TRAME_MARQUE} />
+        <h1>
+          Sport-
+          <br />
+          Suivi<span className="visuellement-cache"> : connexion</span>
+        </h1>
+      </header>
+
+      {login.error && (
+        <div className="connexion__alerte">
+          <Alerte bloc id={errorId}>
+            <ErrorText err={login.error} />
+          </Alerte>
+        </div>
+      )}
+      <form id={formId} onSubmit={onSubmit} className="connexion__form">
+        <div className="champ">
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            inputMode="email"
+            autoComplete="username"
+            required
+            aria-describedby={describedBy}
+            aria-invalid={login.error ? true : undefined}
+          />
+        </div>
+        <div className="champ mdp">
+          <label htmlFor="password">Mot de passe</label>
+          <input
+            ref={password}
+            id="password"
+            name="password"
+            type={visible ? 'text' : 'password'}
+            autoComplete="current-password"
+            required
+            aria-describedby={describedBy}
+            aria-invalid={login.error ? true : undefined}
+          />
+          <button type="button" onClick={() => setVisible(!visible)}>
+            {visible ? 'Cacher' : 'Voir'}
+            <span className="visuellement-cache"> le mot de passe</span>
+          </button>
+        </div>
       </form>
-    </main>
+      <p className="note">Les comptes sont créés par Maël.</p>
+
+      <Bas
+        nav={false}
+        action={
+          <button className="btn btn--action" type="submit" form={formId} disabled={login.isPending}>
+            {login.isPending ? 'Connexion…' : 'Se connecter'}
+          </button>
+        }
+      />
+    </div>
   );
 }

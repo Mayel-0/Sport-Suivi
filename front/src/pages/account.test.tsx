@@ -56,7 +56,7 @@ describe('export des données', () => {
 describe('suppression du compte', () => {
   const open = async () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Supprimer mon compte et mes données' }));
-    return screen.getByRole('form', { name: 'Supprimer le compte' });
+    return screen.getByRole('dialog', { name: 'Supprimer ton compte ?' });
   };
 
   it('redemande le mot de passe, efface tout sur le téléphone et revient à la connexion', async () => {
@@ -72,13 +72,13 @@ describe('suppression du compte', () => {
     await transact((s) => ({ ...s, owner: ME.id, active: { id: 'w1', startedAt: '2026-12-23T10:00:00.000Z', exercises: [] } }));
     renderAt('/profil');
     await open();
-    const confirm = screen.getByRole('button', { name: 'Supprimer définitivement' });
+    const confirm = screen.getByRole('button', { name: 'Supprimer mon compte' });
     expect(confirm).toBeDisabled();
     expect(calls(fetchMock, 'DELETE', '/api/me')).toHaveLength(0);
 
-    fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'un-mot-de-passe-solide' } });
+    fireEvent.change(screen.getByLabelText('Ton mot de passe'), { target: { value: 'un-mot-de-passe-solide' } });
     fireEvent.click(confirm);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Connexion' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /connexion$/ })).toBeInTheDocument();
     const [[, init]] = calls(fetchMock, 'DELETE', '/api/me');
     expect(JSON.parse(String(init?.body))).toEqual({ password: 'un-mot-de-passe-solide' });
     expect(localStorage.getItem('sport-suivi:me')).toBeNull();
@@ -90,8 +90,8 @@ describe('suppression du compte', () => {
     await transact((s) => ({ ...s, owner: ME.id, active: { id: 'w1', startedAt: '2026-12-23T10:00:00.000Z', exercises: [] } }));
     renderAt('/profil');
     await open();
-    fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'faux' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Supprimer définitivement' }));
+    fireEvent.change(screen.getByLabelText('Ton mot de passe'), { target: { value: 'faux' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer mon compte' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Mot de passe incorrect.');
     expect((await readState()).active?.id).toBe('w1');
   });
@@ -100,17 +100,29 @@ describe('suppression du compte', () => {
     loggedIn({ 'DELETE /api/me': { status: 429, body: { error: 'Trop de tentatives' } } });
     renderAt('/profil');
     await open();
-    fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'faux' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Supprimer définitivement' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Trop de tentatives, réessayez dans 15 minutes.');
+    fireEvent.change(screen.getByLabelText('Ton mot de passe'), { target: { value: 'faux' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer mon compte' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Trop de tentatives, réessaie dans 15 minutes.');
   });
 
   it('annuler referme sans rien envoyer', async () => {
     const fetchMock = loggedIn();
     renderAt('/profil');
     await open();
-    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
-    expect(screen.queryByRole('form', { name: 'Supprimer le compte' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Garder mon compte' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(calls(fetchMock, 'DELETE', '/api/me')).toHaveLength(0);
+  });
+});
+
+describe('crédits', () => {
+  it('cite le modèle 3D sous CC BY-SA 4.0 et les tracés 2D sous MIT', async () => {
+    loggedIn();
+    renderAt('/profil');
+    const credits = await screen.findByRole('region', { name: 'Modèle 3D' });
+    expect(credits).toHaveTextContent('hoik-muscle-model');
+    expect(credits).toHaveTextContent('Z-Anatomy (Gauthier Kervyn)');
+    expect(credits).toHaveTextContent('licence MIT');
+    expect(screen.getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/deed.fr');
   });
 });

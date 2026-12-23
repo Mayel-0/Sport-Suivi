@@ -1,14 +1,28 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ApiError, apiGet, loadErrorText, NetworkError, type SplitSlug, type Suggestion } from '../api';
+import { Scene } from '../pages/Scene';
+import { Alerte } from '../ui/Alerte';
+import { Bas } from '../ui/Bas';
+import { Icon } from '../ui/Icon';
 import { rememberSuggestion } from './actions';
+import { formatSet } from './format';
 import type { LocalState } from './store';
+
+type Split = NonNullable<Suggestion['split']>;
 
 interface SuggestedWorkoutProps {
   local: LocalState;
   /** Accepter : la séance démarre avec ces exercices. */
-  onAccept: (exercises: Suggestion['exercises']) => void;
+  onAccept: (exercises: Suggestion['exercises'], split: Split) => void;
+  /** Séance libre, sans exercice au départ. */
+  onFree: () => void;
+  freeLabel: string;
   starting: boolean;
+  /** Sous la scène (séance restée ouverte, erreur au démarrage). */
+  children?: ReactNode;
+  /** Sous le programme (dernière séance). */
+  after?: ReactNode;
 }
 
 /** Proposition reçue du serveur ; sans réseau, la dernière reçue (groupe proposé seulement). */
@@ -31,82 +45,135 @@ function useSuggestion(group: SplitSlug | undefined, local: LocalState) {
 }
 
 /**
- * Prochaine séance proposée. Chaque choix tient en un geste : l'accepter, changer de groupe,
- * retirer un exercice, ou la refuser pour une séance libre.
+ * Prochaine séance proposée, en scène sur l'accueil. Chaque choix tient en un geste : l'accepter,
+ * changer de groupe, retirer un exercice, ou partir en séance libre.
  */
-export function SuggestedWorkout({ local, onAccept, starting }: SuggestedWorkoutProps) {
+export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting, children, after }: SuggestedWorkoutProps) {
   const [group, setGroup] = useState<SplitSlug>();
   const [removed, setRemoved] = useState<number[]>([]);
-  const [refused, setRefused] = useState(false);
+  const [changing, setChanging] = useState(false);
   const { suggestion, offline, error, loading } = useSuggestion(group, local);
 
-  if (refused) {
+  const free = (
+    <button className="btn btn--action" type="button" onClick={onFree} disabled={starting}>
+      {freeLabel}
+    </button>
+  );
+
+  if (loading || !suggestion) {
     return (
-      <button type="button" onClick={() => setRefused(false)}>
-        Revoir la proposition
-      </button>
-    );
-  }
-  if (loading) return <p role="status">Chargement de la proposition…</p>;
-  if (!suggestion) {
-    return (
-      <div role="alert">
-        <p>Proposition indisponible. {loadErrorText(error)}</p>
-        {group && (
-          <button type="button" onClick={() => setGroup(undefined)}>
-            Revenir à la proposition
-          </button>
+      <>
+        <Scene muscles={[]}>
+          <h1 id="accueil-titre">{loading ? 'Accueil' : 'Proposition indisponible'}</h1>
+          {loading && (
+            <p className="scene__detail" role="status">
+              Chargement de la proposition…
+            </p>
+          )}
+        </Scene>
+        {children}
+        {!loading && (
+          <div className="accueil__alerte">
+            <Alerte
+              bloc
+              action={
+                group ? (
+                  <button type="button" onClick={() => setGroup(undefined)}>
+                    Revenir
+                  </button>
+                ) : undefined
+              }
+            >
+              {loadErrorText(error)}
+            </Alerte>
+          </div>
         )}
-      </div>
+        {after}
+        <Bas action={free} />
+      </>
     );
   }
 
+  const { split } = suggestion;
   const exercises = suggestion.exercises.filter((e) => !removed.includes(e.id));
   const choose = (slug: SplitSlug) => {
     setGroup(slug);
     setRemoved([]);
+    setChanging(false);
   };
-  const otherSplits = suggestion.splits.filter((s) => s.slug !== suggestion.split?.slug);
+  const choices = split ? suggestion.splits.filter((s) => s.slug !== split.slug) : suggestion.splits;
 
   return (
-    <section aria-labelledby="suggestion-title" className="suggestion">
-      <h2 id="suggestion-title">{suggestion.split ? `Séance proposée : ${suggestion.split.name}` : 'Quel groupe aujourd’hui ?'}</h2>
-      <p>{suggestion.reason}</p>
-      {offline && <p role="status">Hors ligne : dernière proposition reçue.</p>}
+    <>
+      <Scene muscles={split?.muscles ?? []}>
+        <h1 id="accueil-titre">{split ? split.name : 'Quel groupe aujourd’hui ?'}</h1>
+        <p className="scene__pourquoi">{suggestion.reason}</p>
+        {split && <p className="scene__detail">{plural(exercises.length, 'exercice')}</p>}
+        {split && (
+          <button className="scene__changer" type="button" aria-expanded={changing} onClick={() => setChanging(!changing)}>
+            Changer
+          </button>
+        )}
+      </Scene>
+      {offline && (
+        <p className="info" role="status">
+          <Icon name="hors" />
+          Hors ligne : dernière proposition reçue.
+        </p>
+      )}
+      {children}
 
-      {suggestion.split && (
-        <>
+      {(changing || !split) && (
+        <div className="groupes">
+          <div className="groupes__liste" role="group" aria-label={split ? 'Autre groupe' : 'Choisir le groupe'}>
+            {choices.map((s) => (
+              <button key={s.slug} className="btn" type="button" onClick={() => choose(s.slug)} disabled={offline}>
+                {s.name}
+              </button>
+            ))}
+          </div>
+          {split && (
+            <button className="lien" type="button" onClick={onFree} disabled={starting}>
+              Séance libre, sans proposition
+            </button>
+          )}
+        </div>
+      )}
+
+      {split && (
+        <section className="programme" aria-labelledby="programme-titre">
+          <h2 id="programme-titre">Au programme</h2>
           {exercises.length > 0 ? (
-            <ul>
+            <ol>
               {exercises.map((e) => (
                 <li key={e.id}>
-                  {e.name}
-                  {!e.alreadyDone && ' (nouveau)'}
-                  <button type="button" onClick={() => setRemoved([...removed, e.id])} aria-label={`Retirer ${e.name}`}>
-                    Retirer
+                  <span>{e.name}</span>
+                  {e.last ? <b>{formatSet(e.last)}</b> : <span className="nouveau">Première fois</span>}
+                  <button className="btn-ico" type="button" onClick={() => setRemoved([...removed, e.id])} aria-label={`Retirer ${e.name}`}>
+                    <Icon name="croix" />
                   </button>
                 </li>
               ))}
-            </ul>
+            </ol>
           ) : (
-            <p>Aucun exercice : ajoutez-les pendant la séance.</p>
+            <p className="nouveau">Aucun exercice : tu les ajoutes pendant la séance.</p>
           )}
-          <button type="button" onClick={() => onAccept(exercises)} disabled={starting}>
-            Commencer : {suggestion.split.name}
-          </button>
-          <button type="button" onClick={() => setRefused(true)}>
-            Pas aujourd’hui
-          </button>
-        </>
+        </section>
       )}
-
-      <div role="group" aria-label={suggestion.split ? 'Autre groupe' : 'Choisir le groupe'}>
-        {(suggestion.split ? otherSplits : suggestion.splits).map((s) => (
-          <button key={s.slug} type="button" onClick={() => choose(s.slug)} disabled={offline}>
-            {s.name}
-          </button>
-        ))}
-      </div>
-    </section>
+      {after}
+      <Bas
+        action={
+          split ? (
+            <button className="btn btn--action" type="button" onClick={() => onAccept(exercises, split)} disabled={starting}>
+              Commencer
+            </button>
+          ) : (
+            free
+          )
+        }
+      />
+    </>
   );
 }
+
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;

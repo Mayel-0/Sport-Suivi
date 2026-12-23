@@ -29,9 +29,17 @@ const mapExercise = (workout: LocalWorkout, weId: string, fn: (e: LocalWorkout['
   exercises: workout.exercises.map((e) => (e.id === weId ? fn(e) : e)),
 });
 
+/** Groupe de la séance proposée : son nom et ses muscles. */
+type WorkoutSplit = { name: string; muscles: readonly string[] };
+
 /** Démarre une séance, sauf s'il y en a déjà une en cours (on la renvoie). */
-export async function startWorkout(): Promise<LocalWorkout> {
-  const workout: LocalWorkout = { id: newId(), startedAt: new Date().toISOString(), exercises: [] };
+export async function startWorkout(split?: WorkoutSplit): Promise<LocalWorkout> {
+  const workout: LocalWorkout = {
+    id: newId(),
+    startedAt: new Date().toISOString(),
+    exercises: [],
+    ...(split && { title: split.name, muscles: [...split.muscles] }),
+  };
   const state = await transact((s) =>
     s.active
       ? s
@@ -46,8 +54,8 @@ export async function startWorkout(): Promise<LocalWorkout> {
 }
 
 /** Séance proposée acceptée : une séance avec ses exercices, enregistrée sur le téléphone d'abord. */
-export async function startSuggestedWorkout(exercises: Pick<Exercise, 'id' | 'name' | 'kind'>[]): Promise<LocalWorkout> {
-  const workout = await startWorkout();
+export async function startSuggestedWorkout(exercises: Pick<Exercise, 'id' | 'name' | 'kind'>[], split?: WorkoutSplit): Promise<LocalWorkout> {
+  const workout = await startWorkout(split);
   for (const exercise of exercises) await addExercise(exercise);
   return workout;
 }
@@ -81,6 +89,13 @@ export const addSet = (weId: string, values: SetValues & { isWarmup: boolean }) 
       op: { method: 'POST', path: `/workout-exercises/${weId}/sets`, body: { id, ...values, isValidated: true, performedAt: new Date().toISOString() } },
     };
   });
+
+/** Correction d'une série validée (poids, répétitions, échauffement). */
+export const updateSet = (weId: string, setId: string, values: SetValues & { isWarmup: boolean }) =>
+  apply((w) => ({
+    workout: mapExercise(w, weId, (e) => ({ ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, ...values } : s)) })),
+    op: { method: 'PATCH', path: `/sets/${setId}`, body: values },
+  }));
 
 export const removeSet = (weId: string, setId: string) =>
   apply((w) => ({

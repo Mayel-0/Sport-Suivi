@@ -34,27 +34,53 @@ describe('catalogue', () => {
     const router = renderAt('/exercices');
     expect(await screen.findByText('2 exercices')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Rechercher une machine ou un exercice'), { target: { value: 'presse' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Chercher une machine' }), { target: { value: 'presse' } });
     expect(await screen.findByText('1 exercice', {}, { timeout: 2000 })).toBeInTheDocument();
     expect(router.state.location.search).toBe('?q=presse');
     const link = screen.getByRole('link', { name: /Presse à cuisses/ });
     expect(link).toHaveAttribute('href', '/exercices/7');
-    expect(link.closest('li')).toHaveAttribute('data-muscles', 'quads');
+    expect(link).toHaveTextContent('Machine');
   });
 
-  it('filtre par groupe musculaire', async () => {
+  it('sépare les exercices déjà faits, avec leur dernière perf, des autres', async () => {
+    loggedIn({
+      'GET /api/muscle-groups': { status: 200, body: GROUPS },
+      'GET /api/exercises?limit=30&offset=0': page([
+        { ...PRESSE, last: { weightKg: 120, reps: 8 } },
+        { ...PEC_DECK, last: null },
+        { ...PRESSE, id: 9, name: 'Leg curl', primaryMuscles: [{ slug: 'hamstrings', name: 'Ischio-jambiers' }], secondaryMuscles: [], last: null },
+      ]),
+    });
+    renderAt('/exercices');
+    const faits = within(await screen.findByRole('region', { name: 'Déjà faits' }));
+    expect(faits.getByRole('link', { name: /Presse à cuisses/ })).toHaveTextContent('120 kg × 8');
+    expect(within(screen.getByRole('region', { name: 'Les autres' })).getByRole('link', { name: /Pec deck/ })).toBeInTheDocument();
+    // Chaque ligne montre la vue où son muscle principal se voit : ischios de dos, quadriceps de face.
+    const curl = screen.getByRole('link', { name: /Leg curl/ });
+    expect(curl.querySelector('figure')).toHaveAttribute('data-vue', 'dos');
+    expect(curl.querySelector('.corps__muscle--principal')).not.toBeNull();
+    expect(faits.getByRole('link', { name: /Presse à cuisses/ }).querySelector('figure')).toHaveAttribute('data-vue', 'face');
+  });
+
+  it('filtre par groupe musculaire et par matériel, en un geste chacun', async () => {
     loggedIn({
       'GET /api/muscle-groups': { status: 200, body: GROUPS },
       'GET /api/exercises?limit=30&offset=0': page([PRESSE, PEC_DECK]),
       'GET /api/exercises?limit=30&offset=0&muscle=chest': page([PEC_DECK]),
+      'GET /api/exercises?limit=30&offset=0&muscle=chest&equipment=machine': page([PEC_DECK]),
     });
-    renderAt('/exercices');
-    const select = await screen.findByLabelText('Groupe musculaire');
-    await screen.findByRole('option', { name: 'Pectoraux' });
-    fireEvent.change(select, { target: { value: 'chest' } });
+    const router = renderAt('/exercices');
+    const groupes = within(await screen.findByRole('group', { name: 'Groupe musculaire' }));
+    fireEvent.click(await groupes.findByRole('button', { name: 'Pecs' }));
     expect(await screen.findByText('1 exercice')).toBeInTheDocument();
-    expect(screen.getByText('Pec deck (butterfly)')).toBeInTheDocument();
+    expect(groupes.getByRole('button', { name: 'Pecs' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByText('Presse à cuisses')).not.toBeInTheDocument();
+
+    fireEvent.click(within(screen.getByRole('group', { name: 'Matériel' })).getByRole('button', { name: 'Machine' }));
+    await vi.waitFor(() => expect(router.state.location.search).toBe('?muscle=chest&equipment=machine'));
+    // Toucher le groupe actif l'enlève.
+    fireEvent.click(groupes.getByRole('button', { name: 'Pecs' }));
+    await vi.waitFor(() => expect(router.state.location.search).toBe('?equipment=machine'));
   });
 
   it('affiche plus de résultats à la demande', async () => {
@@ -69,10 +95,25 @@ describe('catalogue', () => {
     expect(screen.queryByRole('button', { name: 'Afficher plus' })).not.toBeInTheDocument();
   });
 
-  it('dit quand rien ne correspond', async () => {
-    loggedIn({ 'GET /api/muscle-groups': { status: 200, body: GROUPS }, 'GET /api/exercises?limit=30&offset=0': page([]) });
-    renderAt('/exercices');
-    expect(await screen.findByText('Aucun exercice ne correspond.')).toBeInTheDocument();
+  it('rien ne correspond : le dit et propose de créer sa machine, qui s’ouvre ensuite', async () => {
+    const fetchMock = loggedIn({
+      'GET /api/muscle-groups': { status: 200, body: GROUPS },
+      'GET /api/exercises?limit=30&offset=0&q=presse+bordeaux': page([]),
+      'POST /api/exercises': { status: 201, body: { ...PRESSE, id: 42, name: 'presse bordeaux', isCustom: true } },
+      'GET /api/exercises/42': { status: 200, body: { ...PRESSE, id: 42, name: 'presse bordeaux', isCustom: true } },
+    });
+    const router = renderAt('/exercices?q=presse%20bordeaux');
+    expect(await screen.findByText('Rien pour « presse bordeaux »')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Créer ma machine' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Créer ma machine' }));
+    expect(sheet.getByLabelText('Nom')).toHaveValue('presse bordeaux');
+    expect(sheet.getByRole('button', { name: 'Créer la machine' })).toBeDisabled(); // muscle à choisir
+    await sheet.findByRole('option', { name: 'Quadriceps' });
+    fireEvent.change(sheet.getByLabelText('Muscle principal'), { target: { value: 'quads' } });
+    fireEvent.click(sheet.getByRole('button', { name: 'Créer la machine' }));
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/exercices/42'));
+    const [, init] = fetchMock.mock.calls.find(([url, i]) => url === '/api/exercises' && i?.method === 'POST')!;
+    expect(JSON.parse(String(init?.body))).toEqual({ name: 'presse bordeaux', equipment: 'machine', primaryMuscles: ['quads'] });
   });
 
   it('signale une coupure réseau avec un bouton pour réessayer', async () => {
@@ -84,16 +125,22 @@ describe('catalogue', () => {
 });
 
 describe('fiche machine', () => {
-  it('affiche le nom, le matériel et les codes des muscles principaux et secondaires', async () => {
+  it('affiche le nom, le matériel, les muscles et le corps 2D quand la 3D est indisponible', async () => {
     loggedIn({ 'GET /api/exercises/7': { status: 200, body: PRESSE } });
     renderAt('/exercices/7');
     expect(await screen.findByRole('heading', { level: 1, name: 'Presse à cuisses' })).toBeInTheDocument();
-    expect(screen.getByText('Leg Press')).toHaveAttribute('lang', 'en');
-    expect(screen.getByText('Machine')).toBeInTheDocument();
-    const primary = screen.getByRole('region', { name: 'Muscles principaux' });
-    expect(within(primary).getByText('Quadriceps')).toHaveAttribute('data-muscle', 'quads');
-    const secondary = screen.getByRole('region', { name: 'Muscles secondaires' });
-    expect(within(secondary).getByText('Fessiers')).toHaveAttribute('data-role', 'secondary');
+    expect(screen.queryByText(/Leg Press/)).toBeNull(); // pas de nom anglais sur la fiche
+    expect(screen.getByText(/^Machine/)).toBeInTheDocument();
+    // jsdom n'a pas de WebGL : corps 2D, une vue, three.js jamais chargé.
+    const corps = screen.getByRole('img', { name: 'Corps de face ou de dos : Quadriceps en rouge vif, Fessiers en rouge foncé' });
+    expect(corps).toHaveAttribute('data-mode', '2d');
+    expect(corps.querySelectorAll('figure')).toHaveLength(1);
+    expect(screen.getByText('Touche un muscle')).toHaveAttribute('role', 'status');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fessiers' }));
+    expect(screen.getByRole('button', { name: 'Fessiers' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Fessiers, muscle secondaire')).toBeInTheDocument();
+    expect(corps.querySelector('figure')).toHaveAttribute('data-vue', 'dos'); // les fessiers se voient de dos
   });
 
   it('affiche la dernière fois, le PR et l’historique, chaque séance menant à son détail', async () => {
@@ -107,12 +154,24 @@ describe('fiche machine', () => {
       },
     });
     renderAt('/exercices/7');
-    const records = await screen.findByRole('region', { name: 'Dernière fois et PR' });
-    expect(await within(records).findByText('120 kg × 8 · 120 kg × 6')).toBeInTheDocument();
-    expect(within(records).getByText('152 kg')).toBeInTheDocument();
-    const past = screen.getByRole('region', { name: 'Historique' });
-    expect(within(past).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['20 déc. : 120 kg × 8 · 120 kg × 6', '15 déc. : 110 kg × 10']);
-    expect(within(past).getByRole('link', { name: '15 déc.' })).toHaveAttribute('href', '/historique/w-2026-12-15');
+    const records = await screen.findByRole('region', { name: 'Repères' });
+    expect(await within(records).findByText('8, 6 reps')).toBeInTheDocument();
+    expect(within(records).getByText('1RM estimé 152 kg')).toBeInTheDocument();
+    const past = within(screen.getByRole('region', { name: 'Historique' }));
+    const rows = past.getAllByRole('row').slice(1).map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent));
+    expect(rows).toEqual([
+      ['20 déc.', '120 × 8 (PR)', '2'],
+      ['15 déc.', '110 × 10', '1'],
+    ]);
+    expect(past.getByRole('link', { name: '15 déc.' })).toHaveAttribute('href', '/historique/w-2026-12-15');
+  });
+
+  it('« Ajouter à la séance » commence une séance avec l’exercice, puis le retrouve', async () => {
+    loggedIn({ 'GET /api/exercises/7': { status: 200, body: PRESSE } });
+    const router = renderAt('/exercices/7');
+    fireEvent.click(await screen.findByRole('button', { name: 'Ajouter à la séance' }));
+    await vi.waitFor(() => expect(router.state.location.pathname).toMatch(/^\/seance\//));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Presse à cuisses' })).toBeInTheDocument();
   });
 
   it('jamais fait : le dit, sans historique', async () => {
@@ -121,7 +180,8 @@ describe('fiche machine', () => {
       'GET /api/exercises/7/stats': { status: 200, body: { last: null, pr: null, e1rm: null, history: [] } },
     });
     renderAt('/exercices/7');
-    expect(await screen.findByText('Première fois sur cet exercice.')).toBeInTheDocument();
+    const records = within(await screen.findByRole('region', { name: 'Repères' }));
+    expect(await records.findAllByText('Première fois')).toHaveLength(2);
     expect(screen.queryByRole('region', { name: 'Historique' })).toBeNull();
   });
 
@@ -137,12 +197,12 @@ describe('thème', () => {
   it('enregistre le thème choisi dans le compte et l’applique à la page', async () => {
     const fetchMock = loggedIn({ 'PATCH /api/me': { status: 200, body: { ...ME, theme: 'dark' } } });
     renderAt('/profil');
-    const system = await screen.findByRole('radio', { name: 'Comme le téléphone' });
+    const system = await screen.findByRole('radio', { name: 'Téléphone' });
     expect(system).toBeChecked();
-    expect(document.documentElement.dataset.theme).toBe('system');
+    expect(document.documentElement.dataset.choix).toBe('systeme');
 
     fireEvent.click(screen.getByRole('radio', { name: 'Sombre' }));
-    await vi.waitFor(() => expect(document.documentElement.dataset.theme).toBe('dark'));
+    await vi.waitFor(() => expect(document.documentElement.dataset.theme).toBe('sombre'));
     expect(screen.getByRole('radio', { name: 'Sombre' })).toBeChecked();
     const [, init] = fetchMock.mock.calls.find(([url, i]) => url === '/api/me' && i?.method === 'PATCH')!;
     expect(JSON.parse(String(init?.body))).toEqual({ theme: 'dark' });
@@ -153,6 +213,6 @@ describe('thème', () => {
     renderAt('/profil');
     fireEvent.click(await screen.findByRole('radio', { name: 'Clair' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('thème non enregistré');
-    expect(screen.getByRole('radio', { name: 'Comme le téléphone' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Téléphone' })).toBeChecked();
   });
 });

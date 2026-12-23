@@ -28,6 +28,10 @@ export interface LocalExercise {
 export interface LocalWorkout {
   id: string;
   startedAt: string;
+  /** Groupe de la séance proposée (« Dos / biceps ») ; absent pour une séance libre. */
+  title?: string;
+  /** Muscles de ce groupe : le corps de l'accueil les colore pendant la pause. */
+  muscles?: string[];
   exercises: LocalExercise[];
 }
 

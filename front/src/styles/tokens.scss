@@ -1,0 +1,115 @@
+// Sport-Suivi — tokens de design v4 (Léa, MAEL-463, 22 décembre 2026)
+// Base : fiche machine 3D validée par Mael. Mêmes valeurs que docs/design/v3.css.
+// Thème posé sur <html data-theme="sombre|clair">, choisi dans le profil (Sombre, Clair, Téléphone).
+// Contrastes WCAG 2.1 calculés, indiqués en commentaire.
+
+@use 'sass:map';
+@use 'sass:string';
+
+// ── Couleurs par thème ──
+$themes: (
+  sombre: (
+    fond: #120f0e,
+    surface: #1f1b19,          // navigation basse
+    surface-2: #2b2623,        // champs, bloc « Dernière fois », boutons secondaires
+    encre: #f6f2ee,            // 17:1 sur fond
+    encre-2: #cfc6bf,          // 11,3:1 sur fond, 8,9:1 sur surface-2
+    rouge: #d42219,            // aplats, bouton d'action ; blanc dessus 5,2:1
+    rouge-fonce: #9e1a13,      // bloc PR, bouton Terminer
+    sur-rouge: #ffffff,
+    sur-rouge-2: #fff0ec,      // texte secondaire sur rouge : 4,7:1 sur rouge, 7,3:1 sur rouge-fonce
+    filet: #2e2926,
+    focus: #ffffff,
+    muscle-principal: #ff3b2f, // PR dans les listes en sombre : 5,4:1 sur fond
+    alerte: #f2b53a,           // envoi arrêté, erreurs ; jamais le rouge de marque
+    sur-alerte: #1a1614,       // 9,8:1 sur alerte
+    // trame et corps
+    p-gris: #3a332f,           // points fins (décor)
+    p-ombre: #000000,          // ombre en points sous les pieds
+    m-neutre: #8d857f,
+    m-principal: #f21d12,
+    m-secondaire: #7d140e,
+  ),
+  clair: (
+    fond: #f3f2f0,
+    surface: #ffffff,
+    surface-2: #e8e5e2,
+    encre: #1a1614,            // 16:1 sur fond
+    encre-2: #574f49,          // 7,2:1 sur fond, 6,4:1 sur surface-2
+    rouge: #c8191f,            // blanc dessus 5,8:1 ; rouge sur fond 5,2:1
+    rouge-fonce: #8f1015,
+    sur-rouge: #ffffff,
+    sur-rouge-2: #ffe1dc,      // 4,7:1 sur rouge
+    filet: #dedad6,
+    focus: #1a1614,
+    muscle-principal: #ff3b2f,
+    alerte: #f2b53a,
+    sur-alerte: #1a1614,
+    p-gris: #d3cdc8,
+    p-ombre: #8b827b,
+    m-neutre: #a29a93,
+    m-principal: #ee1a10,
+    m-secondaire: #7a120d,
+  ),
+);
+
+@mixin theme-vars($nom) {
+  @each $cle, $valeur in map.get($themes, $nom) {
+    @if string.index($cle, 'p-') == 1 or string.index($cle, 'm-') == 1 {
+      --#{$cle}: #{$valeur};
+    } @else {
+      --c-#{$cle}: #{$valeur};
+    }
+  }
+}
+
+:root, [data-theme="sombre"] { @include theme-vars(sombre); color-scheme: dark; }
+[data-theme="clair"] { @include theme-vars(clair); color-scheme: light; }
+
+// ── Typographie (auto-hébergée avec @fontsource/barlow et @fontsource/barlow-condensed) ──
+$f-chiffres: "Barlow Condensed", "Arial Narrow", sans-serif; // titres, chiffres, boutons d'action (500, 600, 700)
+$f-texte: "Barlow", "Helvetica Neue", Arial, sans-serif;      // texte courant (400, 500, 600)
+
+$texte: (
+  titre-fiche: (700, 2.5rem, .94),     // nom de machine ; 1.625rem au-delà de 20 signes
+  titre-ecran: (700, 2.25rem, 1),      // Exercices, Historique, Profil
+  titre-seance: (700, 2.125rem, 1),
+  marque: (700, 4rem, .86),            // connexion
+  saisie: (700, 3rem, 1),              // kg et reps en séance
+  perf: (700, 2.5rem, 1),              // dernière fois, PR
+  section: (600, 1.25rem, 1.2),
+  action: (700, 1.5625rem, 1),         // bouton rouge du bas
+  courant: (400, 1rem, 1.45),
+  petit: (500, .8125rem, 1.2),         // libellés de la navigation
+);
+// Chiffres : font-variant-numeric: tabular-nums partout où des valeurs se comparent.
+
+// ── Espaces, tailles, rayons ──
+$marge-ecran: 16px;
+$cible-min: 48px;          // toute zone tactile
+$bouton-action: 64px;      // bouton rouge du bas
+$champ: 56px;              // champs de formulaire
+$reglage: 52px;            // − et + de la saisie
+$rayon: 8px;
+$rayon-bloc: 10px;
+$sure-bas: env(safe-area-inset-bottom, 0px);
+
+// ── Trame (voir commun.js, fonction trame) ──
+$trame-pas: 11px;          // écart des points
+$trame-r-max: 6.4px;       // rayon des points rouges au bord de l'aplat
+// Portée (hauteur sur laquelle les points rétrécissent), par écran :
+//   fiche 135px à gauche, courte à droite ; accueil 120px ; connexion 92px sur toute la largeur ;
+//   séance 26px ; catalogue, historique, profil 22px, sans points gris.
+
+// ── Mouvement ──
+$duree-courte: 180ms;
+$duree: 350ms;
+$ease-sortie: cubic-bezier(.2, .8, .2, 1);
+// prefers-reduced-motion: reduce → pas d'élan sur le corps 3D, pas d'apparition du bloc PR.
+
+// ── Hauteur des aplats rouges ──
+// Valeurs des maquettes, mesurées sous une barre d'état simulée de 47 px, remplacée par --haut.
+$statut-maquette: 47px;
+@function rouge($maquette) {
+  @return calc(#{$maquette - $statut-maquette} + var(--haut));
+}
