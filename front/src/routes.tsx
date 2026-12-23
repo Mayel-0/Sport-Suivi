@@ -7,14 +7,21 @@ import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { Page } from './pages/Page';
 import { ProfilePage } from './pages/ProfilePage';
+import { RegisterPage } from './pages/RegisterPage';
 import { WorkoutDetailPage } from './pages/WorkoutDetailPage';
 import { WorkoutPage } from './pages/WorkoutPage';
 import { RequireAuth } from './RequireAuth';
 
-// Routes de la section 4 du contexte. Tout est privé sauf /login.
+// Routes de la section 4 du contexte. Tout est privé sauf /login et /inscription.
 // /alimentation (lot 2) est déclarée mais absente de la barre de navigation.
 export const routes: RouteObject[] = [
-  { element: <Cadre />, children: [{ path: '/login', element: <LoginPage /> }] },
+  {
+    element: <Cadre />,
+    children: [
+      { path: '/login', element: <LoginPage /> },
+      { path: '/inscription', element: <RegisterPage /> },
+    ],
+  },
   {
     element: <RequireAuth />,
     children: [

@@ -51,3 +51,32 @@ export async function deleteUser(db: Db, userId: string) {
     await tx.delete(users).where(eq(users.id, userId));
   });
 }
+
+// Verrou des inscriptions : deux demandes simultanées ne dépassent pas le plafond de comptes.
+const REGISTER_LOCK = 473_001;
+
+export async function countUsers(db: Pick<Db, 'select'>) {
+  const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(users);
+  return total;
+}
+
+export type RegisterResult =
+  | { ok: true; user: Pick<typeof users.$inferSelect, 'id' | 'email' | 'theme' | 'restHours'> }
+  | { ok: false; reason: 'taken' | 'full' };
+
+/**
+ * Crée un compte si le plafond n'est pas atteint. Mot de passe déjà haché (hors verrou : argon2 est lent).
+ * Email déjà pris, même par une demande arrivée en même temps : 'taken' (index unique sur lower(email)).
+ */
+export async function registerUser(db: Db, email: string, passwordHash: string, maxUsers: number): Promise<RegisterResult> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(${REGISTER_LOCK})`);
+    if ((await countUsers(tx)) >= maxUsers) return { ok: false, reason: 'full' };
+    const [user] = await tx
+      .insert(users)
+      .values({ email, passwordHash })
+      .onConflictDoNothing()
+      .returning({ id: users.id, email: users.email, theme: users.theme, restHours: users.restHours });
+    return user ? { ok: true, user } : { ok: false, reason: 'taken' };
+  });
+}

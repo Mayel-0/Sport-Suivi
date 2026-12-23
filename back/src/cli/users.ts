@@ -3,7 +3,7 @@ import { createUser, setPassword } from '../auth/users.js';
 import { loadConfig } from '../config.js';
 import { createDb } from '../db/client.js';
 
-// Gestion des comptes (pas d'inscription publique). Le mot de passe est lu au clavier, masqué :
+// Gestion des comptes par Maël (création hors inscription, changement de mot de passe). Le mot de passe est lu au clavier, masqué :
 // jamais en argument (visible dans l'historique et `ps`) ni dans les logs.
 const USAGE = 'Usage : users <create|password> <email>';
 

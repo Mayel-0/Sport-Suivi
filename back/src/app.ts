@@ -6,6 +6,7 @@ import type { Db } from './db/client.js';
 import { errorHandler, notFound } from './errors.js';
 import { accountRouter } from './routes/account.js';
 import { loginRouter, sessionRouter } from './routes/auth.js';
+import { registerRouter } from './routes/register.js';
 import { catalogRouter } from './routes/exercises.js';
 import { healthRouter, type DbCheck } from './routes/health.js';
 import { workoutsRouter } from './routes/workouts.js';
@@ -15,7 +16,7 @@ const JSON_BODY_LIMIT = '100kb';
 interface AppDeps {
   db: Db;
   checkDb: DbCheck;
-  config: Pick<Config, 'NODE_ENV' | 'APP_ORIGIN'>;
+  config: Pick<Config, 'NODE_ENV' | 'APP_ORIGIN' | 'REGISTER_MAX_USERS' | 'REGISTER_MAX_PER_DAY'>;
 }
 
 export function createApp({ db, checkDb, config }: AppDeps) {
@@ -27,10 +28,11 @@ export function createApp({ db, checkDb, config }: AppDeps) {
   app.use(helmet());
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
 
-  // Public : santé et connexion. Tout le reste de /api exige une session.
+  // Public : santé, connexion et inscription. Tout le reste de /api exige une session.
   app.use('/api/health', healthRouter(checkDb));
   app.use('/api', sameOrigin(config.APP_ORIGIN));
   app.use('/api/auth/login', loginRouter(db, { secureCookie }));
+  app.use('/api/auth/register', registerRouter(db, { secureCookie, maxUsers: config.REGISTER_MAX_USERS, maxPerDay: config.REGISTER_MAX_PER_DAY }));
   app.use('/api', requireAuth(db));
   app.use('/api', sessionRouter(db, { secureCookie }));
   app.use('/api', accountRouter(db, { secureCookie }));

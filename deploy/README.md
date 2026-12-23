@@ -47,6 +47,8 @@ sudo docker compose -f /opt/sport-suivi/app/deploy/docker-compose.yml exec api n
 sudo certbot renew --dry-run --cert-name sport.mael-llado.com
 sudo bash /opt/sport-suivi/app/deploy/db/restore-test.sh      # attendu : « Restauration OK »
 ```
+Changer un mot de passe (pas de « mot de passe oublié » dans l'app) : même commande avec `password` à la place de `create`. Plafond des inscriptions : `REGISTER_MAX_USERS` (100) et `REGISTER_MAX_PER_DAY` (20) dans `/opt/sport-suivi/env/api.env`, puis redémarrer l'API.
+
 Puis ouvrir https://sport.mael-llado.com : connexion, console sans erreur CSP, corps 3D sur une fiche machine.
 
 ## Vérifier à la main

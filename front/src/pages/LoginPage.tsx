@@ -1,15 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useId, useRef, useState, type FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router';
+import { useId, useRef, type FormEvent } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { ApiError, apiPost, NetworkError, type Me } from '../api';
 import { ME_KEY, useMe } from '../auth';
 import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
-import type { TrameOptions } from '../ui/dessinTrame';
-import { Trame } from '../ui/Trame';
-
-/** Trame longue et régulière sur toute la largeur : elle porte l'identité de l'app. */
-const TRAME_MARQUE: TrameOptions = { portee: () => 92, rMax: 7, grisJusqua: 1e4 };
+import { ChampMotDePasse, Marque } from './AuthParts';
 
 function ErrorText({ err }: { err: Error }) {
   if (err instanceof ApiError && err.status === 401) {
@@ -32,7 +28,6 @@ export function LoginPage() {
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/';
   const me = useMe();
   const password = useRef<HTMLInputElement>(null);
-  const [visible, setVisible] = useState(false);
 
   const login = useMutation({
     mutationFn: (credentials: { email: string; password: string }) => apiPost<Me>('/auth/login', credentials),
@@ -61,15 +56,7 @@ export function LoginPage() {
   const describedBy = login.error ? errorId : undefined;
   return (
     <div className="ecran-connexion">
-      <header className="marque zone-rouge">
-        <div className="zone-rouge__aplat" />
-        <Trame reglage={TRAME_MARQUE} />
-        <h1>
-          Sport-
-          <br />
-          Suivi<span className="visuellement-cache"> : connexion</span>
-        </h1>
-      </header>
+      <Marque ecran="connexion" />
 
       {login.error && (
         <div className="connexion__alerte">
@@ -92,25 +79,11 @@ export function LoginPage() {
             aria-invalid={login.error ? true : undefined}
           />
         </div>
-        <div className="champ mdp">
-          <label htmlFor="password">Mot de passe</label>
-          <input
-            ref={password}
-            id="password"
-            name="password"
-            type={visible ? 'text' : 'password'}
-            autoComplete="current-password"
-            required
-            aria-describedby={describedBy}
-            aria-invalid={login.error ? true : undefined}
-          />
-          <button type="button" onClick={() => setVisible(!visible)}>
-            {visible ? 'Cacher' : 'Voir'}
-            <span className="visuellement-cache"> le mot de passe</span>
-          </button>
-        </div>
+        <ChampMotDePasse inputRef={password} autoComplete="current-password" describedBy={describedBy} invalid={Boolean(login.error)} />
       </form>
-      <p className="note">Les comptes sont créés par Maël.</p>
+      <p className="note">
+        Pas encore de compte ? <Link to="/inscription">Créer un compte</Link>
+      </p>
 
       <Bas
         nav={false}

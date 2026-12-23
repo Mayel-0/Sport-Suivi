@@ -60,6 +60,7 @@ async function controler(ctx, chemin, nom) {
 
 const anonyme = await compte(null);
 await controler(anonyme, '/login', 'connexion');
+await controler(anonyme, '/inscription', 'inscription');
 
 const vide = await compte(process.env.CAPTURES_VIDE);
 await controler(vide, '/', 'accueil-sans-seance');

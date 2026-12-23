@@ -9,6 +9,9 @@ const envSchema = z
     DATABASE_URL: z.url(),
     // Origine publique du front (protection CSRF), ex. https://sport.mael-llado.com
     APP_ORIGIN: z.url().optional(),
+    // Inscription ouverte : nombre maximal de comptes, et de comptes créés par jour (toutes IP).
+    REGISTER_MAX_USERS: z.coerce.number().int().min(0).default(100),
+    REGISTER_MAX_PER_DAY: z.coerce.number().int().min(0).default(20),
   })
   .transform((env, ctx) => {
     if (!env.APP_ORIGIN && env.NODE_ENV === 'production') {
