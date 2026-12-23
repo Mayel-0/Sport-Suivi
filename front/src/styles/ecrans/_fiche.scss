@@ -5,7 +5,7 @@
   display: flex; flex-direction: column; flex: 1;
 
   // La fiche grandit avec le nom : grille dont la 1re rangée (aplat + h1) mesure au moins --rouge (comme l'accueil).
-  .fiche { --rouge: #{rouge(168px)}; min-height: #{rouge(468px)}; display: grid; grid-template-columns: 56% 1fr; grid-template-rows: auto auto 1fr; }
+  .fiche { --rouge: #{rouge(168px)}; min-height: #{rouge(468px)}; display: grid; grid-template-columns: 56% minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
   .fiche .zone-rouge__aplat { position: relative; grid-area: 1 / 1 / 2 / -1; height: auto; }
   .fiche--long { --rouge: #{rouge(200px)}; }
   .retour { position: absolute; left: 8px; top: var(--haut); color: var(--c-sur-rouge); z-index: 3; }
@@ -14,7 +14,7 @@
   .corps3d .corps { padding: 6px 0 14px; }
   .infos { display: contents; }
   .infos > * { grid-column: 2; margin-right: 16px; position: relative; z-index: 3; pointer-events: none; }
-  .infos h1 { grid-row: 1; min-height: var(--rouge); padding: var(--haut) 0 14px; display: flex; align-items: flex-end; font: 700 2.5rem/.94 var(--f-chiffres); color: var(--c-sur-rouge); hyphens: manual; overflow-wrap: anywhere; }
+  .infos h1 { grid-row: 1; min-height: var(--rouge); padding: var(--haut) 0 14px; display: flex; flex-direction: column; justify-content: flex-end; font: 700 2.5rem/.94 var(--f-chiffres); color: var(--c-sur-rouge); hyphens: manual; overflow-wrap: break-word; }
   .fiche--long .infos h1 { font-size: 1.625rem; line-height: .98; }
   .muscles { grid-row: 2; margin-top: 58px; display: grid; gap: 20px; align-content: start; }
   .fiche--long .muscles { margin-top: 34px; gap: 12px; }

@@ -136,7 +136,7 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
             {next ? (
               <button className="btn suivant" type="button" onClick={() => setIndex(workout.exercises.indexOf(next))}>
                 <span>
-                  Ensuite : <b>{next.name}</b>
+                  Ensuite&nbsp;: <b>{next.name}</b>
                 </span>
                 <Icon name="fleche" />
               </button>

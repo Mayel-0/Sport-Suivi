@@ -1,5 +1,6 @@
 // Contrôle automatique (MAEL-473) : aucun texte au-dessus du haut de la page, ni hors de l'écran à
-// gauche ou à droite, et pas de défilement horizontal. Utilisé par captures.mjs et ecrans.mjs.
+// gauche ou à droite, pas de défilement horizontal, et aucun signe de ponctuation (« ? », « ! », « : »…)
+// rejeté seul en début de ligne. Utilisé par captures.mjs et ecrans.mjs.
 
 /** Renvoie la liste des débordements de la page affichée (vide si tout va bien). */
 export function debordements(page) {
@@ -18,12 +19,37 @@ export function debordements(page) {
       return false;
     };
 
+    // Ponctuation haute et fermante : jamais en début de ligne. Les titres ont une interligne < 1 (les
+    // rectangles des lignes se chevauchent) : une nouvelle ligne = un haut plus bas que la moitié du caractère précédent.
+    const PONCTUATION = /[?!:;»)%]/;
+    const rect = (noeud, i) => {
+      const r = document.createRange();
+      r.setStart(noeud, i);
+      r.setEnd(noeud, i + 1);
+      return r.getClientRects()[0];
+    };
+    const ponctuationSeule = (noeud) => {
+      const t = noeud.textContent;
+      for (let i = 1; i < t.length; i++) {
+        if (!PONCTUATION.test(t[i])) continue;
+        let j = i - 1;
+        while (j >= 0 && /\s/.test(t[j])) j--; // \s couvre l'espace insécable
+        if (j < 0) continue;
+        const signe = rect(noeud, i);
+        const avant = rect(noeud, j);
+        if (signe && avant && signe.top > avant.top + avant.height / 2) return `« ${t[i]} » seul en début de ligne après « ${t.slice(Math.max(0, j - 15), j + 1)} »`;
+      }
+      return null;
+    };
+
     const fautes = [];
     const parcours = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let noeud = parcours.nextNode(); noeud; noeud = parcours.nextNode()) {
       const texte = noeud.textContent.trim();
       const el = noeud.parentElement;
       if (!texte || !el || ignore(el)) continue;
+      const seule = ponctuationSeule(noeud);
+      if (seule) fautes.push(`« ${texte.slice(0, 40)} » (${el.tagName.toLowerCase()}) : ${seule}`);
       const plage = document.createRange();
       plage.selectNodeContents(noeud);
       for (const r of plage.getClientRects()) {

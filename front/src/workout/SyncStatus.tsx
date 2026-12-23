@@ -26,7 +26,7 @@ export function SyncStatus({ quoi = 'modification', enAttente }: { quoi?: string
           </button>
         }
       >
-        <strong>Envoi arrêté.</strong> {attente} Le serveur a refusé : {local.blocked}.
+        <strong>Envoi arrêté.</strong> {attente} Le serveur a refusé&nbsp;: {local.blocked}.
       </Alerte>
     );
   }

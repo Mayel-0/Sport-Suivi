@@ -139,7 +139,7 @@ function SuggestionHome({ local }: { local: NonNullable<ReturnType<typeof useLoc
         )}
         {startFailed && (
           <div className="accueil__alerte">
-            <Alerte bloc>Séance non démarrée : le téléphone n’a pas pu l’enregistrer. Réessaie.</Alerte>
+            <Alerte bloc>Séance non démarrée&nbsp;: le téléphone n’a pas pu l’enregistrer. Réessaie.</Alerte>
           </div>
         )}
       </SuggestedWorkout>
