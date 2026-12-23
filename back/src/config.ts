@@ -18,6 +18,11 @@ const envSchema = z
     return { ...env, APP_ORIGIN: new URL(env.APP_ORIGIN ?? DEV_APP_ORIGIN).origin };
   });
 
+// En production, l'API n'écoute que sur la boucle locale : seul Nginx l'atteint.
+export function listenHost(config: Pick<Config, 'NODE_ENV'>): string | undefined {
+  return config.NODE_ENV === 'production' ? '127.0.0.1' : undefined;
+}
+
 export type Config = z.infer<typeof envSchema>;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
