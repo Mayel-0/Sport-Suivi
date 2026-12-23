@@ -63,3 +63,13 @@ CLS mesuré sur le build de production, API retardée de 800 ms puis de 100 ms :
 - la fiche (historique 60 px plus bas) et le détail d'une séance ont déjà ces écarts une fois chargés. Le détail n'a pas encore été repris sur `seance-detail.html` ;
 - la police de quelques barres diffère (texte invisible, sans effet) ;
 - à l'accueil, la dernière séance n'a pas de barre sur un navigateur neuf (voir plus haut).
+
+### Mouvements
+
+Valeurs de `mouvement.css` reprises telles quelles dans `styles/_mouvement.scss`. `outils/mouvements-v41.mjs` vérifie dans Chrome la classe posée, l'animation, la durée et la courbe calculées de chaque geste, en mouvement normal et réduit : 30 contrôles, 0 écart (`mouvements-v41.md`).
+
+- **Jamais bloquant** : valider une série écrit d'abord sur le téléphone, puis la ligne joue son arrivée. Deux appuis rapides enregistrent deux séries. Une feuille fermée est retirée tout de suite (focus rendu, page utilisable) : une copie inerte, cachée aux lecteurs d'écran, descend à sa place.
+- **Écrans** : onglet en fondu, détail depuis la droite, chevron retour depuis la gauche. La navigation basse est dans chaque écran : elle reste en place, seul le contenu bouge (dans la démo de Léa, elle est à part).
+- **Retour par glissement sur iPhone** : Safari joue déjà son animation. L'app n'en ajoute aucune quand le navigateur l'a fait (`hasUAVisualTransition`), ni quand il ne sait pas le dire. Un retour du navigateur sans animation, sur ordinateur par exemple, arrive depuis la gauche.
+- **Mouvement réduit** : la règle globale qui coupait tout est remplacée par celle de Léa. Il reste des fondus de 120 ms, sans transform. La respiration des squelettes et la trame du lancement s'arrêtent, et le corps 3D n'a plus d'élan.
+- Les séries et les PR déjà là à l'ouverture d'un écran ne rejouent pas leur animation.

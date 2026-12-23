@@ -110,6 +110,4 @@ svg.ico { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColo
 .tete__retour { position: relative; margin-left: -8px; }
 .marque-pr { font: 700 1rem/1 var(--f-chiffres); padding: 5px 8px; border-radius: 4px; background: var(--c-rouge); color: var(--c-sur-rouge); white-space: nowrap; }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-}
+// Mouvement réduit : chaque animation le gère là où elle est déclarée (_mouvement.scss, _squelette.scss…).

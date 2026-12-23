@@ -313,18 +313,22 @@ describe('refus et pannes du serveur', () => {
     expect(server.received[0]).toMatchObject({ method: 'POST', path: '/workouts' });
   });
 
-  it('un double appui rapide sur Valider n’enregistre qu’une série', async () => {
+  it('deux appuis rapides sur Valider enregistrent deux séries, sans attendre l’animation', async () => {
     fakeServer();
     const block = within(await startAndAddPecDeck());
     const validate = await block.findByRole('button', { name: 'Valider 60 kg × 10' });
     fireEvent.click(validate);
     fireEvent.click(validate);
-    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(2));
     const { active, outbox } = await readState();
-    expect(active!.exercises[0].sets).toHaveLength(1);
-    expect(outbox.filter((op) => op.path.endsWith('/sets'))).toHaveLength(1);
-    expect(block.getAllByRole('listitem')).toHaveLength(1);
+    expect(active!.exercises[0].sets.map((s) => [s.weightKg, s.reps])).toEqual([
+      [60, 10],
+      [60, 10],
+    ]);
+    const ids = outbox.filter((op) => op.path.endsWith('/sets')).map((op) => (op.body as { id: string }).id);
+    expect(new Set(ids).size).toBe(2);
+    // Lignes neuves : elles jouent leur arrivée (180 ms) ; rien n'a attendu sa fin pour enregistrer.
+    expect(block.getAllByRole('button', { name: /^Corriger la série/ })[1]).toHaveClass('serie-neuve');
   });
 
   it('une écriture refusée par le téléphone est signalée et la série peut être revalidée', async () => {

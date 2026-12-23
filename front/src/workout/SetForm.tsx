@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
 import { addSet } from './actions';
@@ -39,9 +39,8 @@ export function SetForm({ exercise, children }: SetFormProps) {
   const [weight, setWeight] = useState(defaults?.weightKg != null ? ecrireNombre(defaults.weightKg) : '');
   const [reps, setReps] = useState(defaults ? String(defaults.reps) : '');
   const [isWarmup, setIsWarmup] = useState(false);
-  // Une série par formulaire : un double appui ne l'enregistre pas deux fois. Le formulaire
-  // est remonté (key) dès que la série est enregistrée, prêt pour la suivante.
-  const submitted = useRef(false);
+  // Chaque appui valide une série (handoff v4.1 : un second appui pendant l'animation en valide une
+  // deuxième). Les écritures passent l'une après l'autre ; le formulaire est remonté (key) après chacune.
   const [saveFailed, setSaveFailed] = useState(false);
 
   const set = validSet(bodyweight, weight, reps);
@@ -51,15 +50,11 @@ export function SetForm({ exercise, children }: SetFormProps) {
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!set || submitted.current) return;
-    submitted.current = true;
+    if (!set) return;
     setSaveFailed(false);
     // Écriture sur le téléphone refusée (stockage plein, navigation privée…) : rien n'est
     // enregistré, on le dit et on laisse revalider.
-    addSet(exercise.id, { ...set, isWarmup }).catch(() => {
-      submitted.current = false;
-      setSaveFailed(true);
-    });
+    addSet(exercise.id, { ...set, isWarmup }).catch(() => setSaveFailed(true));
   };
 
   return (

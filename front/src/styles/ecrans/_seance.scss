@@ -85,7 +85,4 @@
   .ecran-seance .entete h1 { font-size: 1.875rem; }
   .reglage input { font-size: 2.625rem; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .ecran-seance .record { animation: monte .35s cubic-bezier(.2, .8, .2, 1); }
-  @keyframes monte { from { transform: translateY(8px); opacity: 0; } }
-}
+// Apparition du bloc PR : _mouvement.scss (.record).

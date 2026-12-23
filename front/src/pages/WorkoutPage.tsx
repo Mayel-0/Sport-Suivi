@@ -228,12 +228,19 @@ function ExerciseBlock({ exercise, pending, onEditSet, children }: ExerciseBlock
   const withPrevious = { ...exercise, previous: exercise.previous ?? stats.data };
   const prs = prSetIds(withPrevious);
   const record = latestRecord(withPrevious);
+  // Séries déjà là à l'ouverture (retour sur l'écran, reprise) : elles ne rejouent pas leur animation.
+  const [initiales] = useState(() => new Set(exercise.sets.map((s) => s.id)));
+  const neuve = (setId: string) => !initiales.has(setId);
   let rank = 0;
 
   return (
     <section aria-label={exercise.name} className="exercice">
       {record ? (
-        <section className="record" aria-labelledby={`${exercise.id}-record`}>
+        <section
+          key={record.set.id} // nouveau PR battu : le bloc rejoue son arrivée
+          className={neuve(record.set.id) ? 'record' : 'record record--vu'}
+          aria-labelledby={`${exercise.id}-record`}
+        >
           <h2 id={`${exercise.id}-record`}>Nouveau PR</h2>
           <p className="record__val">{formatSet(record.set)}</p>
           <p className="record__ancien">
@@ -258,14 +265,14 @@ function ExerciseBlock({ exercise, pending, onEditSet, children }: ExerciseBlock
               return (
                 <li key={set.id} data-pr={isPr || undefined}>
                   <button
-                    className={set.isWarmup ? 'serie serie--echauffement' : 'serie'}
+                    className={['serie', set.isWarmup && 'serie--echauffement', neuve(set.id) && 'serie-neuve'].filter(Boolean).join(' ')}
                     type="button"
                     onClick={() => onEditSet(set.id)}
                     aria-label={`Corriger ${name}, ${formatSet(set)}`}
                   >
                     <span>{formatSet(set)}</span>
                     {isPr ? (
-                      <span className="marque-pr">PR</span>
+                      <span className={neuve(set.id) ? 'marque-pr neuve' : 'marque-pr'}>PR</span>
                     ) : pending.has(set.id) ? (
                       <span className="attente">
                         <Icon name="attente" />
