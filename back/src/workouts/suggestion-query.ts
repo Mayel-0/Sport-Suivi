@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, exists, inArray, isNotNull, sql } from 'drizzle-orm';
-import { lastPerformances, listExercises } from '../catalog/exercises.js';
+import { lastPerformances, listExercises, portionsOf } from '../catalog/exercises.js';
 import type { StatSet } from './stats.js';
 import type { MuscleSlug } from '../catalog/reference.js';
 import type { Db } from '../db/client.js';
@@ -82,7 +82,9 @@ export async function doneExercises(db: Db, workoutIds: string[]): Promise<Map<s
         : { exerciseId: row.exerciseId, name: row.name, kind: row.kind, primaryMuscles: [muscle] },
     );
   }
-  return new Map([...byWorkout].map(([id, list]) => [id, [...list.values()]]));
+  const portions = await portionsOf(db, [...new Set(rows.map((r) => r.exerciseId))]);
+  const primaryPortions = (id: number) => portions.get(id)!.filter((p) => p.role === 'primary').map((p) => p.slug);
+  return new Map([...byWorkout].map(([id, list]) => [id, [...list.values()].map((e) => ({ ...e, portions: primaryPortions(e.exerciseId) }))]));
 }
 
 /** Dernières séances terminées du compte, la plus récente en premier. Deux requêtes, pas de N+1. */
@@ -109,7 +111,13 @@ export async function workoutSuggestion(db: Db, userId: string, options: Suggest
     await Promise.all(
       choice.split.muscles.map(async (muscle) => {
         const { items } = await listExercises(db, userId, { muscle, limit: CATALOG_PER_MUSCLE, offset: 0 });
-        const candidates: PastExercise[] = items.map((e) => ({ exerciseId: e.id, name: e.name, kind: e.kind, primaryMuscles: [muscle] }));
+        const candidates: PastExercise[] = items.map((e) => ({
+          exerciseId: e.id,
+          name: e.name,
+          kind: e.kind,
+          primaryMuscles: [muscle],
+          portions: e.portions.filter((p) => p.role === 'primary').map((p) => p.slug),
+        }));
         return [muscle, candidates] as const;
       }),
     ),

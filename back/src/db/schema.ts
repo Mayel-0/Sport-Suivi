@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { PORTION_SLUGS } from '../catalog/reference.js';
 import {
   boolean,
   check,
@@ -18,6 +19,7 @@ const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull(
 
 export const exerciseKind = pgEnum('exercise_kind', ['weighted', 'bodyweight']);
 export const muscleRole = pgEnum('muscle_role', ['primary', 'secondary']);
+export const musclePortion = pgEnum('muscle_portion', PORTION_SLUGS);
 export const THEMES = ['system', 'light', 'dark'] as const;
 export const themePreference = pgEnum('theme_preference', THEMES);
 /** Repos avant de reproposer un groupe (section 5) : réglable dans le profil. */
@@ -90,6 +92,19 @@ export const exerciseMuscles = pgTable(
     primaryKey({ columns: [t.exerciseId, t.muscleGroupId] }),
     index('exercise_muscles_group_idx').on(t.muscleGroupId),
   ],
+);
+
+/** Faisceaux travaillés (épaule avant, dos en largeur…), en plus des groupes de exercise_muscles. */
+export const exercisePortions = pgTable(
+  'exercise_portions',
+  {
+    exerciseId: integer('exercise_id')
+      .notNull()
+      .references(() => exercises.id, { onDelete: 'cascade' }),
+    portion: musclePortion('portion').notNull(),
+    role: muscleRole('role').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.exerciseId, t.portion] })],
 );
 
 export const workouts = pgTable(

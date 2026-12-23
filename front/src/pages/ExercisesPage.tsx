@@ -24,6 +24,7 @@ const facticeExo = (id: number, name: string, equipmentName: string, last: Exerc
   isCustom: false,
   primaryMuscles: [],
   secondaryMuscles: [],
+  portions: [],
   last,
 });
 /** Gabarit du chargement (catalogue.html, état « chargement ») : corps neutres, textes en barres. */

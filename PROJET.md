@@ -7,7 +7,7 @@
 ## Carte du dépôt
 - `back/src/app.ts` : montage Express (en-têtes, CSRF, auth par défaut, routes, erreurs) · `back/src/routes/` : routes API · `back/src/auth/` : mots de passe, sessions, comptes, middlewares · `back/src/cli/users.ts` : création de compte / mot de passe · `back/src/config.ts` : variables d'env (Zod)
 - `back/src/db/schema.ts` : schéma Drizzle · `back/drizzle/` : migrations générées (ne pas éditer à la main)
-- `back/src/catalog/` : catalogue (import, traductions `names-fr.ts`, groupes/matériel `reference.ts`, requêtes `exercises.ts`) · `back/src/cli/` : commandes (comptes, import)
+- `back/src/catalog/` : catalogue (import, traductions `names-fr.ts`, groupes/matériel/faisceaux `reference.ts`, requêtes `exercises.ts`, poids du corps `bodyweight.ts`, muscles relus `muscles-revus.ts` + `docs/muscles.md`) · `back/src/cli/` : commandes (comptes, import)
 - `back/src/workouts/suggestion.ts` : règles de proposition (pures, testées) · `suggestion-query.ts` : lecture en base
 - `front/src/history/` : requêtes et formats de l'historique · `front/src/workout/SuggestedWorkout.tsx` : proposition sur l'accueil
 - `back/src/routes/account.ts` + `back/src/auth/export.ts` : export et suppression du compte · `back/src/workouts/summary.ts` : groupe et PR de l'historique · `front/src/account/` : réglages du profil
@@ -33,7 +33,8 @@
 - Fait (MAEL-473, fusionné dans main) : titres de l'accueil et de la fiche qui grandissent avec le texte, contrôle des débordements et de la ponctuation seule en début de ligne dans les captures (`docs/integration/outils/ecrans.mjs`) ; inscription ouverte — POST /api/auth/register, /inscription (structure seule)
 - Fait (MAEL-473, PR 11 fusionnée dans main le 2026-12-23, 255 tests verts sur main) : design v4.1 de Léa validé par Maël — écran d'inscription (tous les états) et lien depuis la connexion, accueil sans séance, lancement dans index.html (police préchargée, jamais bloqué : 6 s au plus), squelettes sur 5 écrans (CLS ≤ 0,0005), fondu 2D → 3D, mouvements de `mouvement.css`, page « Réessayer » aux couleurs de l'app, lectures coupées à 10 s, rebond de 500 ms sur Valider ; mesures dans `docs/integration/` (`mesures-v41.md`, `cls-v41.md`, `mouvements-v41.md`)
 - Pas encore dans l'app : vérification de l'email, mot de passe oublié. Changer un mot de passe : `npm run user:password -- <email>` en local, sur la VM `sudo docker compose -f /opt/sport-suivi/app/deploy/docker-compose.yml exec api node dist/cli/users.js password <email>` (ferme les sessions du compte)
-- À faire : test en salle réseau coupé, mise en production
+- Fait (MAEL-475, PR 12 et 13 à relire) : A — 63 exercices « other » / swiss ball passés au poids du corps (migration 0006, séries à 0 kg → sans lest), lest facultatif « Poids du corps + 5 kg × 8 » ; B — 137 exercices relus (103 FR + machines) d'après l'atlas UW, groupe Cou, middle back → trapèzes, faisceaux (table `exercise_portions`, migration 0007) utilisés par la proposition. Après déploiement : `db:migrate` puis `catalog:import`
+- À faire : test en salle réseau coupé, mise en production ; relire les 604 exercices restants ; zones 3D cou/faisceaux (modèle de Diane)
 
 ## Pour Hector (mise en production)
 - VM : 956 Mo, Nginx 1.18 (vhosts par sous-domaine), Certbot, IP réelle Cloudflare déjà globale, autres projets en Docker, PM2 = forum (ne pas toucher). Détail et commandes : `deploy/README.md`.
@@ -52,7 +53,7 @@
 
 - 2026-12-23 · Lectures (GET) coupées à 10 s → page « Réessayer » ; envoi de série coupé = reste en file, même id ; inscription bloquée seulement hors ligne ; texte de repli dans index.html si le JS manque ; l'accueil attend la séance ouverte du serveur avant d'afficher le programme · demandé par Maël (via pilotage Claude, MAEL-473)
 ## À valider
-- 2026-12-22 · Paul : catalogue sans étirements ni cardio ; « middle back » rangé dans grand dorsal, cou dans trapèzes ; filtre muscle = muscle principal seul ; ordre machines perso > français > anglais
+- 2026-12-22 · Paul : catalogue sans étirements ni cardio ; filtre muscle = muscle principal seul ; ordre machines perso > français > anglais (« middle back » et cou : revus en MAEL-475)
 - 2026-12-22 · Paul (proposition hors ligne, rien de codé) : garder le dernier `/api/me` réussi (localStorage, sans donnée sensible) ; RequireAuth laisse passer sur NetworkError si un utilisateur est en cache, et ne renvoie vers /login que sur un vrai 401. Le service worker met en cache le shell de l'app ; la séance en cours vit en IndexedDB et se synchronise au retour du réseau
 - 2026-12-22 · Paul : icône/couleurs PWA provisoires en attendant Léa
 - 2026-12-22 · Paul : session 30 jours fixe ; 5 échecs/email et 20/IP par 15 min ; mot de passe 12 caractères min. ; suppression de compte via `deleteUser` (restrict gardé sur workout_exercises)
@@ -65,6 +66,8 @@
 - 2026-12-23 · Paul : la navigation basse reste immobile pendant les changements d'écran (seul le contenu bouge) ; une feuille fermée est retirée tout de suite, une copie inerte joue la descente ; gabarit de l'accueil = dernière proposition reçue
 - 2026-12-23 · Paul : le détail d'une séance n'est pas encore repris sur `seance-detail.html` (écarts visibles sur les planches de chargement)
 - 2026-12-23 · Paul : inscription — 20 essais / 15 min par IP en plus (freine le test d'emails déjà pris), `REGISTER_MAX_PER_DAY` = 20 par défaut, champ piège `site`, email pris = 409 « Connecte-toi » ; argon2 : 2 hachages ou vérifications à la fois (38 Mio), 32 en attente puis 503 (connexion comprise)
+
+- 2026-12-23 · Paul (MAEL-475) : PR poids du corps = lest le plus lourd puis reps ; 0 kg = sans lest ; traction assistée laissée en charge en attendant une règle ; source atlas UW (ExRx refuse la lecture automatique) ; middle back → trapèzes, groupe Cou (16 groupes), rowing = grand dorsal + trapèzes ; faisceaux pecs haut/milieu/bas (milieu/bas déduit), épaule avant/milieu/arrière, dos largeur/épaisseur, rien pour bras et jambes
 
 ## Prochaine étape
 Mise en ligne groupée (Claude construit le paquet, Maël l'installe) ; tickets 10 à 15 en attente du signal du pilote ; vraie séance en salle (réseau coupé) et revue sécurité (étape 9).

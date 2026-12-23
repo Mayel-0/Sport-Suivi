@@ -107,6 +107,8 @@ export interface Exercise {
   isCustom: boolean;
   primaryMuscles: Muscle[];
   secondaryMuscles: Muscle[];
+  /** Faisceaux (épaule avant, dos en largeur…), seulement pour les exercices revus. */
+  portions: { slug: string; name: string; role: 'primary' | 'secondary' }[];
   /** Liste seulement : meilleure série de la dernière séance terminée sur cet exercice. */
   last?: SetValues | null;
 }

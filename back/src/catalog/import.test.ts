@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs';
 import { eq, isNull, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { createUser } from '../auth/users.js';
-import { exerciseMuscles, exercises, muscleGroups, sets, workoutExercises, workouts } from '../db/schema.js';
+import { exerciseMuscles, exercisePortions, exercises, muscleGroups, sets, workoutExercises, workouts } from '../db/schema.js';
 import { testDbUrl, useTestDb } from '../test/db.js';
 import { SOURCE_SAMPLE } from '../test/fixtures.js';
 import { BODYWEIGHT_SOURCE_IDS } from './bodyweight.js';
 import { importCatalog, toCatalogRow } from './import.js';
+import { MUSCLES_REVUS } from './muscles-revus.js';
 import { NAMES_FR } from './names-fr.js';
 import { MUSCLE_GROUPS } from './reference.js';
 
@@ -18,8 +19,10 @@ describe('conversion d’un exercice source', () => {
       nameFr: 'Tirage horizontal à la poulie',
       equipment: 'cable',
       kind: 'weighted',
-      primary: ['lats'],
+      primary: ['lats', 'traps'],
       secondary: ['biceps', 'shoulders'],
+      portions: ['back_thickness'],
+      secondaryPortions: ['back_width', 'shoulders_rear'],
     });
   });
 
@@ -44,9 +47,23 @@ describe('conversion d’un exercice source', () => {
     expect(new Set(ids)).toEqual(BODYWEIGHT_SOURCE_IDS);
   });
 
-  it('a au moins 60 exercices courants traduits et 15 groupes musculaires', () => {
+  it('chaque exercice traduit est relu, et un muscle n’est jamais à la fois principal et secondaire', () => {
+    for (const id of Object.keys(NAMES_FR)) expect(MUSCLES_REVUS[id], id).toBeDefined();
+    for (const [id, revue] of Object.entries(MUSCLES_REVUS)) {
+      expect(revue.secondary?.filter((m) => revue.primary?.includes(m)) ?? [], id).toEqual([]);
+      expect(revue.secondaryPortions?.filter((p) => revue.portions?.includes(p)) ?? [], id).toEqual([]);
+    }
+  });
+
+  it('« middle back » part dans les trapèzes et le cou dans son groupe', () => {
+    const row = toCatalogRow({ id: 'X', name: 'X', category: 'strength', equipment: 'cable', primaryMuscles: ['middle back', 'neck'], secondaryMuscles: [] });
+    expect(row.primary).toEqual(['traps', 'neck']);
+    expect(row.portions).toEqual([]);
+  });
+
+  it('a au moins 60 exercices courants traduits et 16 groupes musculaires', () => {
     expect(Object.keys(NAMES_FR).length).toBeGreaterThanOrEqual(60);
-    expect(MUSCLE_GROUPS).toHaveLength(15);
+    expect(MUSCLE_GROUPS).toHaveLength(16);
   });
 });
 
@@ -55,7 +72,7 @@ describe.skipIf(!testDbUrl)('import du catalogue', () => {
 
   it('importe sans les étirements, avec les muscles principaux et secondaires', async () => {
     expect(await importCatalog(db, SOURCE_SAMPLE)).toEqual({ exercises: 5, translated: 4 });
-    expect(await db.$count(muscleGroups)).toBe(15);
+    expect(await db.$count(muscleGroups)).toBe(16);
     const [press] = await db.select().from(exercises).where(eq(exercises.sourceId, 'Leg_Press'));
     expect(press).toMatchObject({ name: 'Leg Press', nameFr: 'Presse à cuisses', equipment: 'machine', imageUrl: null });
     expect(await db.$count(exerciseMuscles, eq(exerciseMuscles.exerciseId, press.id))).toBe(4);
@@ -69,7 +86,8 @@ describe.skipIf(!testDbUrl)('import du catalogue', () => {
     await importCatalog(db, SOURCE_SAMPLE);
 
     expect(await db.$count(exercises, isNull(exercises.ownerId))).toBe(5);
-    expect(await db.$count(exerciseMuscles)).toBe(13);
+    expect(await db.$count(exerciseMuscles)).toBe(15);
+    expect(await db.$count(exercisePortions)).toBe(7); // butterfly 2, rowing 3, pompes 2
     expect(await db.select().from(exercises).where(eq(exercises.id, perso.id))).toEqual([perso]);
   });
 

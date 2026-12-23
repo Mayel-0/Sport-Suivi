@@ -1,10 +1,11 @@
 import { inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db } from '../db/client.js';
-import { exerciseMuscles, exercises, muscleGroups } from '../db/schema.js';
+import { exerciseMuscles, exercisePortions, exercises, muscleGroups } from '../db/schema.js';
 import { isBodyweight } from './bodyweight.js';
+import { MUSCLES_REVUS } from './muscles-revus.js';
 import { NAMES_FR } from './names-fr.js';
-import { MUSCLE_GROUPS, SOURCE_EQUIPMENT, SOURCE_MUSCLES, type MuscleSlug } from './reference.js';
+import { MUSCLE_GROUPS, SOURCE_EQUIPMENT, SOURCE_MUSCLES, type MuscleSlug, type PortionSlug } from './reference.js';
 import { searchText } from './search.js';
 
 export const SOURCE = 'free-exercise-db';
@@ -30,18 +31,25 @@ interface CatalogRow {
   kind: 'weighted' | 'bodyweight';
   primary: MuscleSlug[];
   secondary: MuscleSlug[];
+  portions: PortionSlug[];
+  secondaryPortions: PortionSlug[];
 }
 
 const mapMuscles = (names: string[]) => [
   ...new Set(names.flatMap((n) => (SOURCE_MUSCLES[n] ? [SOURCE_MUSCLES[n]] : []))),
 ];
 
-/** Exercice source → ligne du catalogue (traduction, matériel, muscles regroupés). */
+/**
+ * Exercice source → ligne du catalogue (traduction, matériel, muscles regroupés). Un exercice
+ * revu (muscles-revus.ts) prend ses muscles et faisceaux de la revue.
+ */
 export function toCatalogRow(source: SourceExercise): CatalogRow {
   const equipment = source.equipment ? (SOURCE_EQUIPMENT[source.equipment] ?? 'other') : null;
-  const primary = mapMuscles(source.primaryMuscles);
-  // Un groupe principal n'est pas aussi secondaire (ex. lats + middle back → grand dorsal).
-  const secondary = mapMuscles(source.secondaryMuscles).filter((m) => !primary.includes(m));
+  const revue = MUSCLES_REVUS[source.id];
+  const primary = revue?.primary ?? mapMuscles(source.primaryMuscles);
+  // Un groupe principal n'est pas aussi secondaire (ex. traps + middle back → trapèzes).
+  const secondary = (revue?.secondary ?? mapMuscles(source.secondaryMuscles)).filter((m) => !primary.includes(m));
+  const portions = revue?.portions ?? [];
   return {
     sourceId: source.id,
     name: source.name,
@@ -50,6 +58,8 @@ export function toCatalogRow(source: SourceExercise): CatalogRow {
     kind: isBodyweight(source.id, equipment) ? 'bodyweight' : 'weighted',
     primary,
     secondary,
+    portions,
+    secondaryPortions: (revue?.secondaryPortions ?? []).filter((p) => !portions.includes(p)),
   };
 }
 
@@ -114,6 +124,16 @@ export async function importCatalog(db: Db, data: unknown) {
     });
     await tx.delete(exerciseMuscles).where(inArray(exerciseMuscles.exerciseId, [...ids.values()]));
     if (links.length) await tx.insert(exerciseMuscles).values(links);
+
+    const portionLinks = rows.flatMap((r) => {
+      const exerciseId = ids.get(r.sourceId)!;
+      return [
+        ...r.portions.map((portion) => ({ exerciseId, portion, role: 'primary' as const })),
+        ...r.secondaryPortions.map((portion) => ({ exerciseId, portion, role: 'secondary' as const })),
+      ];
+    });
+    await tx.delete(exercisePortions).where(inArray(exercisePortions.exerciseId, [...ids.values()]));
+    if (portionLinks.length) await tx.insert(exercisePortions).values(portionLinks);
 
     return { exercises: rows.length, translated: rows.filter((r) => r.nameFr).length };
   });

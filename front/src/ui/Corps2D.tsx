@@ -1,15 +1,15 @@
 import { BODY_SILHOUETTES, MUSCLE_PATHS } from '@movekit-dev/muscle-map/core';
 
-/** Nos 15 codes muscles → noms MoveKit (les abducteurs n'ont pas de tracé : fessiers). */
+/** Nos 16 codes muscles → noms MoveKit (les abducteurs n'ont pas de tracé : fessiers). */
 const MOVEKIT: Record<string, string> = {
   chest: 'Chest', shoulders: 'Shoulders', biceps: 'Biceps', triceps: 'Triceps', forearms: 'Forearms',
   traps: 'Trapezius', lats: 'Back', lower_back: 'Lower Back', abs: 'Core', glutes: 'Glutes',
-  quads: 'Quadriceps', hamstrings: 'Hamstrings', adductors: 'Adductors', abductors: 'Glutes', calves: 'Calves',
+  quads: 'Quadriceps', hamstrings: 'Hamstrings', adductors: 'Adductors', abductors: 'Glutes', calves: 'Calves', neck: 'Neck',
 };
 /** Vue où chaque muscle se voit le mieux (corps 2D de secours, une vue à la fois). */
 export const VUE_PAR_MUSCLE: Record<string, Vue> = {
   chest: 'face', shoulders: 'face', biceps: 'face', triceps: 'dos', forearms: 'face', traps: 'dos', lats: 'dos',
-  lower_back: 'dos', abs: 'face', glutes: 'dos', quads: 'face', hamstrings: 'dos', adductors: 'face', abductors: 'dos', calves: 'dos',
+  lower_back: 'dos', abs: 'face', glutes: 'dos', quads: 'face', hamstrings: 'dos', adductors: 'face', abductors: 'dos', calves: 'dos', neck: 'face',
 };
 
 export type Vue = 'face' | 'dos';
