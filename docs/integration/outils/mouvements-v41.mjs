@@ -52,16 +52,22 @@ for (const reduit of [false, true]) {
   noter(`appui, transition${m}`, 'transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1)', appui);
   void btn;
 
-  // Séance : deux appuis rapides = deux séries, la ligne est là avant l'animation.
+  // Séance : deux appuis à moins de 500 ms = une série (rebond), la ligne est là avant l'animation ;
+  // un appui 600 ms plus tard en ajoute une deuxième.
   await page.goto(`${APP}/`);
   await page.getByRole('button', { name: /^Commencer/ }).first().click();
   await page.locator('.valider').waitFor();
   const valider = page.locator('.valider');
   await valider.click();
   await valider.click({ delay: 0 });
-  await page.locator('.serie').nth(1).waitFor();
-  noter(`deux appuis rapides${m}`, '2 séries', `${await page.locator('.serie').count()} séries`);
+  await page.waitForTimeout(100);
+  const apresRebond = await page.locator('.serie').count();
+  noter(`deux appuis rapides${m}`, '1 série', apresRebond === 1 ? '1 série' : `${apresRebond} séries`);
   noter(`série validée${m}`, reduit ? fondu : 'm-pose 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) 0s', await anim(page, '.serie-neuve'));
+  await page.waitForTimeout(600);
+  await valider.click();
+  await page.locator('.serie').nth(1).waitFor();
+  noter(`appui après 600 ms${m}`, '2 séries', `${await page.locator('.serie').count()} séries`);
 
   // Feuille : montée, puis fermeture sans attente (dialogue retiré tout de suite, copie inerte qui descend).
   await page.locator('.serie').first().click();
@@ -88,6 +94,7 @@ for (const reduit of [false, true]) {
 
   // PR battu : bloc « Nouveau PR » (250 ms), marque PR 60 ms après.
   await page.locator('.saisie input').first().fill('400');
+  await page.waitForTimeout(600); // un vrai geste, pas un rebond (500 ms) après la série précédente
   await page.locator('.valider').click();
   await page.locator('.record').waitFor();
   noter(`PR battu, bloc${m}`, reduit ? fondu : 'm-record 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) 0s', await anim(page, '.record'));

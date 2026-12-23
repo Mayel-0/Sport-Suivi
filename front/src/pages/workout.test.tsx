@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExerciseStats } from '../api';
 import { ME, renderAt } from '../test-utils';
 import { readState, transact } from '../workout/store';
@@ -94,7 +94,16 @@ async function finish() {
 
 const pendingText = () => screen.getAllByRole('status').map((s) => s.textContent).join(' ');
 
-afterEach(() => vi.unstubAllGlobals());
+// Dans ces tests, deux appuis successifs sont deux vraies séries : l'horloge avance d'une
+// seconde à chaque lecture, au-delà du rebond de 500 ms. Le test du rebond la règle lui-même.
+beforeEach(() => {
+  let clock = Date.now();
+  vi.spyOn(Date, 'now').mockImplementation(() => (clock += 1000));
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('séance en cours sans réseau', () => {
   it('affiche la dernière fois et le PR, préremplit, valide une série identique en un geste et signale le PR', async () => {
@@ -313,22 +322,32 @@ describe('refus et pannes du serveur', () => {
     expect(server.received[0]).toMatchObject({ method: 'POST', path: '/workouts' });
   });
 
-  it('deux appuis rapides sur Valider enregistrent deux séries, sans attendre l’animation', async () => {
+  it('deux appuis à moins de 500 ms comptent une série (rebond), au-delà chacun compte', async () => {
     fakeServer();
     const block = within(await startAndAddPecDeck());
-    const validate = await block.findByRole('button', { name: 'Valider 60 kg × 10' });
-    fireEvent.click(validate);
-    fireEvent.click(validate);
+    let now = Date.now();
+    vi.mocked(Date.now).mockImplementation(() => now);
+    const validate = () => fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 10' }));
+    await block.findByRole('button', { name: 'Valider 60 kg × 10' });
+
+    validate();
+    // La ligne est là dès le premier appui ; le bouton du formulaire remonté reste actif.
+    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+    expect(block.getByRole('button', { name: 'Valider 60 kg × 10' })).toBeEnabled();
+    now += 499;
+    validate();
+    now += 1; // 500 ms après la première série : compte
+    validate();
     await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(2));
+    now += 600;
+    validate();
+    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(3));
+
     const { active, outbox } = await readState();
-    expect(active!.exercises[0].sets.map((s) => [s.weightKg, s.reps])).toEqual([
-      [60, 10],
-      [60, 10],
-    ]);
+    expect(active!.exercises[0].sets).toHaveLength(3);
     const ids = outbox.filter((op) => op.path.endsWith('/sets')).map((op) => (op.body as { id: string }).id);
-    expect(new Set(ids).size).toBe(2);
-    // Lignes neuves : elles jouent leur arrivée (180 ms) ; rien n'a attendu sa fin pour enregistrer.
-    expect(block.getAllByRole('button', { name: /^Corriger la série/ })[1]).toHaveClass('serie-neuve');
+    expect(new Set(ids).size).toBe(3);
+    expect(block.getAllByRole('button', { name: /^Corriger la série/ })[2]).toHaveClass('serie-neuve');
   });
 
   it('une écriture refusée par le téléphone est signalée et la série peut être revalidée', async () => {
@@ -342,10 +361,12 @@ describe('refus et pannes du serveur', () => {
       if (ops.some((op) => op.path.endsWith('/sets'))) throw new DOMException('Quota dépassé', 'QuotaExceededError');
       return put.call(this, value, key);
     });
+    vi.mocked(Date.now).mockReturnValue(Date.now()); // horloge figée : même instant pour les deux appuis
     fireEvent.click(validate);
     expect(await block.findByRole('alert')).toHaveTextContent('Série non enregistrée');
     expect((await readState()).active!.exercises[0].sets).toHaveLength(0);
 
+    // Revalider tout de suite (même instant) : l'échec n'est pas compté comme une série.
     refuse.mockRestore();
     fireEvent.click(validate);
     await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));

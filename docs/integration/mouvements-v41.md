@@ -6,8 +6,9 @@
 | chevron retour | m-arriere 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) 0s | ok |
 | retour du navigateur | m-arriere 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) 0s | ok |
 | appui, transition | transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1) | ok |
-| deux appuis rapides | 2 séries | ok |
+| deux appuis rapides | 1 série | ok |
 | série validée | m-pose 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) 0s | ok |
+| appui après 600 ms | 2 séries | ok |
 | feuille qui monte | m-monte 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) 0s | ok |
 | voile | m-fondu 0.2s linear 0s | ok |
 | fermeture : dialogue retiré tout de suite | 0 dialogue, 1 copie | ok |
@@ -21,8 +22,9 @@
 | chevron retour (réduit) | m-fondu 0.12s linear 0s | ok |
 | retour du navigateur (réduit) | m-fondu 0.12s linear 0s | ok |
 | appui, transition (réduit) | transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1) | ok |
-| deux appuis rapides (réduit) | 2 séries | ok |
+| deux appuis rapides (réduit) | 1 série | ok |
 | série validée (réduit) | m-fondu 0.12s linear 0s | ok |
+| appui après 600 ms (réduit) | 2 séries | ok |
 | feuille qui monte (réduit) | m-fondu 0.12s linear 0s | ok |
 | voile (réduit) | m-fondu 0.2s linear 0s | ok |
 | fermeture : dialogue retiré tout de suite (réduit) | 0 dialogue, 1 copie | ok |

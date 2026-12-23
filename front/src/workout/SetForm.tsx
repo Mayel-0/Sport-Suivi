@@ -9,6 +9,23 @@ import type { LocalExercise } from './store';
 
 const REPS_MAX = 1000;
 const WEIGHT_MAX_KG = 1000;
+/** Deux appuis sur Valider plus proches que ça = rebond du doigt, une seule série. */
+export const REBOND_MS = 500;
+
+// Heure de la dernière série validée, par exercice. Hors du composant : le formulaire est
+// remonté (key) après chaque série, un état local serait perdu entre les deux appuis.
+const derniereValidation = new Map<string, number>();
+
+/** Note l'appui et dit s'il compte. Renvoie de quoi l'oublier si l'écriture échoue. */
+function appuiCompte(exerciseId: string): (() => void) | null {
+  const now = Date.now();
+  const previous = derniereValidation.get(exerciseId);
+  if (previous !== undefined && now - previous < REBOND_MS) return null;
+  derniereValidation.set(exerciseId, now);
+  return () => {
+    if (derniereValidation.get(exerciseId) === now) derniereValidation.delete(exerciseId);
+  };
+}
 
 /** Valeurs saisies valides ? Renvoie la série arrondie au centième, sinon null. */
 export function validSet(bodyweight: boolean, weight: string, reps: string) {
@@ -39,8 +56,8 @@ export function SetForm({ exercise, children }: SetFormProps) {
   const [weight, setWeight] = useState(defaults?.weightKg != null ? ecrireNombre(defaults.weightKg) : '');
   const [reps, setReps] = useState(defaults ? String(defaults.reps) : '');
   const [isWarmup, setIsWarmup] = useState(false);
-  // Chaque appui valide une série (handoff v4.1 : un second appui pendant l'animation en valide une
-  // deuxième). Les écritures passent l'une après l'autre ; le formulaire est remonté (key) après chacune.
+  // Un second appui à moins de REBOND_MS de la série précédente est ignoré (rebond) ; au-delà,
+  // chaque appui compte. Le bouton n'est jamais grisé, la ligne apparaît dès le premier appui.
   const [saveFailed, setSaveFailed] = useState(false);
 
   const set = validSet(bodyweight, weight, reps);
@@ -51,10 +68,15 @@ export function SetForm({ exercise, children }: SetFormProps) {
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (!set) return;
+    const oublier = appuiCompte(exercise.id);
+    if (!oublier) return; // rebond du doigt : la série est déjà là
     setSaveFailed(false);
     // Écriture sur le téléphone refusée (stockage plein, navigation privée…) : rien n'est
-    // enregistré, on le dit et on laisse revalider.
-    addSet(exercise.id, { ...set, isWarmup }).catch(() => setSaveFailed(true));
+    // enregistré, on le dit et on laisse revalider tout de suite.
+    addSet(exercise.id, { ...set, isWarmup }).catch(() => {
+      oublier();
+      setSaveFailed(true);
+    });
   };
 
   return (
