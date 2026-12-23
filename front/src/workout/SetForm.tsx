@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
 import { addSet } from './actions';
@@ -9,6 +9,23 @@ import type { LocalExercise } from './store';
 
 const REPS_MAX = 1000;
 const WEIGHT_MAX_KG = 1000;
+/** Deux appuis sur Valider plus proches que ça = rebond du doigt, une seule série. */
+export const REBOND_MS = 500;
+
+// Heure de la dernière série validée, par exercice. Hors du composant : le formulaire est
+// remonté (key) après chaque série, un état local serait perdu entre les deux appuis.
+const derniereValidation = new Map<string, number>();
+
+/** Note l'appui et dit s'il compte. Renvoie de quoi l'oublier si l'écriture échoue. */
+function appuiCompte(exerciseId: string): (() => void) | null {
+  const now = Date.now();
+  const previous = derniereValidation.get(exerciseId);
+  if (previous !== undefined && now - previous < REBOND_MS) return null;
+  derniereValidation.set(exerciseId, now);
+  return () => {
+    if (derniereValidation.get(exerciseId) === now) derniereValidation.delete(exerciseId);
+  };
+}
 
 /** Valeurs saisies valides ? Renvoie la série arrondie au centième, sinon null. */
 export function validSet(bodyweight: boolean, weight: string, reps: string) {
@@ -39,9 +56,8 @@ export function SetForm({ exercise, children }: SetFormProps) {
   const [weight, setWeight] = useState(defaults?.weightKg != null ? ecrireNombre(defaults.weightKg) : '');
   const [reps, setReps] = useState(defaults ? String(defaults.reps) : '');
   const [isWarmup, setIsWarmup] = useState(false);
-  // Une série par formulaire : un double appui ne l'enregistre pas deux fois. Le formulaire
-  // est remonté (key) dès que la série est enregistrée, prêt pour la suivante.
-  const submitted = useRef(false);
+  // Un second appui à moins de REBOND_MS de la série précédente est ignoré (rebond) ; au-delà,
+  // chaque appui compte. Le bouton n'est jamais grisé, la ligne apparaît dès le premier appui.
   const [saveFailed, setSaveFailed] = useState(false);
 
   const set = validSet(bodyweight, weight, reps);
@@ -51,13 +67,14 @@ export function SetForm({ exercise, children }: SetFormProps) {
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!set || submitted.current) return;
-    submitted.current = true;
+    if (!set) return;
+    const oublier = appuiCompte(exercise.id);
+    if (!oublier) return; // rebond du doigt : la série est déjà là
     setSaveFailed(false);
     // Écriture sur le téléphone refusée (stockage plein, navigation privée…) : rien n'est
-    // enregistré, on le dit et on laisse revalider.
+    // enregistré, on le dit et on laisse revalider tout de suite.
     addSet(exercise.id, { ...set, isWarmup }).catch(() => {
-      submitted.current = false;
+      oublier();
       setSaveFailed(true);
     });
   };
@@ -77,7 +94,7 @@ export function SetForm({ exercise, children }: SetFormProps) {
         </div>
         {lastTime && (
           <p className="saisie__avant" id={`${id}-avant`}>
-            {title} la dernière fois : <b>{formatSet(lastTime)}</b>
+            {title} la dernière fois&nbsp;: <b>{formatSet(lastTime)}</b>
           </p>
         )}
         {saveFailed && (

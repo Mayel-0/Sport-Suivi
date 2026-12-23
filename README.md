@@ -52,8 +52,8 @@ Le port 5433 évite un conflit avec un PostgreSQL déjà installé sur la machin
 | `npm run db:up` | démarre PostgreSQL |
 | `npm run db:migrate` | applique les migrations |
 | `npm run catalog:import` | importe free-exercise-db (version figée, empreinte vérifiée) ; relançable sans doublon, ne touche pas aux machines perso |
-| `npm run user:create -- <email>` | crée un compte (pas d'inscription publique) |
-| `npm run user:password -- <email>` | change le mot de passe et ferme les sessions du compte |
+| `npm run user:create -- <email>` | crée un compte sans passer par l'inscription |
+| `npm run user:password -- <email>` | change le mot de passe et ferme les sessions du compte (pas de « mot de passe oublié » dans l'app) |
 | `npm run db:generate -w back -- --name <nom>` | génère une migration après modification de `back/src/db/schema.ts` |
 
 ## API
@@ -62,6 +62,7 @@ Le port 5433 évite un conflit avec un PostgreSQL déjà installé sur la machin
 |---|---|---|
 | GET | `/api/health` | `200 {"status":"ok","db":"ok"}`, ou `503` si la base ne répond pas (public) |
 | POST | `/api/auth/login` | `{email, password}` → `200 {id, email, theme}` + cookie `sid` ; `401` identifiants faux ; `429` trop d'essais (public) |
+| POST | `/api/auth/register` | `{email, password, site?}` → `201 {id, email, theme, restHours}` + cookie `sid` ; `400` email ou mot de passe invalide, champ piège `site` rempli ; `403` plafond de comptes (`REGISTER_MAX_USERS`) ; `409` email déjà pris ; `429` 20 essais / 15 min ou 5 comptes / h par IP, `REGISTER_MAX_PER_DAY` comptes / jour en tout (public) |
 | POST | `/api/auth/logout` | `204`, session supprimée, cookie effacé |
 | GET | `/api/me` | `200 {id, email, theme}` |
 | PATCH | `/api/me` | `{theme: "system" \| "light" \| "dark"}` → `200 {id, email, theme}` |

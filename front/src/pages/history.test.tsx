@@ -47,11 +47,11 @@ describe('historique', () => {
   it('liste les séances par date, la plus récente d’abord, avec un lien vers le détail', async () => {
     loggedIn({ 'GET /api/workouts?limit=20&offset=0': ok(PAGE) });
     renderAt('/historique');
-    await screen.findByRole('list', { name: 'Séances passées' });
+    await waitFor(() => expect(rows()).toHaveLength(2));
     const links = rows().map((li) => within(li).getByRole('link'));
     expect(links.map((l) => l.getAttribute('href'))).toEqual([`/historique/${W2}`, `/historique/${W1}`]);
-    expect(rows()[0]).toHaveTextContent(/^20dim\. déc\.Pecs \/ tricepsPR battu$/);
-    expect(rows()[1]).toHaveTextContent(/^18ven\. déc\.Pecs \/ triceps$/);
+    expect(rows()[0]).toHaveTextContent(/^20 dim\. déc\. Pecs \/ triceps PR battu$/);
+    expect(rows()[1]).toHaveTextContent(/^18 ven\. déc\. Pecs \/ triceps$/);
     expect(screen.queryByRole('button', { name: 'Voir plus' })).toBeNull();
   });
 
@@ -115,7 +115,8 @@ describe('détail d’une séance', () => {
       'GET /api/workouts?limit=20&offset=0': ok({ items: [PAGE.items[1]], total: 1 }),
     });
     renderAt(`/historique/${W2}`);
-    fireEvent.click(await screen.findByRole('button', { name: 'Supprimer la séance' }));
+    await screen.findByRole('region', { name: 'Pec deck' }); // séance arrivée, gabarit parti
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer la séance' }));
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
     expect(screen.getByRole('alert')).toHaveTextContent('C’est définitif');
     fireEvent.click(screen.getByRole('button', { name: 'Oui, supprimer' }));
@@ -126,7 +127,8 @@ describe('détail d’une séance', () => {
   it('annuler ne supprime rien', async () => {
     const fetchMock = loggedIn({ [`GET /api/workouts/${W2}`]: ok(DETAIL) });
     renderAt(`/historique/${W2}`);
-    fireEvent.click(await screen.findByRole('button', { name: 'Supprimer la séance' }));
+    await screen.findByRole('region', { name: 'Pec deck' }); // séance arrivée, gabarit parti
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer la séance' }));
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     expect(screen.getByRole('button', { name: 'Supprimer la séance' })).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
@@ -135,7 +137,8 @@ describe('détail d’une séance', () => {
   it('suppression ratée hors ligne : la séance reste et l’erreur est dite', async () => {
     loggedIn({ [`GET /api/workouts/${W2}`]: ok(DETAIL), [`DELETE /api/workouts/${W2}`]: 'network-error' });
     renderAt(`/historique/${W2}`);
-    fireEvent.click(await screen.findByRole('button', { name: 'Supprimer la séance' }));
+    await screen.findByRole('region', { name: 'Pec deck' }); // séance arrivée, gabarit parti
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer la séance' }));
     fireEvent.click(screen.getByRole('button', { name: 'Oui, supprimer' }));
     expect(await screen.findByText(/Séance non supprimée/)).toHaveTextContent('Pas de connexion réseau');
     expect(screen.getByRole('region', { name: 'Pec deck' })).toBeInTheDocument();

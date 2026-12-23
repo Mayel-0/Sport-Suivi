@@ -10,9 +10,16 @@ const TRAME_ACCUEIL: TrameOptions = {
 };
 
 /** Scène de l'accueil : corps 2D à gauche (ce que la séance travaille), texte à droite. */
-export function Scene({ muscles, children }: { muscles: string[]; children: ReactNode }) {
+interface SceneProps {
+  muscles: string[];
+  children: ReactNode;
+  /** Gabarit de chargement : rien à toucher. */
+  inert?: boolean;
+}
+
+export function Scene({ muscles, children, inert }: SceneProps) {
   return (
-    <section className="scene zone-rouge" aria-labelledby="accueil-titre">
+    <section className="scene zone-rouge" aria-labelledby="accueil-titre" inert={inert}>
       <div className="zone-rouge__aplat" />
       <Trame reglage={TRAME_ACCUEIL} />
       <Corps2D principal={muscles} enBas />

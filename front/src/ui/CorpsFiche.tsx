@@ -17,6 +17,9 @@ function webgl(): boolean {
   }
 }
 
+/** Fondu croisé 2D → 3D (handoff v4.1 : 250 ms), plus une marge avant de retirer le 2D. */
+const FONDU_3D_MS = 300;
+
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const couleurs = () => ({ neutre: css('--m-neutre'), principal: css('--m-principal'), secondaire: css('--m-secondaire') });
 
@@ -30,13 +33,15 @@ interface CorpsFicheProps {
   /** 3D montée (true) ou corps 2D (false), pour le texte d'aide. */
   onMode: (troisD: boolean) => void;
   description: string;
+  /** Exercice pas encore arrivé : corps 2D neutre, la 3D attend les vrais muscles. */
+  enAttente?: boolean;
 }
 
 /**
  * Corps de la fiche machine. Le 3D (three.js + modèle) n'est chargé qu'ici, à la demande ;
  * sans WebGL, hors ligne sans cache ou en cas d'échec, le corps 2D reste affiché.
  */
-export function CorpsFiche({ principal, secondaires, choisi, onToucher, onMode, description }: CorpsFicheProps) {
+export function CorpsFiche({ principal, secondaires, choisi, onToucher, onMode, description, enAttente = false }: CorpsFicheProps) {
   const boite = useRef<HTMLDivElement>(null);
   const corps = useRef<Corps3D | null>(null);
   const [troisD, setTroisD] = useState(false);
@@ -45,10 +50,17 @@ export function CorpsFiche({ principal, secondaires, choisi, onToucher, onMode, 
     rappels.current = { onToucher, onMode };
   });
   const cle = `${principal.join()}|${secondaires.join()}`;
+  // Le 2D reste sous la 3D le temps du fondu croisé, puis il est retiré.
+  const [fonduFini, setFonduFini] = useState<string | null>(null);
+  useEffect(() => {
+    if (!troisD) return;
+    const minuteur = setTimeout(() => setFonduFini(cle), FONDU_3D_MS);
+    return () => clearTimeout(minuteur);
+  }, [troisD, cle]);
 
   useEffect(() => {
     const el = boite.current;
-    if (!el || !webgl()) return;
+    if (!el || enAttente || !webgl()) return;
     const arret = new AbortController();
     let theme: MutationObserver | undefined;
     (async () => {
@@ -81,7 +93,7 @@ export function CorpsFiche({ principal, secondaires, choisi, onToucher, onMode, 
     };
     // principal et secondaires sont résumés par `cle`
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cle]);
+  }, [cle, enAttente]);
 
   useEffect(() => {
     if (choisi) corps.current?.orienterVers(choisi);
@@ -90,7 +102,7 @@ export function CorpsFiche({ principal, secondaires, choisi, onToucher, onMode, 
   const vue = VUE_PAR_MUSCLE[choisi ?? principal[0]] ?? 'face';
   return (
     <div className="corps3d" ref={boite} role="img" aria-label={description} data-mode={troisD ? '3d' : '2d'}>
-      {!troisD && <Corps2D principal={principal} secondaires={secondaires} vues={[vue]} />}
+      {!(troisD && fonduFini === cle) && <Corps2D principal={principal} secondaires={secondaires} vues={[vue]} />}
     </div>
   );
 }

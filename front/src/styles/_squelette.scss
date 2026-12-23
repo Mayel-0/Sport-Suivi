@@ -1,0 +1,36 @@
+// Squelettes de Léa (docs/design/v3.css et handoff v4.1) : le vrai gabarit, chaque texte derrière une barre.
+.sq {
+  color: transparent !important;
+  background: var(--c-surface-2);
+  border-radius: 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  text-decoration: none !important;
+  // Les espaces de chiffre sont insécables : un mot factice dépasse un peu sa colonne au lieu de se couper (comme la maquette).
+  overflow-wrap: normal;
+}
+.sq * { visibility: hidden; }
+.sq--rouge { background: var(--c-rouge-fonce); }
+.perf__bloc--pr .sq, .repere--pr .sq { background: rgb(255 255 255 / .16); }
+.perf__bloc--derniere .sq, .repere--derniere .sq, .derniere .sq { background: var(--c-fond); }
+[data-theme="clair"] .perf__bloc--derniere .sq, [data-theme="clair"] .derniere .sq { background: #d6d1cc; }
+// Moins de 150 ms : gabarit en place, rien de visible.
+.sq.sq--attente { background: transparent; }
+// Bouton du gabarit sans texte (retirer un exercice) : sa place reste, il ne se voit pas.
+.sq-cache { visibility: hidden; }
+
+// Fiche (fiche-machine.html) : barres à 3/4 de la hauteur de la ligne, centrées.
+.perf__val .sq, .perf__detail .sq { display: inline-block; height: .74em; vertical-align: middle; }
+.perf__bloc h2 .sq { display: inline-block; width: 2.6em; height: .74em; overflow: hidden; vertical-align: middle; }
+// Historique (historique.html) : le jour et la date ne se touchent pas.
+.seances time .sq { display: inline-block; height: .78em; vertical-align: middle; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sq { animation: sq-respire 1400ms ease-in-out infinite; }
+  .arrive { animation: sq-arrive 160ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrive { animation: sq-arrive 120ms linear; }
+}
+@keyframes sq-respire { 50% { opacity: .55; } }
+@keyframes sq-arrive { from { opacity: 0; } }

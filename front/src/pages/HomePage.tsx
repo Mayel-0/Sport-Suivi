@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router';
 import { apiGet, type Suggestion, type WorkoutPage } from '../api';
 import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
+import { Sq, useModeSquelette, ZoneSquelette } from '../ui/Squelette';
 import { finishWorkout, startSuggestedWorkout, startWorkout } from '../workout/actions';
 import { formatDay, formatSet } from '../workout/format';
 import type { LocalWorkout } from '../workout/store';
@@ -24,10 +25,22 @@ function useServerActiveWorkout(enabled: boolean) {
     queryKey: ['workouts', 'active'],
     queryFn: () => apiGet<{ items: WorkoutSummary[] }>('/workouts?active=true&limit=1'),
     enabled,
+    retry: false, // l'accueil l'attend (gabarit) : pas d'essais en série ; sans réponse, pas de bloc
     gcTime: 0, // jamais une réponse d'avant : la séance a pu être close depuis
     select: (page) => page.items[0] ?? null,
   });
 }
+
+/** Gabarit du chargement de la dernière séance (accueil.html). */
+const DERNIERE_FACTICE: WorkoutPage['items'][number] = {
+  id: '',
+  startedAt: '2026-12-19T18:00:00',
+  finishedAt: '2026-12-19T18:52:00',
+  note: null,
+  exerciseCount: 5,
+  split: { slug: 'push', name: 'Pecs / triceps' },
+  hasPr: false,
+};
 
 const startTime = (iso: string) =>
   `${formatDay(iso)} à ${new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
@@ -35,19 +48,9 @@ const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
 
 export function HomePage() {
   const local = useLocalState();
-  if (!local) {
-    return (
-      <div className="ecran-accueil">
-        <Scene muscles={[]}>
-          <h1 id="accueil-titre">Accueil</h1>
-          <p className="scene__detail" role="status">
-            Chargement…
-          </p>
-        </Scene>
-      </div>
-    );
-  }
-  return local.active ? <PausedHome workout={local.active} /> : <SuggestionHome local={local} />;
+  // Téléphone pas encore lu : même composant que la proposition (son squelette), pas de remontage ensuite.
+  if (local?.active) return <PausedHome workout={local.active} />;
+  return <SuggestionHome local={local} />;
 }
 
 /** Séance en pause sur le téléphone : elle passe avant la proposition. */
@@ -75,7 +78,7 @@ function PausedHome({ workout }: { workout: LocalWorkout }) {
           <ol>
             {left.map((e) => (
               <li key={e.id}>
-                <span>{e.name}</span>
+                <span>{e.name}</span>{' '}
                 {e.previous?.last ? <b>{formatSet(e.previous.last.best)}</b> : <span className="nouveau">Première fois</span>}
               </li>
             ))}
@@ -94,10 +97,11 @@ function PausedHome({ workout }: { workout: LocalWorkout }) {
   );
 }
 
-function SuggestionHome({ local }: { local: NonNullable<ReturnType<typeof useLocalState>> }) {
+function SuggestionHome({ local }: { local: ReturnType<typeof useLocalState> }) {
   const navigate = useNavigate();
   // Envois en attente : le serveur n'est pas à jour (une fin de séance peut encore attendre).
-  const serverActive = useServerActiveWorkout(local.outbox.length === 0).data;
+  const active = useServerActiveWorkout(local?.outbox.length === 0);
+  const serverActive = active.data;
 
   // Une nouvelle séance clôt côté serveur celle restée ouverte, à sa dernière série : rien n'est perdu.
   const [starting, setStarting] = useState(false);
@@ -128,6 +132,7 @@ function SuggestionHome({ local }: { local: NonNullable<ReturnType<typeof useLoc
         onAccept={(exercises, split) => void start(exercises, split)}
         onFree={() => void start()}
         after={<LastWorkout />}
+        attendre={active.isLoading} // hors ligne la requête est en pause : isLoading reste faux
       >
         {serverActive && (
           <div className="pause">
@@ -139,7 +144,7 @@ function SuggestionHome({ local }: { local: NonNullable<ReturnType<typeof useLoc
         )}
         {startFailed && (
           <div className="accueil__alerte">
-            <Alerte bloc>Séance non démarrée : le téléphone n’a pas pu l’enregistrer. Réessaie.</Alerte>
+            <Alerte bloc>Séance non démarrée&nbsp;: le téléphone n’a pas pu l’enregistrer. Réessaie.</Alerte>
           </div>
         )}
       </SuggestedWorkout>
@@ -149,27 +154,43 @@ function SuggestionHome({ local }: { local: NonNullable<ReturnType<typeof useLoc
 
 /** Dernière séance terminée. Rien d'affiché hors ligne : pas de chiffre inventé. */
 function LastWorkout() {
-  const { data } = useQuery({
+  const { data: recue, isPending, failureCount } = useQuery({
     queryKey: ['workouts', 'last'],
     queryFn: () => apiGet<WorkoutPage>('/workouts?limit=5'),
     select: (page) => page.items.find((w) => w.finishedAt) ?? null,
   });
+  // Premier essai raté (hors ligne) : plus de squelette, le bloc disparaît sans attendre les essais suivants.
+  const attente = isPending && failureCount === 0;
+  const mode = useModeSquelette(attente);
+  const data = attente ? DERNIERE_FACTICE : recue;
   if (!data?.finishedAt) return null;
   const minutes = Math.round((new Date(data.finishedAt).getTime() - new Date(data.startedAt).getTime()) / MINUTE_MS);
   const day = new Date(data.startedAt).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
   return (
-    <section className="derniere" aria-labelledby="derniere-titre">
-      <h2 id="derniere-titre">Dernière séance</h2>
-      <p>
-        <strong>{data.split?.name ?? 'Séance libre'}</strong>
-        <span>{day}</span>
-      </p>
-      <p>
-        <span>
-          {plural(data.exerciseCount, 'exercice')}, {minutes} min
-        </span>
-        {data.hasPr && <span className="pr">PR battu</span>}
-      </p>
-    </section>
+    <ZoneSquelette value={mode}>
+      <section className="derniere" aria-labelledby="derniere-titre">
+        <h2 id="derniere-titre">Dernière séance</h2>
+        <p>
+          <strong>
+            <Sq>{data.split?.name ?? 'Séance libre'}</Sq>
+          </strong>{' '}
+          <span>
+            <Sq>{day}</Sq>
+          </span>
+        </p>
+        <p>
+          <span>
+            <Sq>
+              {plural(data.exerciseCount, 'exercice')}, {minutes} min
+            </Sq>
+          </span>
+          {data.hasPr && (
+            <span className="pr">
+              <Sq>PR battu</Sq>
+            </span>
+          )}
+        </p>
+      </section>
+    </ZoneSquelette>
   );
 }

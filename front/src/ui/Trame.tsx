@@ -16,6 +16,9 @@ export function Trame({ reglage, className = 'trame' }: { reglage: TrameOptions;
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     const taille = typeof ResizeObserver === 'function' ? new ResizeObserver(dessiner) : null;
     taille?.observe(canvas);
+    // L'aplat suit la hauteur du titre (accueil, fiche) : la trame part de son bord.
+    const aplat = canvas.parentElement?.querySelector('.zone-rouge__aplat');
+    if (aplat) taille?.observe(aplat);
     void document.fonts?.ready.then(dessiner); // la hauteur des titres change quand la police arrive
     return () => {
       theme.disconnect();

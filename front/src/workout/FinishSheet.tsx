@@ -12,7 +12,7 @@ interface FinishSheetProps {
 export function FinishSheet({ onFinish, onAbandon, onClose }: FinishSheetProps) {
   const [confirm, setConfirm] = useState(false);
   return (
-    <Feuille titre={confirm ? 'Supprimer la séance ?' : 'Terminer la séance ?'} onFermer={onClose}>
+    <Feuille titre={confirm ? 'Supprimer la séance\u00a0?' : 'Terminer la séance\u00a0?'} onFermer={onClose}>
       {confirm ? (
         <>
           <p>La séance et toutes ses séries seront supprimées, sur le téléphone et sur le serveur.</p>

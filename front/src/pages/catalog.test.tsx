@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Exercise } from '../api';
 import { loggedIn, ME, renderAt } from '../test-utils';
@@ -23,6 +23,12 @@ const PEC_DECK: Exercise = { ...PRESSE, id: 8, name: 'Pec deck (butterfly)', ori
 const page = (items: Exercise[], total = items.length) => ({ status: 200, body: { items, total } });
 
 afterEach(() => vi.unstubAllGlobals());
+
+/** Repères de la fiche une fois les vrais chiffres arrivés (le gabarit de chargement, inerte, est remplacé). */
+async function reperesArrives() {
+  await waitFor(() => expect(screen.getByRole('region', { name: 'Repères' })).not.toHaveAttribute('inert'));
+  return screen.getByRole('region', { name: 'Repères' });
+}
 
 describe('catalogue', () => {
   it('cherche « presse » et affiche la machine en français avec son lien', async () => {
@@ -154,8 +160,8 @@ describe('fiche machine', () => {
       },
     });
     renderAt('/exercices/7');
-    const records = await screen.findByRole('region', { name: 'Repères' });
-    expect(await within(records).findByText('8, 6 reps')).toBeInTheDocument();
+    const records = await reperesArrives();
+    expect(within(records).getByText('8, 6 reps')).toBeInTheDocument();
     expect(within(records).getByText('1RM estimé 152 kg')).toBeInTheDocument();
     const past = within(screen.getByRole('region', { name: 'Historique' }));
     const rows = past.getAllByRole('row').slice(1).map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent));
@@ -169,7 +175,8 @@ describe('fiche machine', () => {
   it('« Ajouter à la séance » commence une séance avec l’exercice, puis le retrouve', async () => {
     loggedIn({ 'GET /api/exercises/7': { status: 200, body: PRESSE } });
     const router = renderAt('/exercices/7');
-    fireEvent.click(await screen.findByRole('button', { name: 'Ajouter à la séance' }));
+    await screen.findByRole('heading', { level: 1, name: 'Presse à cuisses' }); // fiche arrivée, gabarit parti
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter à la séance' }));
     await vi.waitFor(() => expect(router.state.location.pathname).toMatch(/^\/seance\//));
     expect(await screen.findByRole('heading', { level: 1, name: 'Presse à cuisses' })).toBeInTheDocument();
   });
@@ -180,8 +187,8 @@ describe('fiche machine', () => {
       'GET /api/exercises/7/stats': { status: 200, body: { last: null, pr: null, e1rm: null, history: [] } },
     });
     renderAt('/exercices/7');
-    const records = within(await screen.findByRole('region', { name: 'Repères' }));
-    expect(await records.findAllByText('Première fois')).toHaveLength(2);
+    const records = within(await reperesArrives());
+    expect(records.getAllByText('Première fois')).toHaveLength(2);
     expect(screen.queryByRole('region', { name: 'Historique' })).toBeNull();
   });
 

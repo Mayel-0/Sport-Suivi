@@ -8,6 +8,12 @@ export function testApp({
   db = {} as Db,
   checkDb = async () => {},
   nodeEnv = 'test' as const,
-}: { db?: Db; checkDb?: () => Promise<void>; nodeEnv?: 'test' | 'production' } = {}) {
-  return createApp({ db, checkDb, config: { NODE_ENV: nodeEnv, APP_ORIGIN: TEST_ORIGIN } });
+  maxUsers = 100,
+  maxPerDay = 20,
+}: { db?: Db; checkDb?: () => Promise<void>; nodeEnv?: 'test' | 'production'; maxUsers?: number; maxPerDay?: number } = {}) {
+  return createApp({
+    db,
+    checkDb,
+    config: { NODE_ENV: nodeEnv, APP_ORIGIN: TEST_ORIGIN, REGISTER_MAX_USERS: maxUsers, REGISTER_MAX_PER_DAY: maxPerDay },
+  });
 }

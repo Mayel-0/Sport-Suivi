@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DELAI_REQUETE_MS } from './api';
 import { loggedIn, loggedOut, ME, mockApi, renderAt } from './test-utils';
 
 function fillLogin(email: string, password: string) {
@@ -30,7 +31,26 @@ describe('accès', () => {
     // Un nouvel essai automatique (1 s) avant d'afficher l'erreur.
     expect(await screen.findByRole('alert', {}, { timeout: 3000 })).toHaveTextContent('Pas de connexion réseau');
     expect(router.state.location.pathname).toBe('/');
-    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+    // Aux couleurs de l'app : le nom dans la bande rouge, « Réessayer » en bouton d'action sous le pouce.
+    expect(screen.getByRole('heading', { level: 1, name: 'Sport-Suivi' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toHaveClass('btn', 'btn--action');
+  });
+});
+
+describe('serveur muet', () => {
+  it('la lecture du compte est coupée au bout de 10 s : page « Réessayer », pas « Chargement… » sans fin', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init?: RequestInit) => new Promise((_ok, ko) => init?.signal?.addEventListener('abort', () => ko(new DOMException('coupée', 'AbortError'))))),
+    );
+    renderAt('/');
+    expect(screen.getByRole('status')).toHaveTextContent('Chargement de ton compte');
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled()); // la requête part après le premier rendu
+    await vi.advanceTimersByTimeAsync(DELAI_REQUETE_MS);
+    vi.useRealTimers();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Le serveur ne répond pas');
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeEnabled();
   });
 });
 
@@ -97,7 +117,19 @@ describe('connexion', () => {
 
 describe('profil', () => {
   it('déconnecte et renvoie vers /login', async () => {
-    loggedIn({ 'POST /api/auth/logout': { status: 204 } });
+    // Comme le vrai serveur : après la déconnexion, /api/me répond 401 (sinon la page de
+    // connexion, si elle relit le compte, renvoie à l'accueil : test instable, une fois sur six).
+    let session = true;
+    mockApi({
+      'GET /api/health': { status: 200, body: { status: 'ok', db: 'ok' } },
+      get 'GET /api/me'() {
+        return session ? { status: 200, body: ME } : { status: 401, body: { error: 'Non connecté' } };
+      },
+      get 'POST /api/auth/logout'() {
+        session = false;
+        return { status: 204 };
+      },
+    });
     const router = renderAt('/profil');
     expect(await screen.findByText('mael@test.fr')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));

@@ -23,14 +23,22 @@ export function NavBas() {
   );
 }
 
+interface BasProps {
+  action?: ReactNode;
+  nav?: boolean;
+  /** Lien sous le bouton (connexion ↔ inscription). */
+  lien?: ReactNode;
+}
+
 /**
  * Bas d'écran collant : le bouton d'action et la navigation dans un seul bloc, pour que rien
  * ne passe dessous. `nav={false}` pendant la séance et à la connexion.
  */
-export function Bas({ action, nav = true }: { action?: ReactNode; nav?: boolean }) {
+export function Bas({ action, nav = true, lien }: BasProps) {
   return (
     <div className={nav ? 'bas' : 'bas bas--seul'}>
       {action && <div className="bas__action">{action}</div>}
+      {lien && <p className="bas__lien">{lien}</p>}
       {nav && <NavBas />}
     </div>
   );

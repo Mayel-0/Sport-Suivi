@@ -1,9 +1,12 @@
 // Charte v4 de Léa (docs/design sur la branche design/direction-visuelle).
 @use 'tokens' as *;
 @use 'base';
+@use 'squelette';
+@use 'mouvement';
 @use 'ecrans/seance';
 @use 'ecrans/accueil';
 @use 'ecrans/connexion';
+@use 'ecrans/inscription';
 @use 'ecrans/fiche';
 @use 'ecrans/catalogue';
 @use 'ecrans/historique';

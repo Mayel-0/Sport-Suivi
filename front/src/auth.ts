@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, apiGet, isUnauthorized, type Me } from './api';
+import { ApiError, apiGet, DelaiDepasse, isUnauthorized, type Me } from './api';
 import { forgetLocalData, pauseSync } from './workout/sync';
 
 export const ME_KEY = ['me'] as const;
@@ -39,7 +39,8 @@ export function useMe() {
     initialData: cachedMe,
     initialDataUpdatedAt: 0,
     // Un 401 est une réponse, pas une panne : pas de nouvel essai.
-    retry: (count, err) => !isUnauthorized(err) && count < 1,
+    // Serveur muet (10 s) : la page « Réessayer » tout de suite, pas 10 s de plus.
+    retry: (count, err) => !isUnauthorized(err) && !(err instanceof DelaiDepasse) && count < 1,
     // Le compte en cache (dataUpdatedAt = 0) est périmé tout de suite ; une réponse du serveur, jamais.
     staleTime: (query) => (query.state.dataUpdatedAt === 0 ? 0 : Infinity),
   });

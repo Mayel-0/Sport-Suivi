@@ -36,4 +36,40 @@ node seed.mjs                                          # six séances de démons
 node captures.mjs /tmp/brut
 node compose.mjs /tmp/brut <docs/design/captures/v4> ..
 node mesures.mjs ../mesures.md                         # maquettes servies sur :8471
+node ecrans.mjs [/tmp/debordements]                    # contrôle des débordements (ci-dessous)
 ```
+
+## Contrôle des débordements
+
+`captures.mjs` s'arrête si un texte dépasse le haut de la page ou sort de l'écran, ou si un signe de ponctuation (« ? », « ! », « : »…) se retrouve seul en début de ligne (`outils/debordements.mjs`). `ecrans.mjs` fait le même contrôle sur tous les écrans, à 360, 375, 393 et 430 px de large et 550 et 660 px de haut (iPhone avec les barres du navigateur), texte normal et agrandi à 125 %, plus le zoom 125 % de Safari (314 px). Il prend les noms les plus longs du catalogue (58 caractères, « Hyperextensions ») et l'accueil d'un compte sans séance (`CAPTURES_VIDE`). Il sort en erreur s'il en trouve un et enregistre une capture de chaque cas fautif si on lui donne un dossier.
+
+## Maquettes v4.1 (MAEL-473)
+
+Planches ajoutées : `lancement`, `inscription` et ses états (`-vide`, `-court`, `-email-pris`, `-tentatives`, `-complet`, `-envoi`, `-hors-ligne`), `accueil-choisir`, et les squelettes `accueil-chargement`, `catalogue-chargement`, `fiche-machine-chargement`, `historique-chargement`, `seance-detail-chargement`. Scripts : `captures-v41.mjs`, `mesures-v41.mjs` (détail dans `mesures-v41.md`), `cls-v41.mjs` (détail dans `cls-v41.md`).
+
+### Squelettes
+
+Chaque écran rend son vrai gabarit avec des données d'exemple, textes derrière une barre (`ui/Squelette.tsx`, styles de Léa dans `styles/_squelette.scss`). Rien ne se voit si les données arrivent en moins de 150 ms ou sont en cache. À l'arrivée, les textes apparaissent en fondu (160 ms).
+
+CLS mesuré sur le build de production, API retardée de 800 ms puis de 100 ms : entre 0 et 0,0005 sur les cinq écrans (seuil « bon » : 0,1). Ce qui reste vient du chargement de la police, avant l'arrivée des données. Pour y arriver :
+
+- l'accueil reprend la dernière proposition reçue comme gabarit, donc le même nombre d'exercices. Sur un téléphone qui n'en a jamais reçu, la dernière séance n'apparaît qu'avec la vraie proposition ;
+- les blocs dont la taille dépend des données (texte de la fiche, repères, listes) sont remplacés à l'arrivée, pas déplacés ;
+- le bouton « Supprimer la séance » attend la séance, sa place dépend du nombre d'exercices ;
+- la rangée des groupes du catalogue garde sa hauteur avant leur arrivée.
+
+Écarts avec les maquettes de chargement, tous expliqués :
+
+- la fiche (historique 60 px plus bas) et le détail d'une séance ont déjà ces écarts une fois chargés. Le détail n'a pas encore été repris sur `seance-detail.html` ;
+- la police de quelques barres diffère (texte invisible, sans effet) ;
+- à l'accueil, la dernière séance n'a pas de barre sur un navigateur neuf (voir plus haut).
+
+### Mouvements
+
+Valeurs de `mouvement.css` reprises telles quelles dans `styles/_mouvement.scss`. `outils/mouvements-v41.mjs` vérifie dans Chrome la classe posée, l'animation, la durée et la courbe calculées de chaque geste, en mouvement normal et réduit : 30 contrôles, 0 écart (`mouvements-v41.md`).
+
+- **Jamais bloquant** : valider une série écrit d'abord sur le téléphone, puis la ligne joue son arrivée. Deux appuis sur Valider à moins de 500 ms comptent une seule série (rebond du doigt) ; au-delà, chaque appui compte. Le bouton n'est jamais grisé. Une feuille fermée est retirée tout de suite (focus rendu, page utilisable) : une copie inerte, cachée aux lecteurs d'écran, descend à sa place.
+- **Écrans** : onglet en fondu, détail depuis la droite, chevron retour depuis la gauche. La navigation basse est dans chaque écran : elle reste en place, seul le contenu bouge (dans la démo de Léa, elle est à part).
+- **Retour par glissement sur iPhone** : Safari joue déjà son animation. L'app n'en ajoute aucune quand le navigateur l'a fait (`hasUAVisualTransition`), ni quand il ne sait pas le dire. Un retour du navigateur sans animation, sur ordinateur par exemple, arrive depuis la gauche.
+- **Mouvement réduit** : la règle globale qui coupait tout est remplacée par celle de Léa. Il reste des fondus de 120 ms, sans transform. La respiration des squelettes et la trame du lancement s'arrêtent, et le corps 3D n'a plus d'élan.
+- Les séries et les PR déjà là à l'ouverture d'un écran ne rejouent pas leur animation.

@@ -15,13 +15,43 @@ export class NetworkError extends Error {
   }
 }
 
+/** Le serveur n'a pas répondu à temps (connexion ouverte mais muette) : « Le serveur ne répond pas ». */
+export class DelaiDepasse extends ApiError {
+  constructor() {
+    super(504, 'Le serveur ne répond pas');
+  }
+}
+
+/** Limite d'une lecture, et d'un envoi de la file : au-delà, la requête est coupée. */
+export const DELAI_REQUETE_MS = 10_000;
+
+/** fetch coupé au bout de DELAI_REQUETE_MS. Renvoie null si la coupure vient de cette limite. */
+export async function fetchLimite(url: string, init: RequestInit = {}): Promise<Response | null> {
+  const coupure = new AbortController();
+  const minuteur = setTimeout(() => coupure.abort(), DELAI_REQUETE_MS);
+  try {
+    return await fetch(url, { ...init, signal: coupure.signal });
+  } catch (err) {
+    if (coupure.signal.aborted) return null;
+    throw err;
+  } finally {
+    clearTimeout(minuteur);
+  }
+}
+
 export const isUnauthorized = (err: unknown) => err instanceof ApiError && err.status === 401;
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
+  const lecture = (init?.method ?? 'GET') === 'GET';
   try {
-    res = await fetch(`/api${path}`, { credentials: 'same-origin', ...init });
-  } catch {
+    // Lectures seulement : une écriture coupée ne dirait pas si le serveur l'a faite.
+    const options: RequestInit = { credentials: 'same-origin', ...init };
+    const reponse = lecture ? await fetchLimite(`/api${path}`, options) : await fetch(`/api${path}`, options);
+    if (!reponse) throw new DelaiDepasse();
+    res = reponse;
+  } catch (err) {
+    if (err instanceof DelaiDepasse) throw err;
     throw new NetworkError();
   }
   const body: unknown = await res.json().catch(() => null);

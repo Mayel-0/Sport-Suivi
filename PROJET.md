@@ -14,7 +14,8 @@
 - `front/src/routes.tsx` : routes · `front/src/pages/` : écrans · `front/src/api.ts` : appels API · `front/src/styles/` : SCSS
 - Séance : `back/src/workouts/` (requêtes, règles PR dans `stats.ts`) + `back/src/routes/workouts.ts` · front `front/src/workout/` (IndexedDB `store.ts`, file d'envoi `sync.ts`, gestes `actions.ts`, PR `records.ts`) + `pages/WorkoutPage.tsx`
 - Tests : `*.test.ts(x)` à côté du code · aides : `back/src/test/`, `front/src/test-utils.tsx` · `back/src/test/` : app et base de test (`TEST_DATABASE_URL`)
-- Front auth : `front/src/auth.ts` (useMe), `front/src/RequireAuth.tsx` (garde), `pages/LoginPage.tsx`, `pages/ProfilePage.tsx`
+- Front auth : `front/src/auth.ts` (useMe), `front/src/RequireAuth.tsx` (garde), `pages/LoginPage.tsx`, `pages/RegisterPage.tsx` (+ `AuthParts.tsx`), `pages/ProfilePage.tsx`
+- Inscription : `back/src/routes/register.ts` + `registerUser` dans `back/src/auth/users.ts` ; file argon2 dans `back/src/auth/password.ts`
 - Design intégré : `front/src/styles/` (`tokens.scss` de Léa + `rouge()`, `_base.scss`, un partiel par écran dans `ecrans/`) · `front/src/ui/` (trame, barre basse, feuilles, alertes, icônes, corps 2D, `CorpsFiche.tsx`) · `front/src/theme.ts`
 - Corps 3D : `front/src/corps3d/corps3d.js` (copie du module de Diane, ne pas modifier ici) · `front/src/corps3d/corps.glb` (importé par Vite, nom à empreinte) + `ATTRIBUTION.md` (CC BY-SA 4.0)
 - `docs/design/` : réservé à Léa (charte, tokens, maquettes) · `docs/integration/` : planches maquette / app, mesures, scripts de captures
@@ -29,6 +30,9 @@
 - Fait : compte (MAEL-471) — repos réglable enregistré dans le compte (`users.rest_hours`, 48 h, utilisé par la proposition), export JSON (GET /api/me/export), suppression du compte (DELETE /api/me, mot de passe redemandé, 5 échecs / 15 min par compte, effacement en base et sur le téléphone) ; GET /api/workouts renvoie `split` et `hasPr` (3 requêtes par page) ; fusionné dans main
 - Fait : design v4 de Léa intégré sur les 7 écrans + corps 3D de Diane sur la fiche (MAEL-471, branche `feat/design`, PR 6 à relire, corrections de relecture faites) — three.js et le modèle hors du paquet de départ et du précache, chargés à la demande, corps 2D en secours ; tutoiement partout ; planches et mesures dans `docs/integration/`
 - Fait (préparé, rien exécuté sur la VM) : mise en production (MAEL-472) — API sur 127.0.0.1 en production, `deploy/` en Docker Compose (installer/retirer, Nginx + Certbot, sauvegarde 14 j, test de restauration), `npm run check:csp`. Reste l'exécution par Maël
+- Fait (MAEL-473, fusionné dans main) : titres de l'accueil et de la fiche qui grandissent avec le texte, contrôle des débordements et de la ponctuation seule en début de ligne dans les captures (`docs/integration/outils/ecrans.mjs`) ; inscription ouverte — POST /api/auth/register, /inscription (structure seule)
+- Fait (MAEL-473, PR 11 fusionnée dans main le 2026-12-23, 255 tests verts sur main) : design v4.1 de Léa validé par Maël — écran d'inscription (tous les états) et lien depuis la connexion, accueil sans séance, lancement dans index.html (police préchargée, jamais bloqué : 6 s au plus), squelettes sur 5 écrans (CLS ≤ 0,0005), fondu 2D → 3D, mouvements de `mouvement.css`, page « Réessayer » aux couleurs de l'app, lectures coupées à 10 s, rebond de 500 ms sur Valider ; mesures dans `docs/integration/` (`mesures-v41.md`, `cls-v41.md`, `mouvements-v41.md`)
+- Pas encore dans l'app : vérification de l'email, mot de passe oublié. Changer un mot de passe : `npm run user:password -- <email>` en local, sur la VM `sudo docker compose -f /opt/sport-suivi/app/deploy/docker-compose.yml exec api node dist/cli/users.js password <email>` (ferme les sessions du compte)
 - À faire : test en salle réseau coupé, mise en production
 
 ## Pour Hector (mise en production)
@@ -42,6 +46,11 @@
 - 2026-12-22 · Paul : un refus du serveur arrête la file sans rien supprimer (bouton Réessayer) ; page non JSON = panne, rejouée ; séance restée ouverte close à sa dernière série par la suivante ; date du téléphone dans le futur ramenée à maintenant · demandé par Maël (via pilotage Claude, MAEL-470)
 - 2026-12-22 · Paul : 4 types de séance (Pecs/triceps = pecs+triceps ; Dos/biceps = dorsaux, trapèzes, lombaires, biceps, avant-bras ; Jambes ; Épaules/abdos), comptés par muscle principal et seulement avec une série validée hors échauffement ; égalité = même nombre de jours de repos ; 100 dernières séances lues ; catalogue complété jusqu'à 4 exercices ; suppression de séance en ligne seulement · validé par Maël (via pilotage Claude, MAEL-471)
 
+- 2026-12-23 · Inscription ouverte, sans vérification d'email ni mot de passe oublié pour l'instant ; limite 5 comptes / h par IP + limite par jour, plafond `REGISTER_MAX_USERS` (100) ; argon2 limité pour tenir dans les 200 Mo de l'API · demandé par Maël (via pilotage Claude, MAEL-473)
+
+- 2026-12-23 · Titre de l'accueil sans historique : « Quel groupe ? » (choix de Léa) ; espace insécable avant « ? » et « : » dans les textes affichés · demandé par Maël (via pilotage Claude, MAEL-473)
+
+- 2026-12-23 · Lectures (GET) coupées à 10 s → page « Réessayer » ; envoi de série coupé = reste en file, même id ; inscription bloquée seulement hors ligne ; texte de repli dans index.html si le JS manque ; l'accueil attend la séance ouverte du serveur avant d'afficher le programme · demandé par Maël (via pilotage Claude, MAEL-473)
 ## À valider
 - 2026-12-22 · Paul : catalogue sans étirements ni cardio ; « middle back » rangé dans grand dorsal, cou dans trapèzes ; filtre muscle = muscle principal seul ; ordre machines perso > français > anglais
 - 2026-12-22 · Paul (proposition hors ligne, rien de codé) : garder le dernier `/api/me` réussi (localStorage, sans donnée sensible) ; RequireAuth laisse passer sur NetworkError si un utilisateur est en cache, et ne renvoie vers /login que sur un vrai 401. Le service worker met en cache le shell de l'app ; la séance en cours vit en IndexedDB et se synchronise au retour du réseau
@@ -52,5 +61,10 @@
 - 2026-12-23 · Paul (design) : séance un exercice à la fois, « Ensuite » passe au suivant ; abandon de séance dans la feuille Terminer ; suppression de série sans confirmation, « Annuler » 5 s ; « Changer » sur l'accueil ouvre les autres groupes et la séance libre ; h1 du profil « Profil » (pas de prénom en base) ; « PR battu » sur la dernière séance (le serveur ne compte pas les PR) ; fiche : 1RM estimé et ligne matériel / nom anglais en plus de la maquette ; liste de l'historique sans durée (dans le détail)
 - 2026-12-23 · Paul : repos au choix 24/36/48/72/96 h (API : 0 à 168) ; première fois sur un exercice = pas un PR dans l'historique ; séance sans série = « Séance libre » ; suppression : 5 mauvais mots de passe / 15 min par compte, puis 429
 
+- 2026-12-23 · Paul : deux appuis sur Valider à moins de 500 ms = une série (rebond), au-delà chacun compte ; bouton jamais grisé, heure de la dernière série gardée hors du formulaire (remonté après chaque série), oubliée après un échec d'écriture pour revalider tout de suite (consigne h, corrigée par le pilote) ; aucune animation sur un retour du navigateur, sauf s'il dit ne pas l'avoir animé lui-même (`hasUAVisualTransition`)
+- 2026-12-23 · Paul : la navigation basse reste immobile pendant les changements d'écran (seul le contenu bouge) ; une feuille fermée est retirée tout de suite, une copie inerte joue la descente ; gabarit de l'accueil = dernière proposition reçue
+- 2026-12-23 · Paul : le détail d'une séance n'est pas encore repris sur `seance-detail.html` (écarts visibles sur les planches de chargement)
+- 2026-12-23 · Paul : inscription — 20 essais / 15 min par IP en plus (freine le test d'emails déjà pris), `REGISTER_MAX_PER_DAY` = 20 par défaut, champ piège `site`, email pris = 409 « Connecte-toi » ; argon2 : 2 hachages ou vérifications à la fois (38 Mio), 32 en attente puis 503 (connexion comprise)
+
 ## Prochaine étape
-Relecture de la PR `feat/design` ; vraie séance en salle (réseau coupé) et revue sécurité (étape 9).
+Mise en ligne groupée (Claude construit le paquet, Maël l'installe) ; tickets 10 à 15 en attente du signal du pilote ; vraie séance en salle (réseau coupé) et revue sécurité (étape 9).
