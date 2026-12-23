@@ -13,7 +13,7 @@ const SPLITS: Suggestion['splits'] = [
 const PULL: Suggestion = {
   status: 'suggested',
   split: { slug: 'pull', name: 'Dos / biceps', muscles: ['lats', 'biceps'] },
-  reason: 'Dos / biceps : pas encore travaillé · complément de Pecs / triceps',
+  reason: 'Pas encore travaillé',
   allRecent: false,
   restHours: 48,
   exercises: [
@@ -22,7 +22,7 @@ const PULL: Suggestion = {
   ],
   splits: SPLITS,
 };
-const LEGS: Suggestion = { ...PULL, split: { slug: 'legs', name: 'Jambes', muscles: ['quads'] }, reason: 'Ton choix. Jambes : pas encore travaillé', exercises: [{ id: 1, name: 'Presse', kind: 'weighted', alreadyDone: false, last: null }] };
+const LEGS: Suggestion = { ...PULL, split: { slug: 'legs', name: 'Jambes', muscles: ['quads'] }, reason: 'Ton choix. Pas encore travaillé', exercises: [{ id: 1, name: 'Presse', kind: 'weighted', alreadyDone: false, last: null }] };
 const CHOOSE: Suggestion = { ...PULL, status: 'choose', split: null, reason: 'Première séance : choisis le groupe à travailler.', exercises: [] };
 
 const ok = (body: unknown): Reply => ({ status: 200, body });

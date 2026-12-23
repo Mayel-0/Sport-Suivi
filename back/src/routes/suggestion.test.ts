@@ -70,7 +70,7 @@ describe.skipIf(!testDbUrl)('proposition de séance', () => {
       status: 'suggested',
       split: { slug: 'pull' },
       allRecent: false,
-      reason: 'Dos / biceps : pas encore travaillé · complément de Pecs / triceps',
+      reason: 'Pas encore travaillé',
     });
     expect(body.exercises.map((e: { id: number }) => e.id)).toEqual([ids.tirage]);
     expect(body.splits.find((s: { slug: string }) => s.slug === 'push').lastWorkedAt).not.toBeNull();
@@ -92,7 +92,7 @@ describe.skipIf(!testDbUrl)('proposition de séance', () => {
     await doWorkout(mael, 20, [ids.pecDeck]);
     // Pecs (20 h) écarté ; épaules / abdos, jamais travaillé, attend depuis le plus longtemps.
     const body = await suggestion(mael);
-    expect(body).toMatchObject({ split: { slug: 'shoulders_abs' }, reason: 'Épaules / abdos : pas encore travaillé' });
+    expect(body).toMatchObject({ split: { slug: 'shoulders_abs' }, reason: 'Pas encore travaillé' });
     // Délai réglable : à 0 h, pecs redevient proposable mais attend moins que les autres.
     expect(await suggestion(mael, '?rest=0')).toMatchObject({ split: { slug: 'shoulders_abs' }, restHours: 0 });
   });
