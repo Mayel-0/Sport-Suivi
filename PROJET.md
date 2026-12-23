@@ -27,7 +27,7 @@
 - Fait : saisie de séance + dernière fois/PR (étapes 6 et 7 côté API, MAEL-470) — routes séance/séries rejouables par id client, une séance en cours par compte, GET /exercises/:id/stats, /seance/:id hors ligne (IndexedDB + file d'envoi), PR signalé hors ligne ; fusionné dans main
 - Fait : proposition de séance (étape 8, MAEL-471) — GET /api/workouts/suggestion (?group=, ?rest=), accueil (accepter / changer de groupe / retirer un exercice / refuser, dernière proposition gardée hors ligne), fiche machine (dernière fois, PR, historique), /historique et /historique/:id (suppression confirmée) ; fusionné dans main
 - Fait : compte (MAEL-471) — repos réglable enregistré dans le compte (`users.rest_hours`, 48 h, utilisé par la proposition), export JSON (GET /api/me/export), suppression du compte (DELETE /api/me, mot de passe redemandé, 5 échecs / 15 min par compte, effacement en base et sur le téléphone) ; GET /api/workouts renvoie `split` et `hasPr` (3 requêtes par page) ; fusionné dans main
-- Fait : design v4 de Léa intégré sur les 7 écrans + corps 3D de Diane sur la fiche (MAEL-471, branche `feat/design`, PR à relire) — three.js et le modèle hors du paquet de départ et du précache, chargés à la demande, corps 2D en secours ; tutoiement partout ; planches et mesures dans `docs/integration/`
+- Fait : design v4 de Léa intégré sur les 7 écrans + corps 3D de Diane sur la fiche (MAEL-471, branche `feat/design`, PR 6 à relire, corrections de relecture faites) — three.js et le modèle hors du paquet de départ et du précache, chargés à la demande, corps 2D en secours ; tutoiement partout ; planches et mesures dans `docs/integration/`
 - À faire : test en salle réseau coupé, mise en production
 
 ## Pour Hector (mise en production)
@@ -47,6 +47,7 @@
 - 2026-12-22 · Paul (proposition hors ligne, rien de codé) : garder le dernier `/api/me` réussi (localStorage, sans donnée sensible) ; RequireAuth laisse passer sur NetworkError si un utilisateur est en cache, et ne renvoie vers /login que sur un vrai 401. Le service worker met en cache le shell de l'app ; la séance en cours vit en IndexedDB et se synchronise au retour du réseau
 - 2026-12-22 · Paul : icône/couleurs PWA provisoires en attendant Léa
 - 2026-12-22 · Paul : session 30 jours fixe ; 5 échecs/email et 20/IP par 15 min ; mot de passe 12 caractères min. ; suppression de compte via `deleteUser` (restrict gardé sur workout_exercises)
+- 2026-12-23 · Paul : la raison de la proposition ne dit plus « complément de … » (le départage par complément reste appliqué) ; modèle 3D importé par Vite (nom à empreinte)
 
 - 2026-12-23 · Paul (design) : séance un exercice à la fois, « Ensuite » passe au suivant ; abandon de séance dans la feuille Terminer ; suppression de série sans confirmation, « Annuler » 5 s ; « Changer » sur l'accueil ouvre les autres groupes et la séance libre ; h1 du profil « Profil » (pas de prénom en base) ; « PR battu » sur la dernière séance (le serveur ne compte pas les PR) ; fiche : 1RM estimé et ligne matériel / nom anglais en plus de la maquette ; liste de l'historique sans durée (dans le détail)
 - 2026-12-23 · Paul : repos au choix 24/36/48/72/96 h (API : 0 à 168) ; première fois sur un exercice = pas un PR dans l'historique ; séance sans série = « Séance libre » ; suppression : 5 mauvais mots de passe / 15 min par compte, puis 429
