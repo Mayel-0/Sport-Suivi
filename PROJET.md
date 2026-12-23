@@ -49,6 +49,8 @@
 - 2026-12-23 · Inscription ouverte, sans vérification d'email ni mot de passe oublié pour l'instant ; limite 5 comptes / h par IP + limite par jour, plafond `REGISTER_MAX_USERS` (100) ; argon2 limité pour tenir dans les 200 Mo de l'API · demandé par Maël (via pilotage Claude, MAEL-473)
 
 - 2026-12-23 · Titre de l'accueil sans historique : « Quel groupe ? » (choix de Léa) ; espace insécable avant « ? » et « : » dans les textes affichés · demandé par Maël (via pilotage Claude, MAEL-473)
+
+- 2026-12-23 · Lectures (GET) coupées à 10 s → page « Réessayer » ; envoi de série coupé = reste en file, même id ; inscription bloquée seulement hors ligne ; texte de repli dans index.html si le JS manque ; l'accueil attend la séance ouverte du serveur avant d'afficher le programme · demandé par Maël (via pilotage Claude, MAEL-473)
 ## À valider
 - 2026-12-22 · Paul : catalogue sans étirements ni cardio ; « middle back » rangé dans grand dorsal, cou dans trapèzes ; filtre muscle = muscle principal seul ; ordre machines perso > français > anglais
 - 2026-12-22 · Paul (proposition hors ligne, rien de codé) : garder le dernier `/api/me` réussi (localStorage, sans donnée sensible) ; RequireAuth laisse passer sur NetworkError si un utilisateur est en cache, et ne renvoie vers /login que sur un vrai 401. Le service worker met en cache le shell de l'app ; la séance en cours vit en IndexedDB et se synchronise au retour du réseau
