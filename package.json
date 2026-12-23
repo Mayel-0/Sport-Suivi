@@ -19,6 +19,7 @@
     "build": "npm run build --workspaces",
     "user:create": "npm run users -w back -- create",
     "user:password": "npm run users -w back -- password",
+    "check:csp": "bash deploy/check-csp-hash.sh",
     "catalog:import": "npm run catalog:import -w back"
   },
   "devDependencies": {

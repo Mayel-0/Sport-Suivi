@@ -28,6 +28,7 @@
 - Fait : proposition de séance (étape 8, MAEL-471) — GET /api/workouts/suggestion (?group=, ?rest=), accueil (accepter / changer de groupe / retirer un exercice / refuser, dernière proposition gardée hors ligne), fiche machine (dernière fois, PR, historique), /historique et /historique/:id (suppression confirmée) ; fusionné dans main
 - Fait : compte (MAEL-471) — repos réglable enregistré dans le compte (`users.rest_hours`, 48 h, utilisé par la proposition), export JSON (GET /api/me/export), suppression du compte (DELETE /api/me, mot de passe redemandé, 5 échecs / 15 min par compte, effacement en base et sur le téléphone) ; GET /api/workouts renvoie `split` et `hasPr` (3 requêtes par page) ; fusionné dans main
 - Fait : design v4 de Léa intégré sur les 7 écrans + corps 3D de Diane sur la fiche (MAEL-471, branche `feat/design`, PR 6 à relire, corrections de relecture faites) — three.js et le modèle hors du paquet de départ et du précache, chargés à la demande, corps 2D en secours ; tutoiement partout ; planches et mesures dans `docs/integration/`
+- Fait (préparé, rien exécuté) : mise en production (MAEL-472, branche `feat/deploiement`) — API sur 127.0.0.1 en production, `deploy/` (Nginx, PM2, .env exemple, base dédiée, sauvegarde 14 j, test de restauration, README pas à pas), `npm run check:csp`. Reste l'exécution par Maël
 - À faire : test en salle réseau coupé, mise en production
 
 ## Pour Hector (mise en production)

@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
-import { loadConfig } from './config.js';
+import { listenHost, loadConfig } from './config.js';
 import { TEST_ORIGIN, testApp } from './test/app.js';
 
 describe('GET /api/health', () => {
@@ -81,5 +81,16 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ DATABASE_URL, NODE_ENV: 'production' })).toThrow(/APP_ORIGIN/);
     const config = loadConfig({ DATABASE_URL, NODE_ENV: 'production', APP_ORIGIN: 'https://sport.mael-llado.com/' });
     expect(config.APP_ORIGIN).toBe('https://sport.mael-llado.com');
+  });
+});
+
+describe('listenHost', () => {
+  it('limite l\'API à 127.0.0.1 en production', () => {
+    expect(listenHost({ NODE_ENV: 'production' })).toBe('127.0.0.1');
+  });
+
+  it('écoute sur toutes les interfaces en développement et en test', () => {
+    expect(listenHost({ NODE_ENV: 'development' })).toBe('::');
+    expect(listenHost({ NODE_ENV: 'test' })).toBe('::');
   });
 });
