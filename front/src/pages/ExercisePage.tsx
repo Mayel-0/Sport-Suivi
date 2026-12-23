@@ -137,12 +137,6 @@ function Fiche({ exercise }: { exercise: Exercise }) {
       )}
       <p className="fiche__note">
         {[exercise.equipmentName, exercise.isCustom && 'ma machine'].filter(Boolean).join(' · ')}
-        {exercise.originalName && (
-          <>
-            {exercise.equipmentName || exercise.isCustom ? ' · ' : ''}
-            <span lang="en">{exercise.originalName}</span>
-          </>
-        )}
       </p>
       {stats.data && <Historique stats={stats.data} exercise={exercise} />}
       <Bas action={<AjouterALaSeance exercise={exercise} />} />

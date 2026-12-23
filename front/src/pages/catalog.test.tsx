@@ -120,7 +120,7 @@ describe('fiche machine', () => {
     loggedIn({ 'GET /api/exercises/7': { status: 200, body: PRESSE } });
     renderAt('/exercices/7');
     expect(await screen.findByRole('heading', { level: 1, name: 'Presse à cuisses' })).toBeInTheDocument();
-    expect(screen.getByText('Leg Press')).toHaveAttribute('lang', 'en');
+    expect(screen.queryByText(/Leg Press/)).toBeNull(); // pas de nom anglais sur la fiche
     expect(screen.getByText(/^Machine/)).toBeInTheDocument();
     // jsdom n'a pas de WebGL : corps 2D, une vue, three.js jamais chargé.
     const corps = screen.getByRole('img', { name: 'Corps de face ou de dos : Quadriceps en rouge vif, Fessiers en rouge foncé' });
