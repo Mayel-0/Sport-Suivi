@@ -73,6 +73,9 @@ await controler(plein, '/historique', 'historique');
 const { items } = await (await plein.request.get(`${APP}/api/workouts`)).json();
 await controler(plein, `/historique/${items[0].id}`, 'historique-detail');
 await controler(plein, '/profil', 'profil');
+// Pages « introuvable » : bouton retour au-dessus du titre, dans l'en-tête court.
+await controler(plein, '/historique/00000000-0000-4000-8000-000000000000', 'historique-introuvable');
+await controler(plein, '/exercices/999999', 'fiche-introuvable');
 
 // Séance au nom d'exercice le plus long, supprimée à la fin.
 const seance = randomUUID();
@@ -80,6 +83,7 @@ await plein.request.post(`${APP}/api/workouts`, { data: { id: seance, startedAt:
 await plein.request.post(`${APP}/api/workouts/${seance}/exercises`, { data: { id: randomUUID(), exerciseId: SEANCE_EXO } });
 try {
   await controler(plein, `/seance/${seance}`, 'seance');
+  await controler(plein, '/historique', 'historique-en-cours'); // ligne « … en cours »
 } finally {
   await plein.request.delete(`${APP}/api/workouts/${seance}`);
 }

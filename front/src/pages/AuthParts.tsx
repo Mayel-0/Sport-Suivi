@@ -1,21 +1,17 @@
-import { useState, type Ref } from 'react';
+import { useState, type ChangeEvent, type ReactNode, type Ref } from 'react';
 import type { TrameOptions } from '../ui/dessinTrame';
 import { Trame } from '../ui/Trame';
 
 /** Trame longue et régulière sur toute la largeur : elle porte l'identité de l'app. */
-const TRAME_MARQUE: TrameOptions = { portee: () => 92, rMax: 7, grisJusqua: 1e4 };
+export const TRAME_MARQUE: TrameOptions = { portee: () => 92, rMax: 7, grisJusqua: 1e4 };
 
-/** Nom de l'app dans le rouge, en tête de la connexion et de l'inscription. */
-export function Marque({ ecran }: { ecran: string }) {
+/** Aplat rouge et trame en tête de la connexion et de l'inscription. `reglage` doit être stable. */
+export function Marque({ reglage = TRAME_MARQUE, children }: { reglage?: TrameOptions; children: ReactNode }) {
   return (
     <header className="marque zone-rouge">
       <div className="zone-rouge__aplat" />
-      <Trame reglage={TRAME_MARQUE} />
-      <h1>
-        Sport-
-        <br />
-        Suivi<span className="visuellement-cache"> : {ecran}</span>
-      </h1>
+      <Trame reglage={reglage} />
+      <h1>{children}</h1>
     </header>
   );
 }
@@ -25,11 +21,14 @@ interface ChampMotDePasseProps {
   autoComplete: 'current-password' | 'new-password';
   describedBy?: string;
   invalid: boolean;
-  minLength?: number;
+  readOnly?: boolean;
+  onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
+  /** Sous le champ, dans le même bloc (règle de l'inscription). */
+  children?: ReactNode;
 }
 
 /** Mot de passe avec bouton Voir / Cacher. */
-export function ChampMotDePasse({ inputRef, autoComplete, describedBy, invalid, minLength }: ChampMotDePasseProps) {
+export function ChampMotDePasse({ inputRef, autoComplete, describedBy, invalid, readOnly, onChange, children }: ChampMotDePasseProps) {
   const [visible, setVisible] = useState(false);
   return (
     <div className="champ mdp">
@@ -41,7 +40,8 @@ export function ChampMotDePasse({ inputRef, autoComplete, describedBy, invalid, 
         type={visible ? 'text' : 'password'}
         autoComplete={autoComplete}
         required
-        minLength={minLength}
+        readOnly={readOnly}
+        onChange={onChange}
         aria-describedby={describedBy}
         aria-invalid={invalid || undefined}
       />
@@ -49,6 +49,7 @@ export function ChampMotDePasse({ inputRef, autoComplete, describedBy, invalid, 
         {visible ? 'Cacher' : 'Voir'}
         <span className="visuellement-cache"> le mot de passe</span>
       </button>
+      {children}
     </div>
   );
 }

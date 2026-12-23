@@ -5,14 +5,39 @@ import { Scene } from '../pages/Scene';
 import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
 import { Icon } from '../ui/Icon';
+import { Sq, StatutChargement, useModeSquelette, ZoneSquelette } from '../ui/Squelette';
 import { rememberSuggestion } from './actions';
 import { formatSet } from './format';
 import type { LocalState } from './store';
 
 type Split = NonNullable<Suggestion['split']>;
 
+/** Gabarit du chargement (accueil.html, état « chargement ») : textes d'exemple de longueur plausible. */
+const SUGGESTION_FACTICE: Suggestion = {
+  status: 'suggested',
+  split: { slug: 'pull', name: 'Dos / biceps', muscles: [] },
+  reason: 'Pas travaillé depuis 6 jours',
+  allRecent: false,
+  restHours: 48,
+  exercises: [
+    ['Tirage vertical', 55, 10],
+    ['Rowing machine', 50, 10],
+    ['Tirage horizontal', 45, 12],
+    ['Curl pupitre', 20, 10],
+    ['Curl marteau', null, 0],
+  ].map(([name, weightKg, reps], i) => ({
+    id: -1 - i,
+    name: String(name),
+    kind: 'weighted' as const,
+    alreadyDone: weightKg !== null,
+    last: weightKg === null ? null : { weightKg: Number(weightKg), reps: Number(reps) },
+  })),
+  splits: [],
+};
+
 interface SuggestedWorkoutProps {
-  local: LocalState;
+  /** Absent : état du téléphone pas encore lu, la proposition se charge quand même. */
+  local: LocalState | null | undefined;
   /** Accepter : la séance démarre avec ces exercices. */
   onAccept: (exercises: Suggestion['exercises'], split: Split) => void;
   /** Séance libre, sans exercice au départ. */
@@ -23,10 +48,12 @@ interface SuggestedWorkoutProps {
   children?: ReactNode;
   /** Sous le programme (dernière séance). */
   after?: ReactNode;
+  /** Ce qui arrive sous la scène (children) se charge encore : gabarit jusque-là, rien ne pousse le programme après coup. */
+  attendre?: boolean;
 }
 
 /** Proposition reçue du serveur ; sans réseau, la dernière reçue (groupe proposé seulement). */
-function useSuggestion(group: SplitSlug | undefined, local: LocalState) {
+function useSuggestion(group: SplitSlug | undefined, local: LocalState | null | undefined) {
   const query = useQuery({
     queryKey: ['workouts', 'suggestion', group ?? 'auto'],
     queryFn: async () => {
@@ -37,22 +64,24 @@ function useSuggestion(group: SplitSlug | undefined, local: LocalState) {
       return suggestion;
     },
     gcTime: 0, // l'historique a pu changer : jamais une proposition d'avant
-    // Hors ligne&nbsp;: la dernière proposition tout de suite, sans attendre trois essais.
+    // Hors ligne : la dernière proposition tout de suite, sans attendre trois essais.
     retry: (count, err) => !(err instanceof NetworkError) && count < 1,
   });
-  const cached = !group && query.error instanceof NetworkError ? local.suggestion : undefined;
-  return { suggestion: query.data ?? cached, offline: !query.data && !!cached, error: query.error, loading: query.isPending };
+  const cached = !group && query.error instanceof NetworkError ? local?.suggestion : undefined;
+  return { suggestion: query.data ?? cached, offline: !query.data && !!cached, error: query.error, loading: query.isPending || !local };
 }
 
 /**
  * Prochaine séance proposée, en scène sur l'accueil. Chaque choix tient en un geste : l'accepter,
  * changer de groupe, retirer un exercice, ou partir en séance libre.
  */
-export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting, children, after }: SuggestedWorkoutProps) {
+export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting, children, after, attendre = false }: SuggestedWorkoutProps) {
   const [group, setGroup] = useState<SplitSlug>();
   const [removed, setRemoved] = useState<number[]>([]);
   const [changing, setChanging] = useState(false);
-  const { suggestion, offline, error, loading } = useSuggestion(group, local);
+  const { suggestion: recue, offline, error, loading: enCours } = useSuggestion(group, local);
+  const loading = enCours || attendre;
+  const mode = useModeSquelette(loading);
 
   const free = (
     <button className="btn btn--action" type="button" onClick={onFree} disabled={starting}>
@@ -60,20 +89,14 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
     </button>
   );
 
-  if (loading || !suggestion) {
+  if (!loading && !recue) {
     return (
       <>
         <Scene muscles={[]}>
-          <h1 id="accueil-titre">{loading ? 'Accueil' : 'Proposition indisponible'}</h1>
-          {loading && (
-            <p className="scene__detail" role="status">
-              Chargement de la proposition…
-            </p>
-          )}
+          <h1 id="accueil-titre">Proposition indisponible</h1>
         </Scene>
         {children}
-        {!loading && (
-          <div className="accueil__alerte">
+        <div className="accueil__alerte">
             <Alerte
               bloc
               action={
@@ -87,13 +110,17 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
               {loadErrorText(error)}
             </Alerte>
           </div>
-        )}
         {after}
         <Bas action={free} />
       </>
     );
   }
 
+  // Pendant le chargement : le vrai gabarit, rempli de la proposition factice, texte en barres et inerte.
+  const factice = loading || !recue;
+  // Gabarit : la dernière proposition reçue (même nombre d'exercices, le plus souvent), sinon celle de la maquette.
+  const gabarit = local?.suggestion?.split ? local.suggestion : SUGGESTION_FACTICE;
+  const suggestion = recue && !loading ? recue : gabarit;
   const { split } = suggestion;
   const exercises = suggestion.exercises.filter((e) => !removed.includes(e.id));
   const choose = (slug: SplitSlug) => {
@@ -101,20 +128,32 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
     setRemoved([]);
     setChanging(false);
   };
-  const choices = split ? suggestion.splits.filter((s) => s.slug !== split.slug) : suggestion.splits;
+  const choices = suggestion.splits.filter((s) => s.slug !== split?.slug);
+  // Premier lancement (maquette accueil.html, état « choisir ») : pas de proposition, quatre gros boutons.
+  const first = !split;
 
   return (
-    <>
-      <Scene muscles={split?.muscles ?? []}>
-        <h1 id="accueil-titre">{split ? split.name : 'Quel groupe\u00a0?'}</h1>
-        <p className="scene__pourquoi">{suggestion.reason}</p>
-        {split && <p className="scene__detail">{plural(exercises.length, 'exercice')}</p>}
+    <ZoneSquelette value={mode}>
+      <Scene muscles={factice ? [] : (split?.muscles ?? [])} inert={factice}>
+        <h1 id="accueil-titre">
+          <Sq rouge>{split ? split.name : 'Quel groupe\u00a0?'}</Sq>
+        </h1>
+        <p className="scene__pourquoi">
+          <Sq>{first ? 'Première séance' : suggestion.reason}</Sq>
+        </p>
+        {first && <p className="scene__detail">Choisis, l’app proposera la suite.</p>}
+        {split && (
+          <p className="scene__detail">
+            <Sq>{plural(exercises.length, 'exercice')}</Sq>
+          </p>
+        )}
         {split && (
           <button className="scene__changer" type="button" aria-expanded={changing} onClick={() => setChanging(!changing)}>
-            Changer
+            <Sq>Changer</Sq>
           </button>
         )}
       </Scene>
+      <StatutChargement mode={mode} libelle="Chargement de la séance proposée" />
       {offline && (
         <p className="info" role="status">
           <Icon name="hors" />
@@ -123,33 +162,54 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
       )}
       {children}
 
-      {(changing || !split) && (
+      {first && (
+        <section className="groupes groupes--premiere" aria-labelledby="groupes-titre">
+          <h2 id="groupes-titre">Groupe du jour</h2>
+          {suggestion.splits.map((s) => (
+            <button key={s.slug} className="btn" type="button" onClick={() => choose(s.slug)} disabled={offline}>
+              {s.name}
+            </button>
+          ))}
+        </section>
+      )}
+
+      {split && changing && (
         <div className="groupes">
-          <div className="groupes__liste" role="group" aria-label={split ? 'Autre groupe' : 'Choisir le groupe'}>
+          <div className="groupes__liste" role="group" aria-label="Autre groupe">
             {choices.map((s) => (
               <button key={s.slug} className="btn" type="button" onClick={() => choose(s.slug)} disabled={offline}>
                 {s.name}
               </button>
             ))}
           </div>
-          {split && (
-            <button className="lien" type="button" onClick={onFree} disabled={starting}>
-              Séance libre, sans proposition
-            </button>
-          )}
+          <button className="lien" type="button" onClick={onFree} disabled={starting}>
+            Séance libre, sans proposition
+          </button>
         </div>
       )}
 
-      {split && (
-        <section className="programme" aria-labelledby="programme-titre">
+      {/* Téléphone pas encore lu (quelques ms) : rien sous la scène, le programme se pose avec le bon gabarit. */}
+      {split && local && (
+        <section className="programme" aria-labelledby="programme-titre" inert={factice}>
           <h2 id="programme-titre">Au programme</h2>
           {exercises.length > 0 ? (
-            <ol>
+            // Nouvelle liste à l'arrivée : les lignes sont remplacées (fondu), pas déplacées.
+            <ol key={factice ? 'gabarit' : 'liste'}>
               {exercises.map((e) => (
                 <li key={e.id}>
-                  <span>{e.name}</span>
-                  {e.last ? <b>{formatSet(e.last)}</b> : <span className="nouveau">Première fois</span>}
-                  <button className="btn-ico" type="button" onClick={() => setRemoved([...removed, e.id])} aria-label={`Retirer ${e.name}`}>
+                  <span>
+                    <Sq>{e.name}</Sq>
+                  </span>{' '}
+                  {e.last ? (
+                    <b>
+                      <Sq>{formatSet(e.last)}</Sq>
+                    </b>
+                  ) : (
+                    <span className="nouveau">
+                      <Sq>Première fois</Sq>
+                    </span>
+                  )}
+                  <button className={factice ? 'btn-ico sq-cache' : 'btn-ico'} type="button" onClick={() => setRemoved([...removed, e.id])} aria-label={`Retirer ${e.name}`}>
                     <Icon name="croix" />
                   </button>
                 </li>
@@ -160,19 +220,24 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
           )}
         </section>
       )}
-      {after}
+      {/* Sans proposition gardée, le gabarit n'a pas le bon nombre de lignes : la dernière séance attend la vraie. */}
+      {local && (!factice || gabarit !== SUGGESTION_FACTICE) && after}
       <Bas
         action={
-          split ? (
-            <button className="btn btn--action" type="button" onClick={() => onAccept(exercises, split)} disabled={starting}>
+          split && (
+            <button
+              className="btn btn--action"
+              type="button"
+              onClick={() => !factice && onAccept(exercises, split)}
+              disabled={starting}
+              aria-disabled={factice || undefined}
+            >
               Commencer
             </button>
-          ) : (
-            free
           )
         }
       />
-    </>
+    </ZoneSquelette>
   );
 }
 

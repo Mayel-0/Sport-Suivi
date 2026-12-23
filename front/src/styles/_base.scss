@@ -105,11 +105,11 @@ svg.ico { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColo
 .corps__trait { fill: none; stroke: var(--c-fond); stroke-width: 1.6; stroke-linecap: round; }
 
 // En-tête court des écrans de liste (exercices, historique, profil)
-.tete { --rouge: #{rouge(108px)}; height: calc(var(--rouge) + 22px); color: var(--c-sur-rouge); }
+// L'aplat suit le texte : un retour, une date en plus ou un texte agrandi ne tombent jamais sur la trame.
+.tete { --rouge: #{rouge(108px)}; min-height: calc(var(--rouge) + 22px); padding-bottom: 30px; color: var(--c-sur-rouge); }
+.tete > .zone-rouge__aplat { height: auto; min-height: var(--rouge); bottom: 22px; }
 .tete h1 { position: relative; padding: 4px 16px 0; font: 700 2.25rem/1 var(--f-chiffres); }
 .tete__retour { position: relative; margin-left: -8px; }
 .marque-pr { font: 700 1rem/1 var(--f-chiffres); padding: 5px 8px; border-radius: 4px; background: var(--c-rouge); color: var(--c-sur-rouge); white-space: nowrap; }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-}
+// Mouvement réduit : chaque animation le gère là où elle est déclarée (_mouvement.scss, _squelette.scss…).

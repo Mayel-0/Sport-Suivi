@@ -1,13 +1,34 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const API_TARGET = process.env.API_URL ?? 'http://localhost:3000';
 
+// Police du nom « Sport-Suivi » sur l'écran de lancement (index.html) : préchargée, sinon le nom change
+// de police pendant l'affichage. Son nom à empreinte n'existe qu'au build : on le lit dans le paquet.
+const POLICE_LANCEMENT = 'barlow-condensed-latin-700-normal';
+function prechargerPolice(): Plugin {
+  return {
+    name: 'prechargement-police-lancement',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, ctx) {
+        const police = Object.values(ctx.bundle ?? {}).find(
+          (f) => f.type === 'asset' && f.fileName.includes(POLICE_LANCEMENT) && f.fileName.endsWith('.woff2'),
+        );
+        if (!police) throw new Error(`Police ${POLICE_LANCEMENT}.woff2 absente du paquet : préchargement impossible`);
+        return [{ tag: 'link', attrs: { rel: 'preload', href: `/${police.fileName}`, as: 'font', type: 'font/woff2', crossorigin: '' }, injectTo: 'head' }];
+      },
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
+    prechargerPolice(),
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {

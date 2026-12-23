@@ -54,6 +54,7 @@ for (const [w, h, theme] of [[390, 844, 'sombre'], [360, 780, 'clair']]) {
       await app.getByRole('button', { name: /^Valider \d/ }).click();
       await app.getByRole('button', { name: /^Corriger l’échauffement/ }).waitFor();
       for (const n of [1, 2]) {
+        await app.waitForTimeout(600); // au-delà du rebond de 500 ms : une vraie série de plus
         await app.getByRole('button', { name: /^Valider \d/ }).click();
         await app.getByRole('button', { name: new RegExp(`^Corriger la série ${n}`) }).waitFor();
       }

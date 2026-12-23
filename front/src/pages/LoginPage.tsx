@@ -3,6 +3,7 @@ import { useId, useRef, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { ApiError, apiPost, NetworkError, type Me } from '../api';
 import { ME_KEY, useMe } from '../auth';
+import { useFinLancement } from '../lancement';
 import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
 import { ChampMotDePasse, Marque } from './AuthParts';
@@ -27,6 +28,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/';
   const me = useMe();
+  useFinLancement(!me.isPending);
   const password = useRef<HTMLInputElement>(null);
 
   const login = useMutation({
@@ -56,7 +58,11 @@ export function LoginPage() {
   const describedBy = login.error ? errorId : undefined;
   return (
     <div className="ecran-connexion">
-      <Marque ecran="connexion" />
+      <Marque>
+        Sport-
+        <br />
+        Suivi<span className="visuellement-cache"> : connexion</span>
+      </Marque>
 
       {login.error && (
         <div className="connexion__alerte">
@@ -81,12 +87,14 @@ export function LoginPage() {
         </div>
         <ChampMotDePasse inputRef={password} autoComplete="current-password" describedBy={describedBy} invalid={Boolean(login.error)} />
       </form>
-      <p className="note">
-        Pas encore de compte ? <Link to="/inscription">Créer un compte</Link>
-      </p>
 
       <Bas
         nav={false}
+        lien={
+          <>
+            Pas encore de compte&nbsp;?<Link to="/inscription">Créer un compte</Link>
+          </>
+        }
         action={
           <button className="btn btn--action" type="submit" form={formId} disabled={login.isPending}>
             {login.isPending ? 'Connexion…' : 'Se connecter'}

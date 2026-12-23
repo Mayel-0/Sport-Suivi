@@ -46,6 +46,10 @@ $titre-colonne: calc(11.8vw - 4px);
   .groupes__liste { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .groupes__liste .btn { background: var(--c-surface-2); color: var(--c-encre); font-weight: 600; }
   .groupes .lien { justify-self: start; }
+  // Sans historique : 4 groupes en grille, gros boutons pleins (maquette accueil.html, état « choisir »).
+  .groupes--premiere { grid-template-columns: 1fr 1fr; gap: 8px; padding: 16px 16px 20px; }
+  .groupes--premiere h2 { grid-column: 1 / -1; font: 600 1.25rem/1.2 var(--f-chiffres); }
+  .groupes--premiere .btn { min-height: 64px; background: var(--c-surface-2); color: var(--c-encre); font: 600 1.25rem/1.1 var(--f-chiffres); }
 }
 [data-theme="sombre"] .ecran-accueil .derniere .pr { color: var(--c-muscle-principal); }
 

@@ -102,9 +102,12 @@ describe('séance proposée sur l’accueil', () => {
   it('sans historique, demande le groupe puis le propose', async () => {
     home(ok(CHOOSE));
     expect(await screen.findByRole('heading', { level: 1, name: 'Quel groupe\u00a0?' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Commencer' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Commencer une séance' })).toBeEnabled();
-    fireEvent.click(within(screen.getByRole('group', { name: 'Choisir le groupe' })).getByRole('button', { name: 'Dos / biceps' }));
+    expect(screen.getByText('Première séance')).toBeInTheDocument();
+    expect(screen.getByText('Choisis, l’app proposera la suite.')).toBeInTheDocument();
+    // Comme la maquette : quatre groupes, ni bouton d'action ni dernière séance.
+    expect(screen.queryByRole('button', { name: /^Commencer/ })).toBeNull();
+    const groupes = within(screen.getByRole('region', { name: 'Groupe du jour' }));
+    fireEvent.click(groupes.getByRole('button', { name: 'Dos / biceps' }));
     expect(await scene()).toBeInTheDocument();
     expect(programme().getByText('Tirage horizontal')).toBeInTheDocument();
   });
@@ -130,6 +133,30 @@ describe('séance proposée sur l’accueil', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Pas de connexion réseau.');
     expect(screen.getByRole('heading', { level: 1, name: 'Proposition indisponible' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Commencer une séance' })).toBeEnabled();
+  });
+});
+
+describe('accueil : séance restée ouverte sur le serveur', () => {
+  it('le programme attend la réponse : le bloc « Reprendre » ne le pousse pas après coup', async () => {
+    const OUVERTE = { id: 'w9', startedAt: '2026-12-22T17:00:00.000Z', finishedAt: null, note: null, exerciseCount: 1, split: null, hasPr: false };
+    let repondre: (r: Response) => void = () => {};
+    const fetchMock = loggedIn({ 'GET /api/workouts/suggestion': ok(PULL) });
+    const servi = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url: string, init?: RequestInit) =>
+      url === '/api/workouts?active=true&limit=1' ? new Promise<Response>((r) => (repondre = r)) : servi(url, init),
+    );
+    renderAt('/');
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/workouts/suggestion', expect.anything()));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/workouts?active=true&limit=1', expect.anything()));
+    await new Promise((r) => setTimeout(r, 50)); // la proposition est arrivée, pas la séance ouverte
+    // Encore le gabarit : textes masqués, rien à toucher.
+    expect(screen.queryByText('Tirage horizontal')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Reprendre cette séance' })).toBeNull();
+
+    repondre(new Response(JSON.stringify({ items: [OUVERTE], total: 1 }), { status: 200 }));
+    expect(await screen.findByRole('link', { name: 'Reprendre cette séance' })).toBeInTheDocument();
+    expect(programme().getByText('Tirage horizontal')).toBeInTheDocument(); // arrivés ensemble
   });
 });
 

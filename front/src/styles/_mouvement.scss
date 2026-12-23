@@ -1,0 +1,59 @@
+// Mouvements de Léa (docs/design/mouvement.css, handoff v4.1), valeurs reprises telles quelles.
+// 120 à 250 ms, transform et opacity seulement, jamais bloquant : les données changent d'abord, l'animation suit.
+
+:root {
+  --m-appui: 120ms;      // bouton enfoncé
+  --m-relache: 160ms;    // bouton relâché
+  --m-onglet: 160ms;     // changement d'onglet (navigation basse)
+  --m-pousse: 220ms;     // aller vers un détail, revenir
+  --m-feuille-in: 240ms; // feuille qui monte
+  --m-feuille-out: 180ms;// feuille qui descend
+  --m-voile: 200ms;      // fond assombri
+  --m-serie: 180ms;      // série validée
+  --m-pr: 250ms;         // PR battu
+  --ease-sortie: cubic-bezier(.2, .8, .2, 1);  // arrive vite, se pose doucement
+  --ease-entree: cubic-bezier(.4, 0, 1, 1);    // part doucement, sort vite
+}
+
+// Appui : le clic part tout de suite, l'échelle n'est qu'un retour visuel.
+.btn, .btn-ico, .serie, .bascule { transition: transform var(--m-relache) var(--ease-sortie); }
+.btn:active, .btn-ico:active, .serie:active, .bascule:active { transform: scale(.97); transition-duration: var(--m-appui); }
+
+// Écrans (classe posée par ui/mouvementVue.ts). Dans l'app, la navigation basse (.bas) est dans l'écran :
+// elle reste en place, seul le contenu arrive, comme dans demo-mouvement.html où elle est à part.
+// Les feuilles (.voile), posées dans l'écran, gardent leurs propres mouvements.
+.vue-onglet > :not(.bas, .voile) { animation: m-fondu var(--m-onglet) var(--ease-sortie); }
+.vue-avant > :not(.bas, .voile) { animation: m-avant var(--m-pousse) var(--ease-sortie); }
+.vue-arriere > :not(.bas, .voile) { animation: m-arriere var(--m-pousse) var(--ease-sortie); }
+
+// Feuilles du bas. À la fermeture, la feuille est déjà retirée : une copie inerte descend (ui/Feuille.tsx).
+.voile { animation: m-fondu var(--m-voile) linear; }
+.voile .feuille { animation: m-monte var(--m-feuille-in) var(--ease-sortie); }
+.voile.ferme { animation: m-efface var(--m-feuille-out) linear forwards; pointer-events: none; }
+.voile.ferme .feuille { animation: m-descend var(--m-feuille-out) var(--ease-entree) forwards; }
+
+// Série validée : la ligne est déjà dans la liste, elle se pose (6 px) en fondu.
+.serie-neuve { animation: m-pose var(--m-serie) var(--ease-sortie); }
+// PR battu : le bloc monte de 8 px en fondu ; la marque PR grossit légèrement, 60 ms après.
+.record { animation: m-record var(--m-pr) var(--ease-sortie); }
+.marque-pr.neuve { animation: m-marque var(--m-pr) var(--ease-sortie) 60ms backwards; }
+// PR déjà battu à l'ouverture de l'écran : pas d'arrivée rejouée.
+.record.record--vu { animation: none; }
+
+@keyframes m-fondu { from { opacity: 0; } }
+@keyframes m-efface { to { opacity: 0; } }
+@keyframes m-avant { from { opacity: 0; transform: translateX(24px); } }
+@keyframes m-arriere { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes m-monte { from { transform: translateY(100%); } }
+@keyframes m-descend { to { transform: translateY(100%); } }
+@keyframes m-pose { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes m-record { from { opacity: 0; transform: translateY(8px); } }
+@keyframes m-marque { from { opacity: 0; transform: scale(.8); } }
+
+// Mouvement réduit : plus aucun déplacement ni changement d'échelle, fondus de 120 ms au plus.
+@media (prefers-reduced-motion: reduce) {
+  .btn:active, .btn-ico:active, .serie:active, .bascule:active { transform: none; }
+  :is(.vue-avant, .vue-arriere, .vue-onglet) > :not(.bas, .voile), .serie-neuve, .record, .marque-pr.neuve { animation: m-fondu 120ms linear; }
+  .voile .feuille { animation: m-fondu 120ms linear; }
+  .voile.ferme, .voile.ferme .feuille { animation: m-efface 120ms linear forwards; }
+}
