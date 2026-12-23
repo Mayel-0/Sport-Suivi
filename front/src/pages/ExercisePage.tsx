@@ -17,9 +17,12 @@ import { Page } from './Page';
 
 const nom = (m: Muscle) => NOM_COURT[m.slug] ?? m.name;
 const NOM_LONG = 20;
-/** Trame validée : longue à gauche derrière le corps, courte sous le texte, ombre sous les pieds. */
+/** Fin de la trame avant la colonne de texte (.infos à 56 %) : « Principal » reste sur fond uni. */
+const TRAME_FIN = 0.54;
+const TRAME_FONDU = 0.06;
+/** Trame validée : longue à gauche derrière le corps, aucun point sous le texte, ombre sous les pieds. */
 const TRAME_FICHE: TrameOptions = {
-  portee: (x, w) => (x < w * 0.5 ? 1 : Math.max(innerHeight <= 860 ? 0.14 : 0.3, 1 - (x / w - 0.5) * 5)) * 135,
+  portee: (x, w) => Math.min(1, Math.max(0, (TRAME_FIN - x / w) / TRAME_FONDU)) * 135,
   pieds: { x: 0.28, rx: 0.25, bas: 16, ry: 26 },
 };
 
