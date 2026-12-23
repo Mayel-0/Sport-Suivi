@@ -122,6 +122,11 @@
     ? [["Écarté à la poulie", "15 kg × 12"], ["Dips", "PDC × 10"], ["Extension triceps poulie", "25 kg × 12"]]
     : [["Tirage vertical", "55 kg × 10"], ["Rowing machine", "50 kg × 10"], ["Tirage horizontal", "45 kg × 12"], ["Curl pupitre", "20 kg × 10"], ["Curl marteau", null]];
   if (!choisir) $("programme").innerHTML = exos.map(([n, p]) => `<li><span>${n}</span>${p ? `<b>${p}</b>` : '<span class="nouveau">Première fois</span>'}</li>`).join("");
+  /* ?etat=chargement : squelette sur le gabarit de la proposition ; le corps reste neutre jusqu'aux données. */
+  if (etat === "chargement") {
+    corps.dataset.principal = ""; corps.dataset.secondaires = "";
+    window.SS.squelette({ rouge: [".scene h1"], sel: [".scene__pourquoi", ".scene__detail", ".scene__changer", ".programme li > *", ".derniere p > *"], libelle: "Chargement de la séance proposée" });
+  }
 
   /* Trame de la fiche : longue à gauche derrière le corps, courte sous le texte, ombre sous les pieds. */
   const dessiner = () => pointiller($("trame"), {

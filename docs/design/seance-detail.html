@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Détail d'une séance — Sport-Suivi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="v3.css">
+<script src="commun.js"></script>
+<style>
+  /* Détail d'une séance passée (/historique/:id) : lecture seule, même en-tête court que l'historique. */
+  .tete { --rouge: 150px; height: calc(var(--rouge) + 22px); color: var(--c-sur-rouge); }
+  .tete__barre { position: relative; display: flex; align-items: center; padding: 0 8px; height: 48px; }
+  .tete h1 { position: relative; padding: 0 16px; font: 700 2.25rem/1 var(--f-chiffres); }
+  .tete p { position: relative; padding: 4px 16px 0; color: var(--c-sur-rouge-2); }
+
+  .exo { padding: 10px 16px 12px; }
+  .exo h2 { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 32px; font: 600 1.375rem/1.15 var(--f-chiffres); }
+  .exo ol { margin-top: 2px; }
+  .exo li { display: flex; justify-content: space-between; align-items: center; min-height: 44px; border-top: 1px solid var(--c-filet); font: 600 1.375rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
+  .exo li small { font-size: .9375rem; font-weight: 500; }
+  .exo li.echauffement { color: var(--c-encre-2); font-size: 1.125rem; }
+  .exo li em { font: 500 .9375rem/1 var(--f-texte); font-style: normal; color: var(--c-encre-2); }
+  .marque-pr { font: 700 1rem/1 var(--f-chiffres); padding: 5px 8px; border-radius: 4px; background: var(--c-rouge); color: var(--c-sur-rouge); }
+</style>
+</head>
+<body>
+<div class="app">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-maison" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+    <symbol id="i-haltere" viewBox="0 0 24 24"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></symbol>
+    <symbol id="i-liste" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></symbol>
+    <symbol id="i-perso" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
+  </svg>
+
+  <header class="tete zone-rouge">
+    <div class="zone-rouge__aplat"></div>
+    <canvas class="trame" id="trame" aria-hidden="true"></canvas>
+    <div class="statut-os" aria-hidden="true"><span>18:22</span><span class="statut-os__ico"><i></i><i></i></span></div>
+    <div class="tete__barre"><a class="btn-ico" href="historique.html" aria-label="Retour à l'historique"><svg class="ico"><use href="#i-retour"/></svg></a></div>
+    <h1 id="titre">Pecs et triceps</h1>
+    <p id="quand">Samedi 19 décembre, 52 min</p>
+  </header>
+
+  <div id="exos"></div>
+
+  <div class="bas">
+    <nav class="nav-bas" aria-label="Navigation principale">
+      <a href="accueil.html"><svg class="ico"><use href="#i-maison"/></svg>Accueil</a>
+      <a href="catalogue.html"><svg class="ico"><use href="#i-haltere"/></svg>Exercices</a>
+      <a href="historique.html" aria-current="page"><svg class="ico"><use href="#i-liste"/></svg>Historique</a>
+      <a href="profil.html"><svg class="ico"><use href="#i-perso"/></svg>Profil</a>
+    </nav>
+  </div>
+  <div class="indicateur-accueil" aria-hidden="true"></div>
+</div>
+<script>
+  const $ = (i) => document.getElementById(i), { trame: pointiller, suivre, etat } = window.SS;
+  const nb = (v) => String(v).replace(".", ",");
+  /* Exercice : [nom, séries [kg, reps, échauffement?], PR?] */
+  const EXOS = [
+    ["Presse pectorale", [[40, 12, true], [60, 8], [60, 8], [65, 6]], true],
+    ["Écarté à la poulie", [[15, 12], [15, 12], [15, 10]]],
+    ["Dips", [[0, 10], [0, 9], [0, 8]]],
+  ];
+  $("exos").innerHTML = EXOS.map(([nom, series, pr]) => `<section class="exo"><h2><span>${nom}</span>${pr ? '<span class="marque-pr">PR</span>' : ""}</h2><ol>${
+    series.map(([kg, reps, ech]) => `<li${ech ? ' class="echauffement"' : ""}><span>${kg ? `${nb(kg)} <small>kg</small> × ${reps}` : `${reps} <small>reps</small>`}</span>${ech ? "<em>Échauffement</em>" : ""}</li>`).join("")
+  }</ol></section>`).join("");
+
+  /* ?etat=chargement : en-tête et séries en barres, au même gabarit. Le nombre de lignes affiché en attente
+     vient de la ligne de l'historique touchée (nombre d'exercices connu) ; sinon 3 exercices de 3 séries. */
+  if (etat === "chargement") document.querySelectorAll(".marque-pr").forEach((t) => t.remove());
+  if (etat === "chargement") window.SS.squelette({ rouge: ["#titre", "#quand"], sel: [".exo h2 > span", ".exo li > *"], libelle: "Chargement de la séance" });
+
+  const dessiner = () => pointiller($("trame"), { portee: () => 22, rMax: 5.6, gris: false });
+  suivre(dessiner, $("trame"));
+  dessiner();
+  window.SS.pret();
+</script>
+</body>
+</html>

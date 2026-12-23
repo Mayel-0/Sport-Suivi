@@ -97,9 +97,15 @@
   const JS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
   $("seances").innerHTML = vide
     ? `<div class="vide"><p>Pas encore de séance</p><p>Ta première séance apparaîtra ici, avec un point dans le mois.</p><a class="btn btn--action" href="accueil.html" style="text-decoration:none">Commencer une séance</a></div>`
-    : Object.entries(SEANCES).reverse().map(([d, [nom, pr]]) => `<a href="#"><time datetime="2026-12-${String(d).padStart(2, "0")}">${d}<small>${JS[new Date(2026, 11, +d).getDay()]} déc.</small></time>
+    : Object.entries(SEANCES).reverse().map(([d, [nom, pr]]) => `<a href="seance-detail.html"><time datetime="2026-12-${String(d).padStart(2, "0")}">${d}<small>${JS[new Date(2026, 11, +d).getDay()]} déc.</small></time>
       <span>${nom}</span>${pr ? '<span class="pr">PR</span>' : ""}</a>`).join("");
   if (vide) document.querySelector(".legende").hidden = true;
+  /* ?etat=chargement : la grille du mois reste (points de repos partout), compte et lignes en barres. */
+  if (etat === "chargement") {
+    document.querySelectorAll(".grille span").forEach((c) => c.classList.remove("s", "pr"));
+    document.querySelectorAll(".seances .pr").forEach((t) => t.remove());
+    window.SS.squelette({ sel: ["#compte", ".seances time", ".seances a > span"], libelle: "Chargement de l'historique" });
+  }
 
   const dessiner = () => pointiller($("trame"), { portee: () => 22, rMax: 5.6, gris: false });
   suivre(dessiner, $("trame"));

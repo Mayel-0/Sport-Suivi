@@ -8,14 +8,15 @@ Pour voir les maquettes : `python3 -m http.server 8791 --bind 127.0.0.1` dans ce
 
 | Fichier | Écran | Paramètres de maquette |
 |---|---|---|
-| `fiche-machine.html` | Fiche machine | `?nom=long` (nom de 33 signes), `?secours=1` (corps 2D) |
+| `fiche-machine.html` | Fiche machine | `?nom=long` (nom de 33 signes), `?secours=1` (corps 2D), `?etat=chargement` |
 | `seance.html` | Séance en cours | `?etat=pr`, `?etat=hors-ligne`, `?etat=envoi-arrete`, `?etat=echauffement`, `?etat=corriger`, `?etat=ajouter` |
-| `accueil.html` | Accueil | `?etat=reprendre` (séance en pause), `?etat=choisir` (aucun historique) |
+| `accueil.html` | Accueil | `?etat=reprendre` (séance en pause), `?etat=choisir` (aucun historique), `?etat=chargement` |
 | `connexion.html` | Connexion | `?etat=erreur` |
 | `inscription.html` | Inscription (`/inscription`) | `?etat=vide`, `court`, `email-pris`, `tentatives`, `complet`, `hors-ligne`, `envoi` |
 | `lancement.html` | Écran de lancement, avant React | `lancement-fragment.html` = le bloc à coller dans `front/index.html` |
-| `catalogue.html` | Catalogue | `?etat=vide` (recherche sans résultat) |
-| `historique.html` | Historique | `?etat=vide` (aucune séance) |
+| `seance-detail.html` | Détail d'une séance passée (`/historique/:id`) | `?etat=chargement` |
+| `catalogue.html` | Catalogue | `?etat=vide` (recherche sans résultat), `?etat=chargement` |
+| `historique.html` | Historique | `?etat=vide` (aucune séance), `?etat=chargement` |
 | `profil.html` | Profil | `?etat=supprimer`, `?etat=supprimer-erreur` ; le choix du thème est gardé pour toutes les maquettes |
 
 ## Fichiers communs
@@ -91,6 +92,15 @@ Une seule fonction, réglée écran par écran : où l'aplat rouge s'arrête (`-
 - **Technique** : HTML et CSS seuls, 4,6 Ko (1,3 Ko compressé). Trame en motifs SVG, une ligne de points par motif, sans la vague irrégulière de la version canvas.
 - **Pas vu si l'app est prête en moins de 200 ms** : le bloc reste transparent 200 ms (`animation-delay`), puis apparaît en 160 ms.
 - **Sortie** : classe `lancement--fin` (fondu 180 ms), puis retrait du nœud. Détails dans `handoff.md`.
+
+## Squelettes (chargement)
+
+- **Principe** : on affiche le vrai gabarit de l'écran avec des textes d'exemple, et chaque texte est masqué derrière une barre (une barre par ligne). Mêmes places et mêmes hauteurs que le contenu final : rien ne bouge à l'arrivée des données, seul le texte apparaît en fondu (opacity, 160 ms). Fonction `squelette()` dans `commun.js`.
+- **Texte d'exemple jamais lu ni vu** : chaque signe devient une espace de chiffre (U+2007), les espaces restent pour que les lignes se coupent pareil, et la barre est en `aria-hidden`. La zone porte `aria-busy="true"` et un message lecteur d'écran : « Chargement de la séance proposée », « … des exercices », « … de la fiche », « … de l'historique », « … de la séance ».
+- **Barres** : `--c-surface-2` sur le fond, rouge foncé sur l'aplat, fond de page dans les blocs gris. Elles respirent (opacity 1 → 0,55, 1,4 s), immobiles si mouvement réduit.
+- **Ce qui ne se met pas en barre** : ce qui ne dépend pas des données (titres de section, filtres, en-têtes de tableau, navigation, bouton d'action). Les marques PR sont retirées : on ne les connaît pas encore.
+- **Corps** : neutre (sans muscle) pendant le chargement. Sur la fiche, le corps 2D s'affiche tout de suite ; le 3D se pose dessus quand il est prêt, en fondu croisé de 250 ms, puis le 2D est retiré. Sans WebGL, le 2D reste.
+- **Détail d'une séance** (`seance-detail.html`) : nouvel écran de lecture, en-tête court, exercices et séries, échauffements en plus petit, marque PR par exercice.
 
 ## Catalogue
 

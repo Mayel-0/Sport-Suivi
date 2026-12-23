@@ -47,5 +47,35 @@
   const pret = () => document.fonts.ready.then(() => { document.body.dataset.pret = "oui"; });
   const etat = new URLSearchParams(location.search).get("etat") || "";
 
-  window.SS = { css, trame, suivre, choisirTheme, pret, etat };
+  /* Squelettes : on garde le vrai gabarit, rempli de textes d'exemple de longueur plausible, et on masque
+     chaque texte derrière une barre (span .sq, une barre par ligne). Mêmes places, mêmes hauteurs : aucun
+     décalage à l'arrivée des données. sel = textes sur fond, rouge = textes sur l'aplat rouge. */
+  function squelette({ sel = [], rouge = [], zone = document.querySelector(".app"), libelle = "Chargement" }) {
+    const marquer = (el, cls) => {
+      if (el.querySelector(".sq")) return;
+      const s = document.createElement("span"); s.className = cls; s.setAttribute("aria-hidden", "true");
+      s.append(...el.childNodes); el.append(s); el.dataset.sq = "";
+      /* Le texte d'exemple n'est ni lu ni vu : chaque signe devient une espace de chiffre (U+2007, même chasse
+         qu'un chiffre), les espaces restent pour que les lignes se coupent au même endroit. */
+      const it = document.createTreeWalker(s, NodeFilter.SHOW_TEXT);
+      for (let n = it.nextNode(); n; n = it.nextNode()) { n.original = n.textContent; n.textContent = n.textContent.replace(/\S/g, "\u2007"); }
+    };
+    sel.forEach((q) => zone.querySelectorAll(q).forEach((el) => marquer(el, "sq")));
+    rouge.forEach((q) => zone.querySelectorAll(q).forEach((el) => marquer(el, "sq sq--rouge")));
+    zone.setAttribute("aria-busy", "true");
+    const st = document.createElement("p"); st.className = "lecteur"; st.setAttribute("role", "status"); st.id = "sq-statut"; st.textContent = libelle;
+    zone.append(st);
+  }
+  /* Arrivée des données : les barres disparaissent, le texte apparaît en fondu (opacity, 160 ms). */
+  function finSquelette(zone = document.querySelector(".app")) {
+    zone.querySelectorAll("[data-sq]").forEach((el) => {
+      const s = el.querySelector(":scope > .sq"); if (!s) return;
+      const it = document.createTreeWalker(s, NodeFilter.SHOW_TEXT);
+      for (let n = it.nextNode(); n; n = it.nextNode()) if (n.original != null) n.textContent = n.original;
+      el.append(...s.childNodes); s.remove(); delete el.dataset.sq; el.classList.add("arrive");
+    });
+    zone.removeAttribute("aria-busy"); document.getElementById("sq-statut")?.remove();
+  }
+
+  window.SS = { css, trame, suivre, choisirTheme, pret, etat, squelette, finSquelette };
 })();

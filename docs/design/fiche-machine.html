@@ -17,6 +17,13 @@
   .retour { position: absolute; left: 8px; top: 47px; color: var(--c-sur-rouge); z-index: 3; }
   .corps3d { position: absolute; left: 0; top: 72px; bottom: 0; width: 56%; z-index: 2; }
   .corps3d canvas { width: 100%; height: 100%; display: block; cursor: grab; user-select: none; -webkit-user-select: none; }
+  /* Le corps 2D s'affiche tout de suite ; le 3D se pose dessus et le remplace en fondu (250 ms, opacity seule). */
+  .corps3d > * { position: absolute; inset: 0; }
+  .corps3d canvas { opacity: 0; transition: opacity 250ms ease-out; }
+  .corps3d canvas.visible { opacity: 1; }
+  .corps3d .corps { transition: opacity 250ms ease-out; }
+  .corps3d .corps.efface { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) { .corps3d canvas, .corps3d .corps { transition: none; } }
   .infos { position: absolute; left: 56%; right: 16px; top: 0; bottom: 0; z-index: 3; pointer-events: none; }
   .infos h1 { position: absolute; left: 0; right: 0; top: 0; height: var(--rouge); padding-bottom: 14px; display: flex; align-items: flex-end; font: 700 2.5rem/.94 var(--f-chiffres); color: var(--c-sur-rouge); hyphens: manual; overflow-wrap: break-word; }
   /* Nom long (plus de 20 signes) : le rouge descend un peu, le titre passe à 1,625 rem, un mot par ligne au pire, sans césure */
@@ -163,15 +170,30 @@
     $("corps").setAttribute("aria-label", "Corps de face : pecs en rouge vif, épaules en rouge foncé. Les triceps se voient de dos.");
     choisir(""); choisir("chest"); trame();
   }
+  /* Fondu 2D → 3D : le 3D apparaît, le 2D s'efface en même temps, puis disparaît du DOM. */
+  function fondu3D() {
+    const toile = $("corps").querySelector("canvas"), deux = secours;
+    secours = null; trame(); choisir("chest");
+    $("corps").setAttribute("aria-label", "Corps en 3D : pecs en rouge vif, épaules et triceps en rouge foncé");
+    requestAnimationFrame(() => { toile.classList.add("visible"); deux?.classList.add("efface"); });
+    setTimeout(() => deux?.remove(), 300);
+  }
   const webgl = () => { try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; } };
-  try {
+  // ?etat=chargement : les données ne sont pas arrivées. Corps 2D neutre, textes en barres, pas encore de 3D.
+  if (etat === "chargement") {
+    PRINCIPAL.length = 0; SECONDAIRES.length = 0;
+    window.SS.squelette({ rouge: ["#titre"], sel: [".muscles button", ".perf__bloc h2 span", ".perf__val", ".perf__detail", ".historique tbody td"], libelle: "Chargement de la fiche" });
+  }
+  await corps2D();
+  if (etat === "chargement") choisir("");
+  if (etat !== "chargement") try {
     if (params.has("secours") || !webgl()) throw new Error("secours");
     const [m, glb] = await Promise.all([import("./fiche3d/corps3d.js"), fetch("fiche3d/corps.glb").then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })]);
     corps = await m.monterCorps($("corps"), glb, { calme: matchMedia("(prefers-reduced-motion: reduce)").matches, auToucher: choisir });
     peindre(); corps.tourner(-0.3, false);
+    fondu3D();
   } catch (e) {
-    if (e.message !== "secours") console.warn("3D indisponible, corps 2D", e);
-    await corps2D();
+    if (e.message !== "secours") console.warn("3D indisponible, on garde le corps 2D", e);
   }
   window.SS.pret();
 </script>

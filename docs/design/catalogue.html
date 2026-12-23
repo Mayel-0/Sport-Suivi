@@ -91,6 +91,10 @@
   } else {
     $("liste").innerHTML = `<h2>Déjà faits</h2>${faits.map(ligne).join("")}<h2>Les autres</h2>${autres.map(ligne).join("")}`;
   }
+  if (etat === "chargement") {
+    $("liste").querySelectorAll(".corps").forEach((c) => { c.dataset.principal = ""; c.dataset.secondaires = ""; });
+    window.SS.squelette({ sel: [".liste h2", ".liste a > span", ".liste a > b"], libelle: "Chargement des exercices" });
+  }
   document.querySelectorAll(".filtres").forEach((g) => g.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     g.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));

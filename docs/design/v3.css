@@ -123,3 +123,18 @@ svg.ico { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColo
 .alerte strong { font-weight: 700; }
 .bas { position: sticky; bottom: 0; z-index: 5; margin-top: auto; }
 .bas__action { padding: 12px 16px; background: var(--c-fond); }
+
+/* ══ Squelettes (voir commun.js, squelette()) ══ */
+.lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sq { color: transparent !important; background: var(--c-surface-2); border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; text-decoration: none !important; }
+.sq * { visibility: hidden; }
+.sq--rouge { background: var(--c-rouge-fonce); }
+.perf__bloc--pr .sq, .repere--pr .sq { background: rgb(255 255 255 / .16); }
+.perf__bloc--derniere .sq, .repere--derniere .sq, .derniere .sq { background: var(--c-fond); }
+[data-theme="clair"] .perf__bloc--derniere .sq, [data-theme="clair"] .derniere .sq { background: #d6d1cc; }
+@media (prefers-reduced-motion: no-preference) {
+  .sq { animation: sq-respire 1400ms ease-in-out infinite; }
+  .arrive { animation: sq-arrive 160ms ease-out; }
+}
+@keyframes sq-respire { 50% { opacity: .55; } }
+@keyframes sq-arrive { from { opacity: 0; } }
