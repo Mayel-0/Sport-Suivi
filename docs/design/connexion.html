@@ -17,7 +17,10 @@
   .mdp button { position: absolute; right: 4px; bottom: 4px; min-height: 48px; padding: 0 10px; border: 0; background: none; font: 600 .9375rem var(--f-texte); text-decoration: underline 2px var(--c-rouge); text-underline-offset: 4px; }
   .note { padding: 4px 16px 0; color: var(--c-encre-2); }
   .alerte { margin: 0 16px; border-radius: 8px; }
-  .bas__action { padding-bottom: max(var(--sure-bas), 24px); }
+  .bas__action { padding-bottom: 4px; }
+  /* Lien vers l'autre écran (connexion ↔ inscription), sous le bouton, 48 px de haut */
+  .bas__lien { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 48px; padding-bottom: max(var(--sure-bas), 16px); background: var(--c-fond); color: var(--c-encre-2); }
+  .bas__lien a { color: var(--c-encre); font-weight: 600; text-decoration: underline 2px var(--c-rouge); text-underline-offset: 4px; padding: 12px 0; }
   @media (max-height: 800px) { .marque { height: 260px; --rouge: 180px; } .marque h1 { padding-top: 40px; font-size: 3.5rem; } }
 </style>
 </head>
@@ -38,10 +41,10 @@
     <div class="champ"><label for="email">Email</label><input id="email" type="email" autocomplete="email" inputmode="email" value="mael@exemple.fr"></div>
     <div class="champ mdp"><label for="mdp">Mot de passe</label><input id="mdp" type="password" autocomplete="current-password" value="motdepasse"><button type="button" id="voir" aria-pressed="false">Voir</button></div>
   </form>
-  <p class="note">Les comptes sont créés par Maël.</p>
 
   <div class="bas">
     <div class="bas__action"><button class="btn btn--action" type="submit" form="form">Se connecter</button></div>
+    <p class="bas__lien">Pas encore de compte ?<a href="inscription.html">Créer un compte</a></p>
   </div>
   <div class="indicateur-accueil" aria-hidden="true"></div>
 </div>

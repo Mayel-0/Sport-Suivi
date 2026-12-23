@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Créer un compte — Sport-Suivi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="v3.css">
+<script src="commun.js"></script>
+<style>
+  /* Inscription : même famille que la connexion, aplat plus court (le formulaire a une ligne de plus),
+     règle du mot de passe visible avant toute erreur, bouton sous le pouce, lien retour vers la connexion. */
+  .marque { height: 228px; --rouge: 156px; }
+  .marque h1 { position: relative; padding: 30px 16px 0; color: var(--c-sur-rouge); font: 700 3rem/.9 var(--f-chiffres); }
+  form { display: grid; gap: 16px; padding: 8px 16px 0; flex: 1; align-content: start; }
+  .mdp { position: relative; }
+  .mdp input { width: 100%; padding-right: 64px; }
+  .mdp > button { position: absolute; right: 4px; top: 30px; min-height: 48px; padding: 0 10px; border: 0; background: none; font: 600 .9375rem var(--f-texte); text-decoration: underline 2px var(--c-rouge); text-underline-offset: 4px; }
+  /* Règle : compteur tant qu'il manque des caractères, coche quand c'est bon. Pas de rouge avant l'envoi. */
+  .regle { display: flex; align-items: center; gap: 8px; color: var(--c-encre-2); }
+  .regle b { font: 600 1.0625rem/1 var(--f-chiffres); color: var(--c-encre); font-variant-numeric: tabular-nums; }
+  .regle--ok { color: var(--c-encre); }
+  .regle .ico { width: 20px; height: 20px; }
+  .note { color: var(--c-encre-2); font-size: .9375rem; }
+  .alerte, .info { margin: 0 16px 4px; border-radius: 8px; }
+  .alerte a { color: inherit; font-weight: 700; }
+  .info { display: flex; gap: 10px; align-items: center; padding: 12px 16px; background: var(--c-surface-2); font-weight: 500; }
+  .bas__action { padding-bottom: 4px; }
+  .bas__lien { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 48px; padding-bottom: max(var(--sure-bas), 16px); background: var(--c-fond); color: var(--c-encre-2); }
+  .bas__lien a { color: var(--c-encre); font-weight: 600; text-decoration: underline 2px var(--c-rouge); text-underline-offset: 4px; padding: 12px 0; }
+  /* Bouton indisponible : aplat neutre, texte lisible (pas d'opacité réduite) */
+  .btn--action[aria-disabled="true"] { background: var(--c-surface-2); color: var(--c-encre-2); }
+  .envoi { display: inline-flex; gap: 5px; margin-left: 10px; }
+  .envoi i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .35; }
+  @media (prefers-reduced-motion: no-preference) {
+    .envoi i { animation: point 900ms ease-in-out infinite; }
+    .envoi i:nth-child(2) { animation-delay: 150ms; } .envoi i:nth-child(3) { animation-delay: 300ms; }
+    @keyframes point { 40% { opacity: 1; transform: translateY(-3px); } }
+  }
+  input[readonly] { color: var(--c-encre-2); }
+  @media (max-height: 800px) { .marque { height: 204px; --rouge: 140px; } .marque h1 { padding-top: 22px; font-size: 2.75rem; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-hors" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 017 0M5 12.8a10 10 0 014.2-2.4M19 12.8a10 10 0 00-3-1.9M2 9a15 15 0 014.5-2.8M22 9a15 15 0 00-11-3.9M12 20h.01"/></symbol>
+  </svg>
+  <header class="marque zone-rouge">
+    <div class="zone-rouge__aplat"></div>
+    <canvas class="trame" id="trame" aria-hidden="true"></canvas>
+    <div class="statut-os" aria-hidden="true"><span>17:58</span><span class="statut-os__ico"><i></i><i></i></span></div>
+    <h1>Créer un<br>compte</h1>
+  </header>
+
+  <div id="message"></div>
+  <form id="form" novalidate>
+    <div class="champ"><label for="email">Email</label><input id="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" value="lea@exemple.fr"></div>
+    <div class="champ mdp">
+      <label for="mdp">Mot de passe</label>
+      <input id="mdp" type="password" autocomplete="new-password" aria-describedby="regle" value="barre-olympique">
+      <button type="button" id="voir" aria-pressed="false">Voir</button>
+      <p class="regle" id="regle" aria-live="polite"></p>
+    </div>
+    <p class="note">Enregistré : ton email et tes séances, rien d'autre. Le mot de passe n'est jamais gardé en clair.</p>
+  </form>
+
+  <div class="bas">
+    <div class="bas__action"><button class="btn btn--action" id="envoyer" type="submit" form="form">Créer mon compte</button></div>
+    <p class="bas__lien">Déjà un compte ?<a href="connexion.html">Se connecter</a></p>
+  </div>
+  <div class="indicateur-accueil" aria-hidden="true"></div>
+</div>
+<script>
+  const $ = (i) => document.getElementById(i), { trame: pointiller, suivre, etat } = window.SS;
+  const MIN = 12;
+  /* La règle se lit avant d'écrire : « 12 caractères au moins », puis le compte, puis une coche. */
+  function regle() {
+    const n = $("mdp").value.length, r = $("regle");
+    r.classList.toggle("regle--ok", n >= MIN);
+    r.innerHTML = n === 0 ? `12 caractères au moins`
+      : n < MIN ? `<b>${n}/${MIN}</b> caractères, encore ${MIN - n}`
+      : `<svg class="ico"><use href="#i-ok"/></svg>12 caractères au moins`;
+  }
+  $("mdp").addEventListener("input", regle);
+  if (etat === "vide") { $("email").value = ""; $("mdp").value = ""; }
+  if (etat === "court") $("mdp").value = "barre-ol";
+  regle();
+  $("voir").onclick = () => {
+    const voir = $("mdp").type === "password";
+    $("mdp").type = voir ? "text" : "password";
+    $("voir").setAttribute("aria-pressed", String(voir)); $("voir").textContent = voir ? "Cacher" : "Voir";
+  };
+
+  /* États : ?etat=vide | court | email-pris | tentatives | complet | hors-ligne | envoi */
+  const alerte = (html) => `<p class="alerte" role="alert" id="msg"><svg class="ico"><use href="#i-alerte"/></svg><span>${html}</span></p>`;
+  const bloquer = (texte) => { $("envoyer").setAttribute("aria-disabled", "true"); if (texte) $("envoyer").textContent = texte; };
+  if (etat === "email-pris") {
+    $("message").innerHTML = alerte(`<strong>Cet email a déjà un compte.</strong> <a href="connexion.html">Se connecter</a> avec cet email.`);
+    $("email").setAttribute("aria-invalid", "true"); $("email").setAttribute("aria-describedby", "msg");
+  }
+  if (etat === "tentatives") { $("message").innerHTML = alerte(`<strong>Trop d'essais.</strong> Réessaie dans 15 minutes.`); bloquer(); }
+  if (etat === "complet") {
+    $("message").innerHTML = alerte(`<strong>Les inscriptions sont complètes.</strong> Les comptes existants marchent toujours.`);
+    bloquer(); document.querySelectorAll("input").forEach((i) => { i.readOnly = true; });
+  }
+  if (etat === "hors-ligne") { $("message").innerHTML = `<p class="info" role="status"><svg class="ico"><use href="#i-hors"/></svg>Hors connexion. L'inscription demande le réseau.</p>`; bloquer(); }
+  if (etat === "envoi") {
+    $("envoyer").innerHTML = `Création du compte<span class="envoi" aria-hidden="true"><i></i><i></i><i></i></span>`;
+    $("envoyer").setAttribute("aria-busy", "true");
+    document.querySelectorAll("input").forEach((i) => { i.readOnly = true; });
+  }
+  $("form").onsubmit = (e) => e.preventDefault();
+  const dessiner = () => pointiller($("trame"), { portee: () => 70, rMax: 6.6, grisJusqua: 1e4 });
+  suivre(dessiner, $("trame"));
+  dessiner();
+  window.SS.pret();
+</script>
+</body>
+</html>

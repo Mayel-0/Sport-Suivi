@@ -12,6 +12,7 @@ Pour voir les maquettes : `python3 -m http.server 8791 --bind 127.0.0.1` dans ce
 | `seance.html` | Séance en cours | `?etat=pr`, `?etat=hors-ligne`, `?etat=envoi-arrete`, `?etat=echauffement`, `?etat=corriger`, `?etat=ajouter` |
 | `accueil.html` | Accueil | `?etat=reprendre` (séance en pause), `?etat=choisir` (aucun historique) |
 | `connexion.html` | Connexion | `?etat=erreur` |
+| `inscription.html` | Inscription (`/inscription`) | `?etat=vide`, `court`, `email-pris`, `tentatives`, `complet`, `hors-ligne`, `envoi` |
 | `catalogue.html` | Catalogue | `?etat=vide` (recherche sans résultat) |
 | `historique.html` | Historique | `?etat=vide` (aucune séance) |
 | `profil.html` | Profil | `?etat=supprimer`, `?etat=supprimer-erreur` ; le choix du thème est gardé pour toutes les maquettes |
@@ -68,6 +69,20 @@ Une seule fonction, réglée écran par écran : où l'aplat rouge s'arrête (`-
 - **Le moment de marque.** Le seul écran où la trame descend loin, sur toute la largeur, sous le nom de l'app en grand. Pas de logo à part : le nom et la trame suffisent.
 - **Formulaire** sur fond uni, champs pleins de 56 px, « Voir » pour le mot de passe, bouton sous le pouce. L'espace vide au milieu laisse la place au clavier.
 - **Erreur** : bandeau ambre avec icône au-dessus des champs, mot de passe vidé et relié au message (`aria-describedby`).
+
+## Inscription
+
+- **Même famille que la connexion**, aplat plus court : le formulaire a une ligne de plus. Titre « Créer un compte ».
+- **Règle du mot de passe visible avant toute erreur**, sous le champ : « 12 caractères au moins », puis « 8/12 caractères, encore 4 » pendant la frappe, puis une coche. Jamais de rouge avant l'envoi. Champ `autocomplete="new-password"`, bouton Voir.
+- **Ce qui est enregistré**, en une ligne : l'email et les séances, rien d'autre, mot de passe jamais gardé en clair.
+- **Lien dans les deux sens**, sous le bouton, 48 px : « Pas encore de compte ? Créer un compte » sur la connexion, « Déjà un compte ? Se connecter » sur l'inscription. L'app s'ouvre toujours sur la connexion si l'on n'est pas connecté.
+- **États** :
+  - email déjà pris : bandeau ambre avec lien « Se connecter », champ email relié au message ;
+  - trop de tentatives (429) : bandeau ambre « Réessaie dans 15 minutes », bouton indisponible ;
+  - inscriptions complètes : bandeau ambre, champs en lecture seule, bouton indisponible ;
+  - hors ligne : bandeau neutre, bouton indisponible ;
+  - envoi en cours : « Création du compte » et trois points (immobiles si mouvement réduit), champs en lecture seule, `aria-busy`.
+- **Bouton indisponible** : aplat neutre, texte lisible, `aria-disabled="true"` plutôt que `disabled` pour rester focalisable et annoncé.
 
 ## Catalogue
 
