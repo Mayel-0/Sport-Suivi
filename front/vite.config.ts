@@ -23,14 +23,15 @@ export default defineConfig({
       workbox: {
         navigateFallbackDenylist: [/^\/api\//],
         // Polices au précache (woff2 seulement, lu par tous les navigateurs visés). Le corps 3D
-        // (three.js et le modèle) n'y entre pas : chargé à la demande, puis gardé en cache.
+        // (three.js et le modèle) n'y entre pas : chargé à la demande, puis gardé en cache
+        // (noms avec empreinte : une nouvelle version a un autre nom, l'ancienne sort du cache).
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
         globIgnores: ['**/corps3d-*.js'],
         // Catalogue et stats déjà consultés : disponibles en salle sans réseau.
         // Cache vidé à la déconnexion (API_CACHE dans src/auth.ts).
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => /^\/(modeles\/corps\.glb|assets\/corps3d-[\w-]+\.js)$/.test(url.pathname),
+            urlPattern: ({ url }) => /^\/assets\/(corps-[\w-]+\.glb|corps3d-[\w-]+\.js)$/.test(url.pathname),
             handler: 'CacheFirst',
             options: { cacheName: 'corps3d', expiration: { maxEntries: 4 } },
           },

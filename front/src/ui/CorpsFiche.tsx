@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+// Importé par Vite : le nom du fichier change avec son contenu, le cache du téléphone suit les mises à jour.
+import MODELE from '../corps3d/corps.glb?url';
 import type { Corps3D } from '../corps3d/corps3d';
 import { Corps2D, VUE_PAR_MUSCLE } from './Corps2D';
 
-const MODELE = '/modeles/corps.glb';
 
 /** Même test que webglDisponible() de Diane, sans charger three.js pour le faire. */
 function webgl(): boolean {

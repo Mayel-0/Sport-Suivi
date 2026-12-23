@@ -104,7 +104,7 @@ async function variante(w, h, theme) {
   await page.locator('.corps3d[data-mode="3d"]').waitFor({ timeout: 30000 });
   await page.waitForTimeout(800);
   await shot('fiche');
-  await page.route('**/modeles/corps.glb', (r) => r.abort());
+  await page.route('**/assets/corps-*.glb', (r) => r.abort());
   await page.route('**/corps3d*.js*', (r) => r.abort());
   await page.goto(`${APP}/exercices/399`);
   await page.getByText('Touche un muscle').waitFor();

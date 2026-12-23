@@ -16,7 +16,7 @@
 - Tests : `*.test.ts(x)` à côté du code · aides : `back/src/test/`, `front/src/test-utils.tsx` · `back/src/test/` : app et base de test (`TEST_DATABASE_URL`)
 - Front auth : `front/src/auth.ts` (useMe), `front/src/RequireAuth.tsx` (garde), `pages/LoginPage.tsx`, `pages/ProfilePage.tsx`
 - Design intégré : `front/src/styles/` (`tokens.scss` de Léa + `rouge()`, `_base.scss`, un partiel par écran dans `ecrans/`) · `front/src/ui/` (trame, barre basse, feuilles, alertes, icônes, corps 2D, `CorpsFiche.tsx`) · `front/src/theme.ts`
-- Corps 3D : `front/src/corps3d/corps3d.js` (copie du module de Diane, ne pas modifier ici) · `front/public/modeles/corps.glb` + `ATTRIBUTION.md` (CC BY-SA 4.0)
+- Corps 3D : `front/src/corps3d/corps3d.js` (copie du module de Diane, ne pas modifier ici) · `front/src/corps3d/corps.glb` (importé par Vite, nom à empreinte) + `ATTRIBUTION.md` (CC BY-SA 4.0)
 - `docs/design/` : réservé à Léa (charte, tokens, maquettes) · `docs/integration/` : planches maquette / app, mesures, scripts de captures
 - Ne jamais lire : `node_modules/`, `dist/`, `package-lock.json`, `back/drizzle/meta/`
 
@@ -28,7 +28,7 @@
 - Fait : proposition de séance (étape 8, MAEL-471) — GET /api/workouts/suggestion (?group=, ?rest=), accueil (accepter / changer de groupe / retirer un exercice / refuser, dernière proposition gardée hors ligne), fiche machine (dernière fois, PR, historique), /historique et /historique/:id (suppression confirmée) ; fusionné dans main
 - Fait : compte (MAEL-471) — repos réglable enregistré dans le compte (`users.rest_hours`, 48 h, utilisé par la proposition), export JSON (GET /api/me/export), suppression du compte (DELETE /api/me, mot de passe redemandé, 5 échecs / 15 min par compte, effacement en base et sur le téléphone) ; GET /api/workouts renvoie `split` et `hasPr` (3 requêtes par page) ; fusionné dans main
 - Fait : design v4 de Léa intégré sur les 7 écrans + corps 3D de Diane sur la fiche (MAEL-471, branche `feat/design`, PR à relire) — three.js et le modèle hors du paquet de départ et du précache, chargés à la demande, corps 2D en secours ; tutoiement partout ; planches et mesures dans `docs/integration/`
-- À faire : test en salle réseau coupé, remplacer `front/public/modeles/corps.glb` quand Diane livre la version rebouchée (même nom), mise en production
+- À faire : test en salle réseau coupé, mise en production
 
 ## Pour Hector (mise en production)
 - IP réelle derrière Cloudflare : Nginx `set_real_ip_from` pour chaque plage de https://www.cloudflare.com/ips/ + `real_ip_header CF-Connecting-IP;`, puis `proxy_set_header X-Forwarded-For $remote_addr;` (écraser, ne pas ajouter). Express ne fait confiance qu'à Nginx en local (`trust proxy loopback`).
