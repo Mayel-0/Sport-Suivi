@@ -1,175 +1,69 @@
 # Mise en production — sport.mael-llado.com
 
-Ces fichiers sont **préparés, pas exécutés**. Rien n'a été fait sur la VM, le DNS, Cloudflare ni le pare-feu. Maël valide chaque bloc avant de le lancer, et lit d'abord la section « Ce qui peut toucher le portfolio ».
+Base et API tournent en conteneurs Docker Compose, comme les autres projets de la VM. Rien n'est lancé sans Maël : ces fichiers sont à relire, puis à exécuter par lui.
 
-Chemins choisis (à adapter si la VM diffère) : code `/var/www/sport-suivi/app`, front servi depuis `/var/www/sport-suivi/front`, configuration `/etc/sport-suivi/api.env`, sauvegardes `/var/backups/sport-suivi`, utilisateur système `sportapp`.
+## Ce qui est installé (et rien d'autre)
 
-## Contenu
+| Élément | Où | Détail |
+|---|---|---|
+| Base | conteneur `sport-suivi-db` | `postgres:17-alpine`, volume `sport_suivi_pgdata`, `127.0.0.1:5434`, 96 Mo |
+| API | conteneur `sport-suivi-api` | `node:24-slim`, réseau de l'hôte, écoute `127.0.0.1:3200`, 200 Mo (tas Node limité à 128 Mo) |
+| Front | `/var/www/sport.mael-llado.com` | servi par Nginx |
+| Nginx | `sites-available/sport.mael-llado.com` (+ lien), `conf.d/sport-cloudflare-geo.conf`, `snippets/sport-*.conf` | ports 80 et 443 (IPv4) |
+| Certificat | Certbot, `/etc/letsencrypt/live/sport.mael-llado.com` | défi sur le port 80, webroot `/var/www/sport-certbot` |
+| Secrets | `/opt/sport-suivi/env/` (600) | mot de passe de la base généré sur place, jamais affiché |
+| Sauvegarde | `/etc/cron.d/sport-suivi-backup`, `/var/backups/sport-suivi` | chaque nuit à 03:15, 14 jours |
 
-| Fichier | Rôle |
-|---|---|
-| `nginx/sport.conf` | site Nginx : front statique, `/api` vers 127.0.0.1:3000, cache |
-| `nginx/security-headers.conf` | HSTS, nosniff, Referrer-Policy, CSP (inclus dans chaque location) |
-| `nginx/cloudflare-realip.sh` | génère depuis la liste officielle Cloudflare : snippet IP réelle (dans le server) et bloc `geo` (refus de l'accès direct) |
-| `etat-vm.sh` | état de la VM en lecture seule, lancé par Maël (voir « Ce que je dois savoir de la VM ») |
-| `csp.txt`, `check-csp-hash.sh` | CSP de référence ; le contrôle échoue si le script de thème de `front/index.html` change |
-| `pm2/ecosystem.config.cjs` | un seul process PM2 |
-| `api.env.example` | modèle de `.env` de production, sans secret |
-| `db/setup.sql`, `backup.sh`, `restore-test.sh` | base dédiée, sauvegarde quotidienne, test de restauration |
+Jamais touchés : les autres conteneurs, sites, bases, PM2 (projet forum), PostgreSQL 14 du système, le pare-feu.
 
-## Ce qui peut toucher le portfolio
+## Points qui touchent le reste de la VM
 
-1. **Accès direct refusé, propre à ce site** : un `geo` + `return 403` dans le server Sport-Suivi refuse tout ce qui ne vient pas de Cloudflare (testé : accès direct 403, plage autorisée 200, site voisin intact). Il ne touche pas au portfolio. La règle de **pare-feu** « 443 aux seules IP Cloudflare » est une option à part (étape 9) : elle s'appliquerait à tout le port 443, donc au portfolio. Si le portfolio est joint hors Cloudflare (test par IP, monitoring), il deviendrait injoignable.
-2. **IP réelle Cloudflare** : `set_real_ip_from` et `real_ip_header` sont dans un snippet inclus **seulement** par le server Sport-Suivi, pas dans `conf.d`. Le portfolio garde son comportement actuel. Ne pas les mettre dans `conf.d` ni dans `http`.
-3. **Rechargement de Nginx** : toujours `nginx -t` avant `systemctl reload nginx`. Un fichier invalide ne coupe rien si le test échoue, mais un rechargement réussi touche tous les sites.
-4. **PostgreSQL de la VM** : si le portfolio en utilise un, on y ajoute seulement un rôle et une base. Ne rien changer à `pg_hba.conf` ni `postgresql.conf` si l'écoute locale suffit. Si PostgreSQL n'existe pas sur la VM, il faut l'installer (ou le lancer en Docker) : à décider ensemble.
-5. **Node et PM2** : si le portfolio tourne déjà sous PM2, utiliser le **même** PM2 sans `pm2 kill`, `pm2 delete all` ni `pm2 restart all`. Toujours nommer `sport-suivi-api`. Toutes les commandes `pm2` passent par `sudo -H -u sportapp` (`-H` : le dossier personnel de `sportapp` pour PM2, pas celui de l'appelant).
-6. **Mise à jour de Node** : Sport-Suivi demande Node 22 ou plus. Ne pas changer la version globale si le portfolio en dépend.
+- **Mémoire** : 96 + 200 Mo au maximum pour une VM de 956 Mo. `installer.sh` refuse de s'installer sans swap (un pic tuerait aussi les autres conteneurs). Pour en créer un, avec accord de Maël : `sudo fallocate -l 1G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile && echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab`. Contournement : `ALLOW_NO_SWAP=1`.
+- **IP réelle Cloudflare** : le réglage global existant est gardé. Si `real_ip_header` existe déjà ailleurs dans `/etc/nginx`, le snippet du site est vide. Sinon il contient les plages. Les deux niveaux ne se gênent pas : `set_real_ip_from` dans un `server` remplace celui de `http` pour ce site seulement.
+- **Filtre Cloudflare** : `conf.d/sport-cloudflare-geo.conf` définit seulement la variable `$sport_via_cloudflare`. Le `return 403` est dans le server de Sport-Suivi. Accès direct à l'origine : 403.
+- **Renouvellement du certificat** : le bloc port 80 sert `/.well-known/acme-challenge/` sans filtre, donc le filtre ne bloque pas Certbot. `--deploy-hook` recharge Nginx.
+- **Port 80** : bloc dédié à `sport.mael-llado.com` (défi ACME + redirection HTTPS). Les autres vhosts ne bougent pas.
+- **Docker Compose v2** (`docker compose`) est requis.
 
-## Étapes
+## Mettre en ligne
 
-Chaque étape donne la commande, la vérification, puis le retour en arrière. Ne passer à la suivante que si la vérification est bonne.
-
-### 0. Avant de commencer
-Le plus simple : Maël lance `bash deploy/etat-vm.sh` (lecture seule, aucun secret affiché) et colle le résultat. À la main :
+**1. Sur le Mac**, depuis le dépôt à jour (`main`) : construit front et back, fait l'archive (contrôle aussi le hash de la CSP).
 ```bash
-node -v            # >= 22
-pm2 -v
-nginx -v
-psql --version
-sudo nginx -T | grep -n "real_ip\|server_name"   # voir ce qui existe déjà (portfolio)
+bash deploy/paquet.sh                  # -> paquet/sport-suivi-<commit>.tar.gz
+scp paquet/sport-suivi-*.tar.gz <vm>:/tmp/
 ```
-Noter les réponses : elles remplissent la liste en fin de document.
 
-### 1. Récupérer le code
+**2. Sur la VM**
 ```bash
-sudo useradd --system --create-home --shell /usr/sbin/nologin sportapp   # si absent
-sudo install -d -o sportapp -g sportapp /var/www/sport-suivi
-sudo -u sportapp git clone https://github.com/Mayel-0/Sport-Suivi /var/www/sport-suivi/app
-cd /var/www/sport-suivi/app && sudo -u sportapp git checkout main
+rm -rf /tmp/sport && mkdir /tmp/sport && tar -xzf /tmp/sport-suivi-*.tar.gz -C /tmp/sport
+CERTBOT_EMAIL=ton@email sudo -E bash /tmp/sport/deploy/installer.sh
 ```
-Vérification : `sudo -u sportapp git -C /var/www/sport-suivi/app log -1 --oneline` (sans `sudo -u sportapp`, git refuse : « dubious ownership »).
-Retour : `sudo rm -rf /var/www/sport-suivi`.
+`CERTBOT_EMAIL` n'est utile que si Certbot n'a pas encore de compte. Le script vérifie d'abord (ports 3200 et 5434, mémoire, disque, swap, `nginx -t`), puis installe, migre, importe le catalogue (première fois seulement), publie le front, installe Nginx (retour arrière automatique si `nginx -t` échoue), obtient le certificat, programme la sauvegarde. Il s'arrête à la première erreur et se relance sans danger.
 
-### 2. Base et utilisateur PostgreSQL dédiés
+**3. Ensuite, par Maël seul**
 ```bash
-APP_PW=$(openssl rand -base64 24 | tr -d '/+=')
-sudo -u postgres psql -v mdp="$APP_PW" -f /var/www/sport-suivi/app/deploy/db/setup.sql
-echo "$APP_PW"     # à recopier à l'étape 3, puis : unset APP_PW
+# ton compte : le mot de passe se tape au clavier (12 caractères minimum), il ne passe par aucun agent
+sudo docker compose -f /opt/sport-suivi/app/deploy/docker-compose.yml exec api node dist/cli/users.js create ton@email
+sudo certbot renew --dry-run --cert-name sport.mael-llado.com
+sudo bash /opt/sport-suivi/app/deploy/db/restore-test.sh      # attendu : « Restauration OK »
 ```
-Vérification : `PGPASSWORD=... psql -h 127.0.0.1 -U sport_app sport_suivi -c '\conninfo'` ; et `sudo -u postgres psql -c '\l'` montre la base du portfolio intacte.
-Retour : `sudo -u postgres psql -c 'DROP DATABASE sport_suivi' -c 'DROP ROLE sport_app'`.
+Puis ouvrir https://sport.mael-llado.com : connexion, console sans erreur CSP, corps 3D sur une fiche machine.
 
-### 3. Fichier d'environnement
+## Vérifier à la main
+
 ```bash
-sudo install -d -m 750 -o root -g sportapp /etc/sport-suivi
-sudo cp /var/www/sport-suivi/app/deploy/api.env.example /etc/sport-suivi/api.env
-sudo chown root:sportapp /etc/sport-suivi/api.env && sudo chmod 640 /etc/sport-suivi/api.env
-sudoedit /etc/sport-suivi/api.env      # remplacer REMPLACER par le mot de passe de l'étape 2
-```
-Vérification : `sudo grep -c REMPLACER /etc/sport-suivi/api.env` doit afficher 0.
-Retour : `sudo rm -r /etc/sport-suivi`.
-
-### 4. Installer, construire, migrer
-```bash
-cd /var/www/sport-suivi/app
-sudo -u sportapp npm ci
-npm run check:csp                      # doit afficher deux « OK »
-sudo -u sportapp npm run build
-sudo -u sportapp bash -c 'set -a; . /etc/sport-suivi/api.env; set +a; npm run db:migrate && npm run catalog:import'
-```
-Vérification : « Migrations appliquées. » puis « Catalogue importé : 741 exercices… » (chiffres de la fiche projet).
-Retour : refaire l'étape 2 (base vide).
-
-### 5. Publier le front
-```bash
-sudo rsync -a --delete /var/www/sport-suivi/app/front/dist/ /var/www/sport-suivi/front/
-```
-Vérification : `ls /var/www/sport-suivi/front` montre `index.html`, `sw.js`, `manifest.webmanifest`, `assets/`.
-Retour : `front.prev/` (gardé dès la première mise à jour, voir plus bas).
-
-### 6. Lancer l'API avec PM2
-```bash
-cd /var/www/sport-suivi/app
-sudo -H -u sportapp pm2 start deploy/pm2/ecosystem.config.cjs
-sudo -H -u sportapp pm2 save
-```
-Vérification : `curl -s http://127.0.0.1:3000/api/health` → `{"status":"ok","db":"ok"}` ; et `ss -ltn | grep 3000` montre `127.0.0.1:3000` et **pas** `0.0.0.0:3000` ni `*:3000`.
-Retour : `sudo -H -u sportapp pm2 delete sport-suivi-api` (nom exact, jamais `all`).
-Démarrage au boot : si PM2 n'a pas déjà son service, `pm2 startup` affiche une commande `sudo` à relire avant de la lancer.
-
-### 7. Nginx
-```bash
-cd /var/www/sport-suivi/app
-bash deploy/nginx/cloudflare-realip.sh /tmp/sport-cf      # écrit deux fichiers, n'installe rien
-head -3 /tmp/sport-cf/*.conf                              # lire : plages, real_ip_header, geo
-sudo install -d /etc/nginx/snippets
-sudo cp /tmp/sport-cf/sport-cloudflare-realip.conf /etc/nginx/snippets/
-sudo cp /tmp/sport-cf/sport-cloudflare-geo.conf /etc/nginx/conf.d/    # seul fichier dans conf.d : définit une variable propre à Sport-Suivi
-```
-Puis le site :
-```bash
-sudo cp deploy/nginx/security-headers.conf /etc/nginx/snippets/sport-security-headers.conf
-sudo cp deploy/nginx/sport.conf /etc/nginx/sites-available/sport.mael-llado.com
-sudoedit /etc/nginx/sites-available/sport.mael-llado.com    # chemins du certificat
-sudo ln -s /etc/nginx/sites-available/sport.mael-llado.com /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-```
-Vérification : `nginx -t` répond « successful » ; `curl -sk --resolve sport.mael-llado.com:443:127.0.0.1 https://sport.mael-llado.com/api/health` répond ok (127.0.0.1 est autorisé par le `geo`) ; en accès direct hors Cloudflare le site répond 403 ; le portfolio répond toujours comme avant.
-Retour : `sudo rm /etc/nginx/sites-enabled/sport.mael-llado.com /etc/nginx/conf.d/sport-cloudflare-geo.conf /etc/nginx/snippets/sport-cloudflare-realip.conf /etc/nginx/snippets/sport-security-headers.conf && sudo nginx -t && sudo systemctl reload nginx`.
-
-### 8. DNS Cloudflare (par Maël, dans l'interface)
-Créer `sport` (A ou CNAME comme pour le portfolio), proxy **activé**, SSL/TLS en « Full (strict) ». Retour : supprimer l'enregistrement.
-
-### 9. Pare-feu : option, à part (par Maël)
-Le filtre de l'étape 7 suffit à refuser l'accès direct à Sport-Suivi. Une règle de pare-feu « 443 aux seules plages Cloudflare » (plages dans `/tmp/sport-cf/sport-cloudflare-geo.conf`) s'appliquerait **aussi au portfolio** : ne la poser que si Maël le veut, après avoir vérifié que le portfolio passe uniquement par Cloudflare, et à tester avant de se déconnecter. Dans tous les cas : ne pas ouvrir le port 3000 (liste de sécurité Oracle et pare-feu de la VM). Retour : remettre la règle précédente (la noter avant).
-
-### 10. Vérifications depuis Internet
-```bash
-curl -sI https://sport.mael-llado.com/ | grep -i "strict-transport\|content-security\|nosniff\|referrer\|cache-control"
+curl -s http://127.0.0.1:3200/api/health                                   # {"status":"ok","db":"ok"}
+sudo ss -ltn | grep -E '3200|5434'                                         # 127.0.0.1 seulement
 curl -sI https://sport.mael-llado.com/sw.js | grep -i cache-control        # no-store
-curl -sI https://sport.mael-llado.com/assets/$(ls /var/www/sport-suivi/front/assets | grep -m1 '\.css$') | grep -i cache-control   # 1 an
-curl -s https://sport.mael-llado.com/api/health
+sudo docker stats --no-stream sport-suivi-api sport-suivi-db               # mémoire
 ```
-Dans le navigateur : ouvrir le site, console sans erreur CSP, fiche d'un exercice avec le corps 3D (sans `wasm-unsafe-eval` il disparaît sans message).
 
-### 11. Compte de Maël (par Maël seul)
-Le mot de passe se tape au clavier, masqué, jamais en argument ni via un agent :
-```bash
-cd /var/www/sport-suivi/app
-sudo -u sportapp bash -c 'set -a; . /etc/sport-suivi/api.env; set +a; npm run user:create -- ton@email'
-```
-(12 caractères minimum.) Vérification : connexion sur https://sport.mael-llado.com/login. Mot de passe oublié : `npm run user:password -- ton@email` de la même façon.
+## Mettre à jour
+Refaire l'étape 1 et la 2 : l'ancienne version reste dans `/opt/sport-suivi/app.prev` et l'ancien front dans `/var/www/sport.mael-llado.com.prev`. Si `paquet.sh` échoue sur la CSP, le script de thème de `front/index.html` a changé : mettre à jour `deploy/csp.txt` et `deploy/nginx/security-headers.conf`.
 
-### 12. Sauvegarde quotidienne (14 jours) et test de restauration
-Fichier lisible par `sportapp` seul : `/etc/sport-suivi/backup.env` (chmod 600) contenant
-`BACKUP_DB_URL=postgres://sport_app:MOTDEPASSE@127.0.0.1:5432/sport_suivi`.
-```bash
-sudo install -d -m 700 -o sportapp -g sportapp /var/backups/sport-suivi
-sudo -u sportapp bash -c 'set -a; . /etc/sport-suivi/backup.env; set +a; /var/www/sport-suivi/app/deploy/db/backup.sh'
-```
-Cron (`sudo -u sportapp crontab -e`), tous les jours à 03:15 :
-```
-15 3 * * * set -a; . /etc/sport-suivi/backup.env; set +a; /var/www/sport-suivi/app/deploy/db/backup.sh >> /var/backups/sport-suivi/backup.log 2>&1
-```
-Test de restauration (base jetable `sport_suivi_restore_test`, `sport_suivi` n'est jamais touchée) :
-```bash
-/var/www/sport-suivi/app/deploy/db/restore-test.sh      # depuis ton compte sudo, pas sportapp
-```
-Le script lit le fichier avec `sudo` (dossier en 700 pour `sportapp`) et l'envoie à `pg_restore` sur l'entrée standard, par la connexion locale de `postgres` (pas de mot de passe).
-Attendu : `users=…`, `exercises=…`, « Restauration OK ». À refaire une fois après la création du compte, puis tous les trimestres. Les sauvegardes restent sur la même VM : prévoir une copie hors VM (à décider).
+## Revenir en arrière
+`sudo bash /opt/sport-suivi/app/deploy/retirer.sh` : arrête et supprime les conteneurs, retire le site Nginx, le filtre et la tâche cron, recharge Nginx après `nginx -t`. **La base (volume), les sauvegardes, les secrets, le certificat et le front sont conservés.** La commande pour tout effacer est affichée à la fin, à lancer à la main.
 
-### Mise à jour ultérieure
-Avant la première mise à jour : `sudo cp -a /var/www/sport-suivi/front /var/www/sport-suivi/front.prev` (retour : remettre `front.prev`). Ensuite `sudo -u sportapp git pull` dans `app/`, `npm ci`, `npm run check:csp`, `npm run build`, migrer, rsync du front (après avoir gardé l'ancien dans `front.prev`), `sudo -H -u sportapp pm2 restart sport-suivi-api`. Si `check:csp` échoue, le script de thème de `front/index.html` a changé : mettre à jour le hash dans `deploy/csp.txt` et `deploy/nginx/security-headers.conf`, puis recopier le snippet.
+## Fichiers
 
-## Ce que je dois savoir de la VM
-`bash deploy/etat-vm.sh` répond aux points 1 à 5 et 8 (le 6 en partie : la liste de sécurité Oracle et le mode SSL Cloudflare, points 6 et 7, se lisent dans leurs consoles). Aucun secret n'est affiché.
-
-1. Système et version (`lsb_release -a`), architecture (Oracle Ampere = ARM) : le module `@node-rs/argon2` a besoin de son binaire ARM, vérifié à l'étape 4.
-2. Version de Node, et si le portfolio dépend d'une version précise.
-3. PM2 : utilisateur qui le lance, service au boot déjà en place ?
-4. PostgreSQL : installé sur la VM ou en Docker, version, port, authentification locale (`pg_hba.conf`).
-5. Nginx : où sont les sites, certificat d'origine (Cloudflare Origin CA ou Let's Encrypt, chemins), s'il existe déjà un `real_ip_header`.
-6. Le portfolio passe-t-il uniquement par Cloudflare ? Y a-t-il déjà une règle de pare-feu sur 443 (iptables/ufw/liste de sécurité Oracle) ?
-7. Mode SSL de Cloudflare pour `mael-llado.com` (Full strict ?).
-8. Espace disque libre et destination d'une copie hors VM des sauvegardes.
+`docker-compose.yml`, `Dockerfile` (npm ci du back seulement, code déjà compilé), `paquet.sh` (Mac), `installer.sh`, `retirer.sh`, `nginx/` (site, en-têtes, générateur des plages Cloudflare), `db/backup.sh`, `db/restore-test.sh`, `csp.txt` + `check-csp-hash.sh`, `etat-vm.sh` (état de la VM, lecture seule).

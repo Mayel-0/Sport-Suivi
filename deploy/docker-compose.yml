@@ -1,0 +1,60 @@
+# Sport-Suivi sur la VM : base et API en conteneurs, comme les autres projets.
+# Lancé par installer.sh depuis /opt/sport-suivi/app/deploy ; les secrets sont dans /opt/sport-suivi/env/.
+name: sport-suivi
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: sport-suivi-db
+    restart: unless-stopped
+    env_file: ../../env/db.env
+    # Réglages bas : 96 Mo en tout pour la base.
+    command: >
+      postgres
+      -c shared_buffers=16MB
+      -c effective_cache_size=48MB
+      -c work_mem=2MB
+      -c maintenance_work_mem=16MB
+      -c max_connections=20
+    mem_limit: 96m
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: sport-suivi-api:local
+    container_name: sport-suivi-api
+    restart: unless-stopped
+    env_file: ../../env/api.env
+    # Réseau de l'hôte : l'API écoute sur 127.0.0.1:3200 (NODE_ENV=production) et voit Nginx en local,
+    # donc « trust proxy loopback » et la limite de connexions par IP restent justes.
+    network_mode: host
+    mem_limit: 200m
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3200/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  pgdata:
+    name: sport_suivi_pgdata

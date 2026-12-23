@@ -28,13 +28,12 @@
 - Fait : proposition de séance (étape 8, MAEL-471) — GET /api/workouts/suggestion (?group=, ?rest=), accueil (accepter / changer de groupe / retirer un exercice / refuser, dernière proposition gardée hors ligne), fiche machine (dernière fois, PR, historique), /historique et /historique/:id (suppression confirmée) ; fusionné dans main
 - Fait : compte (MAEL-471) — repos réglable enregistré dans le compte (`users.rest_hours`, 48 h, utilisé par la proposition), export JSON (GET /api/me/export), suppression du compte (DELETE /api/me, mot de passe redemandé, 5 échecs / 15 min par compte, effacement en base et sur le téléphone) ; GET /api/workouts renvoie `split` et `hasPr` (3 requêtes par page) ; fusionné dans main
 - Fait : design v4 de Léa intégré sur les 7 écrans + corps 3D de Diane sur la fiche (MAEL-471, branche `feat/design`, PR 6 à relire, corrections de relecture faites) — three.js et le modèle hors du paquet de départ et du précache, chargés à la demande, corps 2D en secours ; tutoiement partout ; planches et mesures dans `docs/integration/`
-- Fait (préparé, rien exécuté) : mise en production (MAEL-472, branche `feat/deploiement`) — API sur 127.0.0.1 en production, `deploy/` (Nginx, PM2, .env exemple, base dédiée, sauvegarde 14 j, test de restauration, README pas à pas), `npm run check:csp`. Reste l'exécution par Maël
+- Fait (préparé, rien exécuté sur la VM) : mise en production (MAEL-472) — API sur 127.0.0.1 en production, `deploy/` en Docker Compose (installer/retirer, Nginx + Certbot, sauvegarde 14 j, test de restauration), `npm run check:csp`. Reste l'exécution par Maël
 - À faire : test en salle réseau coupé, mise en production
 
 ## Pour Hector (mise en production)
-- IP réelle derrière Cloudflare : Nginx `set_real_ip_from` pour chaque plage de https://www.cloudflare.com/ips/ + `real_ip_header CF-Connecting-IP;`, puis `proxy_set_header X-Forwarded-For $remote_addr;` (écraser, ne pas ajouter). Express ne fait confiance qu'à Nginx en local (`trust proxy loopback`).
-- Pare-feu : 443 ouvert aux seules IP Cloudflare, port de l'API (3000) fermé vers l'extérieur ; sinon l'en-tête CF-Connecting-IP est falsifiable.
-- `.env` de prod : `NODE_ENV=production`, `APP_ORIGIN=https://sport.mael-llado.com`. Un seul process PM2 (limites de connexion en mémoire).
+- VM : 956 Mo, Nginx 1.18 (vhosts par sous-domaine), Certbot, IP réelle Cloudflare déjà globale, autres projets en Docker, PM2 = forum (ne pas toucher). Détail et commandes : `deploy/README.md`.
+- Déploiement : Docker Compose (db postgres:17 sur 127.0.0.1:5434, api en réseau hôte sur 127.0.0.1:3200), paquet construit sur le Mac (`deploy/paquet.sh`), `deploy/installer.sh` / `retirer.sh` sur la VM. Un seul process API (limites de connexion en mémoire).
 
 ## Décisions
 - 2026-12-22 · Comptes créés par Maël, import free-exercise-db, Node/Express, Drizzle, calories+protéines en lot 2 · validé par Maël (via pilotage Claude, MAEL-462)
