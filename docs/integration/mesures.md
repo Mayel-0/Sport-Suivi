@@ -7,18 +7,18 @@
 | connexion | 390 sombre | bouton | ok (bas) | ok | ok | ok |
 | accueil | 390 sombre | aplat | ok (bas) | ok | ok | ok |
 | accueil | 390 sombre | titre | ok (bas) | ok | ok | ok |
-| accueil | 390 sombre | raison | ok | 48 → 73 px | ok | ok |
+| accueil | 390 sombre | raison | ok | ok | ok | ok |
 | accueil | 390 sombre | Au programme | ok | ok | ok | ok |
 | accueil | 390 sombre | 1re ligne | ok | ok | ok | ok |
 | accueil | 390 sombre | navigation | ok (bas) | ok | ok | ok |
 | seance | 390 sombre | aplat | ok (bas) | ok | ok | ok |
 | seance | 390 sombre | Terminer | ok | ok | ok | ok |
 | seance | 390 sombre | titre exercice | ok | 34 → 68 px | ok | ok |
-| seance | 390 sombre | bloc PR | ok | ok | ok | ok |
-| seance | 390 sombre | Série N | ok | ok | ok | ok |
-| seance | 390 sombre | champ kg | ok | ok | ok | ok |
-| seance | 390 sombre | bouton − | ok | ok | ok | ok |
-| seance | 390 sombre | Ensuite | ok | ok | ok | ok |
+| seance | 390 sombre | bloc PR | ok (bas) | ok | ok | ok |
+| seance | 390 sombre | Série N | ok (bas) | ok | ok | ok |
+| seance | 390 sombre | champ kg | ok (bas) | ok | ok | ok |
+| seance | 390 sombre | bouton − | ok (bas) | ok | ok | ok |
+| seance | 390 sombre | Ensuite | ok (bas) | ok | ok | ok |
 | seance | 390 sombre | Valider | ok (bas) | ok | ok | ok |
 | fiche | 390 sombre | aplat | ok (bas) | ok | ok | ok |
 | fiche | 390 sombre | titre | ok (bas) | ok | ok | ok |
@@ -50,18 +50,18 @@
 | connexion | 360 clair | bouton | ok (bas) | ok | ok | ok |
 | accueil | 360 clair | aplat | ok (bas) | ok | ok | ok |
 | accueil | 360 clair | titre | ok (bas) | ok | ok | ok |
-| accueil | 360 clair | raison | ok | 48 → 73 px | ok | ok |
+| accueil | 360 clair | raison | ok | ok | ok | ok |
 | accueil | 360 clair | Au programme | ok | ok | ok | ok |
 | accueil | 360 clair | 1re ligne | ok | ok | ok | ok |
 | accueil | 360 clair | navigation | ok (bas) | ok | ok | ok |
-| seance | 360 clair | aplat | ok (bas) | ok | ok | ok |
+| seance | 360 clair | aplat | ok (bas) | 150 → 144 px | ok | ok |
 | seance | 360 clair | Terminer | ok | ok | ok | ok |
 | seance | 360 clair | titre exercice | ok | 30 → 60 px | ok | ok |
-| seance | 360 clair | bloc PR | ok | ok | ok | ok |
-| seance | 360 clair | Série N | ok | ok | ok | ok |
-| seance | 360 clair | champ kg | ok | ok | ok | ok |
-| seance | 360 clair | bouton − | ok | ok | ok | ok |
-| seance | 360 clair | Ensuite | ok | ok | ok | ok |
+| seance | 360 clair | bloc PR | +25 px | ok | ok | ok |
+| seance | 360 clair | Série N | +25 px | ok | ok | ok |
+| seance | 360 clair | champ kg | +25 px | ok | ok | ok |
+| seance | 360 clair | bouton − | +25 px | ok | ok | ok |
+| seance | 360 clair | Ensuite | +25 px | ok | ok | ok |
 | seance | 360 clair | Valider | ok (bas) | ok | ok | ok |
 | fiche | 360 clair | aplat | ok (bas) | ok | ok | ok |
 | fiche | 360 clair | titre | ok (bas) | ok | ok | ok |

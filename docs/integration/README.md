@@ -22,8 +22,8 @@ Captures prises sur l'app réelle : back et base PostgreSQL locale, compte de te
 
 Écarts restants (14), tous expliqués :
 
-- **Données réelles plus longues** : la raison de la proposition tient sur deux lignes (« Dos / biceps : pas travaillé depuis 14 jours · complément… »). Le nom d'exercice de la séance (« Tirage vertical prise large ») passe aussi sur deux lignes, sans sortir de l'en-tête.
-- **Ajouts à valider par Léa** : sur la fiche, une ligne « 1RM estimé » dans le bloc PR (règle du projet, déjà affichée avant). Elle a aussi une ligne matériel et nom anglais sous les repères (déjà affichés avant). L'historique descend de 60 px.
+- **Données réelles plus longues** : la raison de la proposition ne répète plus le groupe (« Pas travaillé depuis 13 jours »). Un nom d'exercice sur deux lignes (« Tirage vertical prise large », à 360 px) fait grandir l'en-tête rouge : le contenu descend de 25 px au lieu de passer sous les pointillés.
+- **Ajouts à valider par Léa** : sur la fiche, une ligne « 1RM estimé » dans le bloc PR (règle du projet, déjà affichée avant). Elle a aussi une ligne matériel sous les repères (le nom anglais est retiré). La colonne Principal / Secondaires reste sur fond uni, sans points rouges. L'historique descend de 60 px.
 - **Sans effet visible** : la couleur de texte héritée par l'aplat rouge du catalogue et de l'historique. Le filtre « Pecs » est enfoncé dans la maquette, alors qu'aucun filtre n'est choisi à l'arrivée dans l'app.
 
 ## Refaire les captures
