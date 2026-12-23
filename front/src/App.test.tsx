@@ -117,7 +117,19 @@ describe('connexion', () => {
 
 describe('profil', () => {
   it('déconnecte et renvoie vers /login', async () => {
-    loggedIn({ 'POST /api/auth/logout': { status: 204 } });
+    // Comme le vrai serveur : après la déconnexion, /api/me répond 401 (sinon la page de
+    // connexion, si elle relit le compte, renvoie à l'accueil : test instable, une fois sur six).
+    let session = true;
+    mockApi({
+      'GET /api/health': { status: 200, body: { status: 'ok', db: 'ok' } },
+      get 'GET /api/me'() {
+        return session ? { status: 200, body: ME } : { status: 401, body: { error: 'Non connecté' } };
+      },
+      get 'POST /api/auth/logout'() {
+        session = false;
+        return { status: 204 };
+      },
+    });
     const router = renderAt('/profil');
     expect(await screen.findByText('mael@test.fr')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
