@@ -10,7 +10,7 @@ Pour voir les maquettes : `python3 -m http.server 8791 --bind 127.0.0.1` dans ce
 |---|---|---|
 | `fiche-machine.html` | Fiche machine | `?nom=long` (nom de 33 signes), `?secours=1` (corps 2D) |
 | `seance.html` | Séance en cours | `?etat=pr`, `?etat=hors-ligne`, `?etat=envoi-arrete`, `?etat=echauffement`, `?etat=corriger`, `?etat=ajouter` |
-| `accueil.html` | Accueil | `?etat=reprendre` (séance en pause) |
+| `accueil.html` | Accueil | `?etat=reprendre` (séance en pause), `?etat=choisir` (aucun historique) |
 | `connexion.html` | Connexion | `?etat=erreur` |
 | `catalogue.html` | Catalogue | `?etat=vide` (recherche sans résultat) |
 | `historique.html` | Historique | `?etat=vide` (aucune séance) |
@@ -60,6 +60,8 @@ Une seule fonction, réglée écran par écran : où l'aplat rouge s'arrête (`-
 - **Même scène que la fiche**, en 2D pour s'ouvrir tout de suite : le corps de face et de dos montre ce que la séance proposée travaille, le groupe est en titre dans le rouge, la raison juste dessous (« Pas travaillé depuis 6 jours ») et le nombre d’exercices (pas de durée : le serveur ne la calcule pas). Les corps sont calés en bas de leur zone, pieds sur l’ombre en points. « Changer » ouvre le choix du groupe en un geste.
 - **Au programme** : les exercices proposés avec la dernière performance, « Première fois » sinon. Puis la dernière séance.
 - **Séance en pause.** Elle remplace la proposition : même scène, « En pause, 2 exercices sur 5 », bouton « Reprendre la séance » à la place de « Commencer », « Terminer sans reprendre » à côté.
+
+- **Sans historique** (`?etat=choisir`) : titre « Quel groupe ? » (2 lignes à 360 px, espace insécable avant le point d'interrogation), « Première séance » dessous, puis les 4 groupes en gros boutons. « Quel groupe aujourd'hui ? » prenait 4 lignes dans la colonne de 150 px. Règle pour les titres de la scène : 2 lignes au plus ; au-delà de 14 signes, passer à 1,75 rem comme les noms longs de la fiche.
 
 ## Connexion
 

@@ -36,6 +36,10 @@
   /* Séance en pause : elle passe avant la proposition */
   .pause { position: relative; z-index: 4; display: grid; gap: 8px; padding: 0 16px 4px; }
   .pause .btn { width: 100%; background: var(--c-surface-2); color: var(--c-encre); }
+  /* Sans historique : 4 groupes en grille, gros boutons pleins */
+  .groupes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 16px 16px 20px; }
+  .groupes h2 { grid-column: 1 / -1; font: 600 1.25rem/1.2 var(--f-chiffres); }
+  .groupes .btn { min-height: 64px; background: var(--c-surface-2); color: var(--c-encre); font: 600 1.25rem/1.1 var(--f-chiffres); }
   @media (max-height: 800px) { .scene { height: 356px; --rouge: 164px; } .scene__pourquoi { margin-top: 28px; } }
   @media (max-width: 370px) { .scene h1 { font-size: 2.25rem; } }
 </style>
@@ -86,6 +90,8 @@
 
   /* ?etat=reprendre : une séance a été mise en pause, elle passe en premier. */
   const pause = etat === "reprendre";
+  /* ?etat=choisir : premier lancement, pas de proposition. Titre court : 2 lignes au plus dans la colonne (150 px à 360). */
+  const choisir = etat === "choisir";
   const corps = $("corps");
   if (pause) {
     Object.assign(corps.dataset, { principal: "Chest", secondaires: "Shoulders Triceps", vues: "face" });
@@ -95,6 +101,15 @@
     $("pause").innerHTML = `<div class="pause"><button class="btn" type="button">Terminer sans reprendre</button></div>`;
     $("titre-prog").textContent = "Reste à faire";
     $("action").textContent = "Reprendre la séance";
+  } else if (choisir) {
+    corps.dataset.principal = ""; corps.dataset.secondaires = "";
+    corps.setAttribute("aria-label", "Corps de face et de dos, aucun muscle choisi");
+    $("texte").innerHTML = `<h1 id="titre">Quel groupe&nbsp;?</h1>
+      <p class="scene__pourquoi">Première séance</p><p class="scene__detail">Choisis, l'app proposera la suite.</p>`;
+    document.querySelector(".programme").outerHTML = `<section class="groupes" aria-labelledby="titre-groupes"><h2 id="titre-groupes">Groupe du jour</h2>
+      ${["Pecs et triceps", "Dos et biceps", "Jambes", "Épaules et abdos"].map((g) => `<button class="btn" type="button">${g}</button>`).join("")}</section>`;
+    document.querySelector(".derniere").remove();
+    $("action").parentElement.remove();
   } else {
     Object.assign(corps.dataset, { principal: "Back", secondaires: "Biceps Forearms" });
     corps.setAttribute("aria-label", "Corps de face et de dos : dos en rouge vif, biceps et avant-bras en rouge foncé");
@@ -106,7 +121,7 @@
   const exos = pause
     ? [["Écarté à la poulie", "15 kg × 12"], ["Dips", "PDC × 10"], ["Extension triceps poulie", "25 kg × 12"]]
     : [["Tirage vertical", "55 kg × 10"], ["Rowing machine", "50 kg × 10"], ["Tirage horizontal", "45 kg × 12"], ["Curl pupitre", "20 kg × 10"], ["Curl marteau", null]];
-  $("programme").innerHTML = exos.map(([n, p]) => `<li><span>${n}</span>${p ? `<b>${p}</b>` : '<span class="nouveau">Première fois</span>'}</li>`).join("");
+  if (!choisir) $("programme").innerHTML = exos.map(([n, p]) => `<li><span>${n}</span>${p ? `<b>${p}</b>` : '<span class="nouveau">Première fois</span>'}</li>`).join("");
 
   /* Trame de la fiche : longue à gauche derrière le corps, courte sous le texte, ombre sous les pieds. */
   const dessiner = () => pointiller($("trame"), {
