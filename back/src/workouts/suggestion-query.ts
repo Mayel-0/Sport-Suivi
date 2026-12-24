@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, exists, inArray, isNotNull, sql } from 'drizzle-orm';
 import { lastPerformances, listExercises, portionsOf } from '../catalog/exercises.js';
+import { pictoOf, type PictoId } from '../catalog/pictos.js';
 import type { StatSet } from './stats.js';
 import type { MuscleSlug } from '../catalog/reference.js';
 import type { Db } from '../db/client.js';
@@ -33,7 +34,7 @@ export interface Suggestion {
   allRecent: boolean;
   restHours: number;
   /** Avec la meilleure série de la dernière séance terminée où l'exercice a été fait. */
-  exercises: (SuggestedExercise & { last: StatSet | null })[];
+  exercises: (SuggestedExercise & { last: StatSet | null; picto: PictoId | null })[];
   splits: { slug: SplitSlug; name: string; lastWorkedAt: Date | null }[];
 }
 
@@ -86,6 +87,13 @@ export async function doneExercises(db: Db, workoutIds: string[]): Promise<Map<s
   return new Map([...byWorkout].map(([id, list]) => [id, [...list.values()].map((e) => ({ ...e, portions: primaryPortions(e.exerciseId) }))]));
 }
 
+/** Pictogrammes de ces exercices (une requête). */
+export async function pictosOf(db: Db, ids: number[]): Promise<Map<number, PictoId | null>> {
+  if (!ids.length) return new Map();
+  const rows = await db.select({ id: exercises.id, sourceId: exercises.sourceId }).from(exercises).where(inArray(exercises.id, ids));
+  return new Map(rows.map((r) => [r.id, pictoOf(r.sourceId)]));
+}
+
 /** Dernières séances terminées du compte, la plus récente en premier. Deux requêtes, pas de N+1. */
 async function loadHistory(db: Db, userId: string): Promise<PastWorkout[]> {
   const recent = await db
@@ -122,12 +130,12 @@ export async function workoutSuggestion(db: Db, userId: string, options: Suggest
     ),
   );
   const chosen = chooseExercises(choice.split, history, catalog);
-  const last = await lastPerformances(db, userId, chosen);
+  const [last, pictos] = await Promise.all([lastPerformances(db, userId, chosen), pictosOf(db, chosen.map((e) => e.id))]);
   return {
     ...base,
     status: 'suggested',
     split: { slug: choice.split.slug, name: choice.split.name, muscles: choice.split.muscles },
     allRecent: choice.allRecent,
-    exercises: chosen.map((e) => ({ ...e, last: last.get(e.id) ?? null })),
+    exercises: chosen.map((e) => ({ ...e, last: last.get(e.id) ?? null, picto: pictos.get(e.id) ?? null })),
   };
 }

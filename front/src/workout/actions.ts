@@ -70,6 +70,11 @@ export async function rememberMachineCount(machineCount: number): Promise<void> 
   await transact((s) => ({ ...s, machineCount }));
 }
 
+/** Onglet de départ retenu pour la prochaine ouverture. */
+export async function rememberDepartMode(departMode: NonNullable<LocalState['departMode']>): Promise<void> {
+  await transact((s) => ({ ...s, departMode }));
+}
+
 export const addExercise = (exercise: Pick<Exercise, 'id' | 'name' | 'kind'>) =>
   apply((w) => {
     const id = newId();

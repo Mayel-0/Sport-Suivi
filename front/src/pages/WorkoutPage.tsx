@@ -10,6 +10,7 @@ import { Trame } from '../ui/Trame';
 import type { TrameOptions } from '../ui/dessinTrame';
 import { abandonWorkout, addExercise, finishWorkout, removeExercise, removeSet, rememberStats, resumeServerWorkout } from '../workout/actions';
 import { AddExerciseSheet } from '../workout/AddExerciseSheet';
+import { ChoixMachine } from '../workout/ChoixMachine';
 import { ConfirmButton } from '../workout/ConfirmButton';
 import { FinishSheet } from '../workout/FinishSheet';
 import { formatDay, formatSet } from '../workout/format';
@@ -115,7 +116,8 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
           </button>
         </div>
         <div className="entete__exo">
-          <h1>{current?.name ?? 'Séance en cours'}</h1>
+          <h1>{current?.name ?? 'Liste vide'}</h1>
+          {count === 0 && <p>0 machine</p>}
           {count > 1 && (
             <p>
               {position + 1} sur {count}
@@ -170,17 +172,12 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
           </div>
         </ExerciseBlock>
       ) : (
-        <>
-          <p className="etat">Ajoute un premier exercice pour commencer.</p>
-          <Bas
-            nav={false}
-            action={
-              <button className="btn btn--action" type="button" onClick={() => setSheet('add')}>
-                Ajouter un exercice
-              </button>
-            }
-          />
-        </>
+        // Séance perso vide (seance.html, « perso-vide ») : rien n'est proposé, le choix de la première machine est la page.
+        <section className="choisir" aria-labelledby="choisir-titre">
+          <h2 id="choisir-titre">Première machine</h2>
+          <p>Choisis-la, fais tes séries. À la fin, tu ajoutes la suivante ou tu termines.</p>
+          <ChoixMachine excludeIds={[]} onAdd={(e) => void add(e)} />
+        </section>
       )}
 
       {deleting && (
@@ -191,7 +188,7 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
           </button>
         </div>
       )}
-      {sheet === 'add' && <AddExerciseSheet currentExerciseId={current?.exerciseId} onAdd={(e) => void add(e)} onClose={() => setSheet(null)} />}
+      {sheet === 'add' && <AddExerciseSheet excludeIds={workout.exercises.map((e) => e.exerciseId)} onAdd={(e) => void add(e)} onClose={() => setSheet(null)} />}
       {sheet === 'finish' && (
         <FinishSheet
           onClose={() => setSheet(null)}

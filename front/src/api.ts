@@ -97,6 +97,21 @@ export interface Muscle {
 
 export type ExerciseKind = 'weighted' | 'bodyweight';
 
+/** Pictogrammes de Léa (back/src/catalog/pictos.ts) ; null = repli neutre. */
+export type PictoId =
+  | 'presse-pectorale'
+  | 'ecarte'
+  | 'tirage-vertical'
+  | 'tirage-horizontal'
+  | 'presse-cuisses'
+  | 'leg-extension'
+  | 'poulie-triceps'
+  | 'curl'
+  | 'dips'
+  | 'developpe-couche'
+  | 'developpe-epaules'
+  | 'abdos';
+
 export interface Exercise {
   id: number;
   name: string;
@@ -109,6 +124,7 @@ export interface Exercise {
   secondaryMuscles: Muscle[];
   /** Faisceaux (épaule avant, dos en largeur…), seulement pour les exercices revus. */
   portions: { slug: string; name: string; role: 'primary' | 'secondary' }[];
+  picto?: PictoId | null;
   /** Liste seulement : meilleure série de la dernière séance terminée sur cet exercice. */
   last?: SetValues | null;
 }
@@ -194,6 +210,6 @@ export interface Suggestion {
   allRecent: boolean;
   restHours: number;
   /** last : meilleure série de la dernière séance où l'exercice a été fait. */
-  exercises: { id: number; name: string; kind: ExerciseKind; alreadyDone: boolean; last: SetValues | null }[];
+  exercises: { id: number; name: string; kind: ExerciseKind; alreadyDone: boolean; last: SetValues | null; picto?: PictoId | null }[];
   splits: { slug: SplitSlug; name: string; lastWorkedAt: string | null }[];
 }

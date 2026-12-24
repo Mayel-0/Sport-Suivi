@@ -15,7 +15,16 @@ $titre-colonne: calc(11.8vw - 4px);
   .scene .corps { position: absolute; left: 4px; top: calc(var(--haut) + 9px); bottom: 8px; height: auto; width: 53%; z-index: 2; gap: 2px; }
   .scene .corps__figure { flex: 1; min-width: 0; }
   .scene .corps__vue { width: 100%; height: 100%; }
-  .scene__texte { display: contents; }
+  .scene__texte, .scene__inerte { display: contents; }
+  // Onglets de départ (depart.html) : en haut de l'aplat, le titre et le corps descendent d'autant.
+  .scene__onglets { grid-area: 1 / 1 / 2 / -1; align-self: start; position: relative; z-index: 4; padding-top: calc(var(--haut) + 4px); }
+  .scene__onglets .modes { margin-top: 0; }
+  .scene--onglets { --rouge: #{rouge(224px)}; min-height: #{rouge(404px)}; }
+  .scene--onglets h1 { padding-top: calc(var(--haut) + 64px); }
+  .scene--onglets .corps { top: calc(var(--haut) + 77px); }
+  // Perso et Mes séances : pas de corps, le texte prend toute la largeur, la liste remonte.
+  .scene--courte { --rouge: #{rouge(196px)}; min-height: #{rouge(232px)}; grid-template-columns: 0 minmax(0, 1fr); }
+  .scene--courte .scene__texte > * { margin-left: 16px; }
   .scene__texte > * { grid-column: 2; margin-right: 16px; position: relative; z-index: 3; }
   .scene h1 { grid-row: 1; min-height: var(--rouge); padding: var(--haut) 0 14px; display: flex; flex-direction: column; justify-content: flex-end; color: var(--c-sur-rouge); font: 700 min(2.5rem, #{$titre-colonne})/.94 var(--f-chiffres); overflow-wrap: break-word; }
   .scene__pourquoi { margin-top: 34px; font: 600 1.375rem/1.1 var(--f-chiffres); }
@@ -25,7 +34,8 @@ $titre-colonne: calc(11.8vw - 4px);
   .programme { padding: 16px 16px 8px; }
   .programme h2, .derniere h2 { font: 600 1.25rem/1.2 var(--f-chiffres); margin-bottom: 4px; }
   .programme li { display: flex; align-items: center; gap: 12px; min-height: 52px; border-top: 1px solid var(--c-filet); }
-  .programme li > span:first-child { flex: 1; font-weight: 500; }
+  .programme li { min-height: 72px; }
+  .programme li > span:not(.picto):first-of-type { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
   .programme li b { font: 600 1.25rem/1 var(--f-chiffres); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .programme .nouveau { font: 500 .9375rem/1 var(--f-texte); color: var(--c-encre-2); }
   .programme .btn-ico { margin-right: -12px; color: var(--c-encre-2); }
@@ -56,5 +66,9 @@ $titre-colonne: calc(11.8vw - 4px);
 @media (max-height: 800px) {
   .ecran-accueil .scene { --rouge: #{rouge(164px)}; min-height: #{rouge(356px)}; }
   .ecran-accueil .scene__pourquoi { margin-top: 28px; }
+  .ecran-accueil .scene--onglets { --rouge: #{rouge(212px)}; min-height: #{rouge(376px)}; }
+  .ecran-accueil .scene--courte { --rouge: #{rouge(196px)}; min-height: #{rouge(232px)}; }
 }
+// Titre pleine largeur (Séance perso, Mes séances) : la limite de colonne ne s'applique pas.
+.ecran-accueil .scene--courte h1 { font-size: 2.5rem; }
 @media (max-width: 370px) { .ecran-accueil .scene h1 { font-size: min(2.25rem, #{$titre-colonne}); } }

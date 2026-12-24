@@ -54,7 +54,17 @@ describe.skipIf(!testDbUrl)('catalogue', () => {
       isCustom: false,
       primaryMuscles: [{ slug: 'chest', name: 'Pectoraux' }],
       secondaryMuscles: [{ slug: 'shoulders', name: 'Épaules' }],
+      picto: 'ecarte',
     });
+    // Exercice sans dessin relu : pas de picto (repli neutre côté front, jamais un dessin faux).
+    expect(res.body.items.find((e: { name: string }) => e.name === 'Svend Press').picto).toBeNull();
+  });
+
+  it('filtre sur plusieurs muscles : l’un d’eux suffit (groupe « Dos » de la feuille d’ajout)', async () => {
+    const res = await mael.get('/api/exercises?muscle=lats,traps,lower_back');
+    expect(names(res)).toEqual(['Tirage horizontal à la poulie']);
+    expect(names(await mael.get('/api/exercises?muscle=chest,quads'))).toHaveLength(4);
+    expect((await mael.get('/api/exercises?muscle=chest,pecs')).status).toBe(400);
   });
 
   it('filtre par matériel et pagine', async () => {

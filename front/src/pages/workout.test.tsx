@@ -79,8 +79,7 @@ async function startAndAddPecDeck(startLabel = 'Commencer une séance') {
   const start = await screen.findByRole('button', { name: startLabel });
   await waitFor(() => expect(start).toBeEnabled()); // données locales lues
   fireEvent.click(start);
-  await screen.findByRole('heading', { level: 1, name: 'Séance en cours' });
-  fireEvent.click(screen.getByRole('button', { name: 'Ajouter un exercice' }));
+  await screen.findByRole('heading', { level: 1, name: 'Liste vide' });
   fireEvent.change(screen.getByLabelText('Chercher'), { target: { value: 'pec' } });
   fireEvent.click(await screen.findByRole('button', { name: 'Ajouter Pec deck (butterfly)' }));
   return screen.findByRole('region', { name: 'Pec deck (butterfly)' });
@@ -140,6 +139,9 @@ describe('séance en cours sans réseau', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
     fireEvent.click(block.getByRole('button', { name: 'Ajouter une machine' }));
     expect(await screen.findByLabelText('Chercher')).toBeInTheDocument();
+    // Machine déjà dans la séance (ajoutée à la main) : jamais reproposée.
+    expect(await screen.findByText('Aucune machine trouvée.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ajouter Pec deck (butterfly)' })).toBeNull();
   });
 
   it('une séance saisie réseau coupé arrive une seule fois, dans l’ordre, quand le réseau revient', async () => {

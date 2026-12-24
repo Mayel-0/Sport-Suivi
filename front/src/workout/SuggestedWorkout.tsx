@@ -2,9 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { ApiError, apiGet, loadErrorText, NetworkError, type SplitSlug, type Suggestion } from '../api';
 import { Scene } from '../pages/Scene';
+import { DepartPanneau } from './Depart';
 import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
 import { Icon } from '../ui/Icon';
+import { Picto } from '../ui/Picto';
 import { Sq, StatutChargement, useModeSquelette, ZoneSquelette } from '../ui/Squelette';
 import { Segments } from '../ui/Segments';
 import { rememberMachineCount, rememberSuggestion } from './actions';
@@ -56,6 +58,8 @@ interface SuggestedWorkoutProps {
   after?: ReactNode;
   /** Ce qui arrive sous la scène (children) se charge encore : gabarit jusque-là, rien ne pousse le programme après coup. */
   attendre?: boolean;
+  /** Onglets de départ, dans l'aplat rouge. */
+  onglets: ReactNode;
 }
 
 /** Proposition reçue du serveur ; sans réseau, la dernière reçue (groupe proposé seulement). */
@@ -81,7 +85,7 @@ function useSuggestion(group: SplitSlug | undefined, local: LocalState | null | 
  * Prochaine séance proposée, en scène sur l'accueil. Chaque choix tient en un geste : l'accepter,
  * changer de groupe, retirer un exercice, ou partir en séance libre.
  */
-export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting, children, after, attendre = false }: SuggestedWorkoutProps) {
+export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting, children, after, attendre = false, onglets }: SuggestedWorkoutProps) {
   const [group, setGroup] = useState<SplitSlug>();
   const [removed, setRemoved] = useState<number[]>([]);
   const [changing, setChanging] = useState(false);
@@ -98,9 +102,10 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
   if (!loading && !recue) {
     return (
       <>
-        <Scene muscles={[]}>
+        <Scene muscles={[]} onglets={onglets}>
           <h1 id="accueil-titre">Proposition indisponible</h1>
         </Scene>
+        <DepartPanneau mode="proposee">
         {children}
         <div className="accueil__alerte">
             <Alerte
@@ -117,6 +122,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
             </Alerte>
           </div>
         {after}
+        </DepartPanneau>
         <Bas action={free} />
       </>
     );
@@ -142,7 +148,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
 
   return (
     <ZoneSquelette value={mode}>
-      <Scene muscles={factice ? [] : (split?.muscles ?? [])} inert={factice}>
+      <Scene muscles={factice ? [] : (split?.muscles ?? [])} inert={factice} onglets={onglets}>
         <h1 id="accueil-titre">
           <Sq rouge>{split ? split.name : 'Quel groupe\u00a0?'}</Sq>
         </h1>
@@ -161,6 +167,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
           </button>
         )}
       </Scene>
+      <DepartPanneau mode="proposee">
       <StatutChargement mode={mode} libelle="Chargement de la séance proposée" />
       {offline && (
         <p className="info" role="status">
@@ -190,9 +197,6 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
               </button>
             ))}
           </div>
-          <button className="lien" type="button" onClick={onFree} disabled={starting}>
-            Séance libre, sans proposition
-          </button>
         </div>
       )}
 
@@ -212,6 +216,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
             <ol key={factice ? 'gabarit' : 'liste'}>
               {exercises.map((e) => (
                 <li key={e.id}>
+                  <Picto id={factice ? null : e.picto} />
                   <span>
                     <Sq>{e.name}</Sq>
                   </span>{' '}
@@ -238,6 +243,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
       )}
       {/* Sans proposition gardée, le gabarit n'a pas le bon nombre de lignes : la dernière séance attend la vraie. */}
       {local && (!factice || gabarit !== SUGGESTION_FACTICE) && after}
+      </DepartPanneau>
       <Bas
         action={
           split && (

@@ -13,7 +13,12 @@ const QUERY_MAX = 80;
 
 const listQuerySchema = z.object({
   q: z.string().trim().max(QUERY_MAX).optional(),
-  muscle: z.enum(MUSCLE_SLUGS).optional(),
+  // « chest » ou « lats,traps,lower_back » (filtre par groupe de la feuille d'ajout).
+  muscle: z
+    .string()
+    .transform((s) => s.split(','))
+    .pipe(z.array(z.enum(MUSCLE_SLUGS)).min(1).max(MUSCLE_SLUGS.length))
+    .optional(),
   equipment: z.enum(EQUIPMENT_CODES).optional(),
   limit: z.coerce.number().int().min(1).max(PAGE_MAX).default(PAGE_DEFAULT),
   offset: z.coerce.number().int().min(0).default(0),
