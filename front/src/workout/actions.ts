@@ -1,4 +1,5 @@
 import type { Exercise, ExerciseStats, SavedExercise, SavedWorkout, SetValues, Suggestion, Workout } from '../api';
+import { insecables } from './format';
 import { cible, type RefaireChoix } from './refaire';
 import { flush } from './sync';
 import { transact, type LocalState, type LocalWorkout, type Op } from './store';
@@ -201,7 +202,7 @@ export const deleteSaved = (id: string): Promise<void> =>
 
 /** Refaire une séance gardée : ses machines dans l'ordre, chacune avec sa cible (Plus, Pareil, Moins). */
 export async function startSavedWorkout(saved: SavedWorkout, choix: RefaireChoix): Promise<LocalWorkout> {
-  const workout = await startWorkout({ name: saved.name, muscles: [] }, saved.id);
+  const workout = await startWorkout({ name: insecables(saved.name), muscles: [] }, saved.id);
   for (const e of saved.exercises) {
     await addExercise({ id: e.exerciseId, name: e.name, kind: e.kind, picto: e.picto }, cible(e, choix) ?? undefined);
   }

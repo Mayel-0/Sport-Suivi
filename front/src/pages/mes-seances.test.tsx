@@ -72,12 +72,12 @@ describe('mes séances', () => {
     expect(feuille.getByRole('radio', { name: 'Plus' })).toHaveAttribute('aria-checked', 'true');
     const ligne = (nom: string) => feuille.getByText(nom).closest('li')!;
     expect(ligne('Pec deck (butterfly)')).toHaveTextContent('Dernière fois 40 kg × 10');
-    expect(ligne('Pec deck (butterfly)')).toHaveTextContent('42,5 kg × 10+2,5 kg'); // cran 6 % de la charge
-    expect(ligne('Curl pupitre')).toHaveTextContent('20 kg × 11+1 rep'); // cran 25 % : une rep de plus
-    expect(ligne('Dips')).toHaveTextContent('9 reps+1 rep');
+    expect(ligne('Pec deck (butterfly)')).toHaveTextContent('42,5 kg × 10 +2,5 kg'); // cran 6 % de la charge
+    expect(ligne('Curl pupitre')).toHaveTextContent('20 kg × 11 +1 rep'); // cran 25 % : une rep de plus
+    expect(ligne('Dips')).toHaveTextContent('9 reps +1 rep');
 
     fireEvent.click(feuille.getByRole('radio', { name: 'Moins' }));
-    expect(ligne('Pec deck (butterfly)')).toHaveTextContent('37,5 kg × 10−2,5 kg');
+    expect(ligne('Pec deck (butterfly)')).toHaveTextContent('37,5 kg × 10 −2,5 kg');
     fireEvent.click(feuille.getByRole('radio', { name: 'Plus' }));
     fireEvent.click(feuille.getByRole('button', { name: 'Commencer' }));
 

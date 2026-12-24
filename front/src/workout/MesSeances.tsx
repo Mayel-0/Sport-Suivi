@@ -11,7 +11,7 @@ import { createSaved, deleteSaved, rememberSaved, updateSaved } from './actions'
 import { ChoixMachine } from './ChoixMachine';
 import { ConfirmButton } from './ConfirmButton';
 import { DepartPanneau, type DepartMode } from './Depart';
-import { formatSet } from './format';
+import { formatSet, insecables } from './format';
 import { cible, NOTE_REFAIRE, type RefaireChoix } from './refaire';
 import type { LocalState } from './store';
 
@@ -71,7 +71,7 @@ export function MesSeances({ local, onglets, mode, onStart, starting, children }
   const rang = (s: SavedWorkout) => (
     <li key={s.id} className="seance-gardee">
       <span className="seance-gardee__nom">
-        {s.name}
+        {insecables(s.name)}{' '}
         <small>{detail(s)}</small>
       </span>
       <span className="seance-gardee__actions">
@@ -141,7 +141,7 @@ export function MesSeances({ local, onglets, mode, onStart, starting, children }
 function RefaireSheet({ saved, starting, onClose, onStart }: { saved: SavedWorkout; starting: boolean; onClose: () => void; onStart: (choix: RefaireChoix) => void }) {
   const [choix, setChoix] = useState<RefaireChoix>('plus');
   return (
-    <Feuille titre={`Refaire «\u00a0${saved.name}\u00a0»`} onFermer={onClose}>
+    <Feuille titre={`Refaire «\u00a0${insecables(saved.name)}\u00a0»`} onFermer={onClose}>
       <p className="feuille__note">{saved.lastDoneAt ? `Dernière fois le ${jour(saved.lastDoneAt)}` : 'Pas encore faite : les scores viennent de chaque machine.'}</p>
       <Segments options={CHOIX} value={choix} onChange={setChoix} label="Par rapport à la dernière fois" />
       <p className="feuille__note">{NOTE_REFAIRE[choix]}</p>
@@ -165,12 +165,12 @@ function MachineCible({ exercise, choix }: { exercise: SavedExercise; choix: Ref
     <li className="machine">
       <Picto id={exercise.picto} />
       <span className="machine__nom">
-        {exercise.name}
+        {exercise.name}{' '}
         <small>{exercise.last ? `Dernière fois ${formatSet(exercise.last, exercise.kind)}` : 'Première fois'}</small>
-      </span>
+      </span>{' '}
       {target && (
         <b className="machine__perf">
-          {formatSet(target, exercise.kind)}
+          {formatSet(target, exercise.kind)}{' '}
           <small>{target.change}</small>
         </b>
       )}

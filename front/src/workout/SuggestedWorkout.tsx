@@ -220,6 +220,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
                   <Picto id={factice ? null : e.picto} />
                   <span>
                     <Sq>{e.name}</Sq>
+                    {e.why && ' '}
                     {e.why && (
                       <small>
                         <Sq>{e.why}</Sq>

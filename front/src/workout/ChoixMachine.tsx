@@ -68,7 +68,7 @@ export function ChoixMachine({ excludeIds, onAdd }: ChoixMachineProps) {
               <li key={nom} className="machine">
                 <Picto />
                 <span className="machine__nom">
-                  <Sq>{nom}</Sq>
+                  <Sq>{nom}</Sq>{' '}
                   <small>
                     <Sq>Grand dorsal</Sq>
                   </small>
@@ -97,9 +97,9 @@ function Liste({ titre, items, onAdd }: { titre: string; items: Exercise[]; onAd
             <button className="machine" type="button" onClick={() => onAdd(exercise)} aria-label={`Ajouter ${exercise.name}`}>
               <Picto id={exercise.picto} />
               <span className="machine__nom">
-                {exercise.name}
+                {exercise.name}{' '}
                 <small>{exercise.primaryMuscles.map((m) => NOM_COURT[m.slug] ?? m.name).join(', ') || exercise.equipmentName}</small>
-              </span>
+              </span>{' '}
               {exercise.last ? (
                 <b className="machine__perf">{formatSet(exercise.last, exercise.kind)}</b>
               ) : (
