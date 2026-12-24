@@ -1,0 +1,1 @@
+ALTER TABLE "sets" ADD COLUMN "drops" jsonb DEFAULT '[]'::jsonb NOT NULL;

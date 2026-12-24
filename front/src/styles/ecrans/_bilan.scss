@@ -1,0 +1,67 @@
+@use '../tokens' as *;
+
+// Bilan de fin de séance (maquette bilan.html, v5). Muscles travaillés en rouge, d'autant plus soutenu
+// qu'ils l'ont été sur plus de machines ; gris = pas travaillé. Le nombre est toujours écrit à côté.
+:root, [data-theme="sombre"] { --b-1: #6e2c25; --b-2: #a3241a; --b-3: #d8251b; --b-4: #ff3b2f; }
+[data-theme="clair"] { --b-1: #efb3ab; --b-2: #e2685d; --b-3: #c8191f; --b-4: #9e0f12; }
+
+.corps__muscle--b1 { fill: var(--b-1); }
+.corps__muscle--b2 { fill: var(--b-2); }
+.corps__muscle--b3 { fill: var(--b-3); }
+.corps__muscle--b4 { fill: var(--b-4); }
+.teinte { display: block; border-radius: 3px; }
+.teinte--0 { background: var(--m-neutre); }
+.teinte--1 { background: var(--b-1); }
+.teinte--2 { background: var(--b-2); }
+.teinte--3 { background: var(--b-3); }
+.teinte--4 { background: var(--b-4); }
+
+.ecran-bilan {
+  display: flex; flex-direction: column; flex: 1;
+
+  .tete { --rouge: #{rouge(176px)}; }
+  .tete h1 { font-size: 2.5rem; }
+  .tete p { position: relative; padding: 6px 16px 0; color: var(--c-sur-rouge-2); font-weight: 500; }
+  .tete .marque-or { margin-top: 4px; }
+
+  .muscles { padding: 14px 16px 4px; }
+  .muscles h2 { font: 600 1.25rem/1.2 var(--f-chiffres); }
+  .carte { height: 280px; margin-top: 10px; }
+  .carte .corps { display: flex; justify-content: center; gap: 8px; height: 100%; }
+  .carte .corps__figure { grid-template-rows: 1fr auto; gap: 4px; }
+  .carte figcaption { font-size: .8125rem; color: var(--c-encre-2); }
+
+  // Échelle : le nombre est écrit sous chaque couleur, la couleur ne porte jamais l'information seule.
+  .echelle { margin-top: 12px; }
+  .echelle p { font: 500 .9375rem/1.2 var(--f-texte); color: var(--c-encre-2); margin-bottom: 6px; }
+  .echelle ol { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+  .echelle li { display: grid; gap: 4px; text-align: center; font: 600 .9375rem/1.1 var(--f-chiffres); }
+  .echelle .teinte { height: 14px; }
+
+  .detail { padding: 10px 16px 0; }
+  .detail li { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 10px; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--c-filet); }
+  .detail .teinte { width: 14px; height: 14px; }
+  .detail span { font-weight: 500; min-width: 0; }
+  .detail small { display: block; font-weight: 400; font-size: .9375rem; color: var(--c-encre-2); }
+  .detail b { font: 600 1.25rem/1 var(--f-chiffres); white-space: nowrap; }
+  .detail .oublie { color: var(--c-encre-2); }
+  .detail__note { padding: 6px 0 0; color: var(--c-encre-2); }
+
+  .complement { padding: 4px 12px; }
+  .complement .lien { color: var(--c-encre-2); font-size: .9375rem; }
+
+  .trophees { margin: 14px 16px 20px; padding: 12px 16px 6px; border-radius: 10px; }
+  .trophees h2 { display: flex; align-items: center; gap: 6px; color: var(--c-or); font: 600 1.0625rem/1.2 var(--f-texte); }
+  .trophees h2 .ico { width: 16px; height: 16px; fill: currentColor; stroke: none; }
+  .trophees li { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 48px; padding: 6px 0; border-top: 1px solid rgb(232 205 140 / .22); }
+  .trophees li:first-child { border-top: 0; }
+  .trophees li span { font-weight: 500; min-width: 0; }
+  .trophees li small { display: block; color: var(--c-or-texte); font-size: .875rem; }
+  .trophees li b { color: var(--c-or); font: 700 1.75rem/1 var(--f-chiffres); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  .bas__action { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+  .garder { min-height: 64px; padding: 0 14px; background: var(--c-surface-2); color: var(--c-encre); }
+  .garder[aria-pressed="true"] .ico { fill: currentColor; }
+  .etat { padding: 16px; }
+}
+@media (max-width: 370px) { .ecran-bilan .carte { height: 270px; } }

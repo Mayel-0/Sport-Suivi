@@ -64,6 +64,27 @@
       "when": 1798071439130,
       "tag": "0008_mes_seances",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798111700534,
+      "tag": "0009_serie_degressive",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798112025969,
+      "tag": "0010_type_de_series",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798115223947,
+      "tag": "0011_cran_machine",
+      "breakpoints": true
     }
   ]
 }

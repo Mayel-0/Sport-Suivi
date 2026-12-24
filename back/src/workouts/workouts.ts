@@ -1,10 +1,11 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { getExercise } from '../catalog/exercises.js';
 import type { Db } from '../db/client.js';
-import { exercises, sets, workoutExercises, workouts } from '../db/schema.js';
+import { exercises, sets, workoutExercises, workouts, type SET_SCHEMES, type SetDrop } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { computeStats, type ExerciseKind, type ExerciseStats } from './stats.js';
-import { ownSavedId } from './saved.js';
+import { incrementsOf } from './increments.js';
+import { ownSavedId, stepsOf } from './saved.js';
 import { summarizeWorkouts } from './summary.js';
 
 /**
@@ -28,6 +29,8 @@ export interface WorkoutChanges {
   note?: string | null;
   finishedAt?: Date;
 }
+export type SetScheme = (typeof SET_SCHEMES)[number];
+
 export interface NewWorkoutExercise {
   id: string;
   exerciseId: number;
@@ -37,6 +40,8 @@ export interface SetValues {
   reps: number;
   isWarmup: boolean;
   isValidated: boolean;
+  /** Paliers d'un drop set, après le premier (weightKg, reps). */
+  drops: SetDrop[];
 }
 export type NewSet = SetValues & { id: string; performedAt?: Date };
 
@@ -73,6 +78,7 @@ const setColumns = {
   reps: sets.reps,
   isWarmup: sets.isWarmup,
   isValidated: sets.isValidated,
+  drops: sets.drops,
 };
 
 /** Base ou transaction en cours. */
@@ -174,6 +180,7 @@ export async function getWorkout(db: Db, userId: string, id: string) {
       position: workoutExercises.position,
       name: sql<string>`coalesce(${exercises.nameFr}, ${exercises.name})`,
       kind: exercises.kind,
+      setScheme: workoutExercises.setScheme,
     })
     .from(workoutExercises)
     .innerJoin(exercises, eq(exercises.id, workoutExercises.exerciseId))
@@ -238,6 +245,16 @@ export async function addWorkoutExercise(db: Db, userId: string, workoutId: stri
   return { created: false, item: item(existing.position) };
 }
 
+export async function updateWorkoutExercise(db: Db, userId: string, id: string, changes: { setScheme: SetScheme | null }) {
+  if (!(await ownWorkoutExercise(db, userId, id))) throw notFound('Exercice de séance');
+  const [row] = await db
+    .update(workoutExercises)
+    .set(changes)
+    .where(eq(workoutExercises.id, id))
+    .returning({ id: workoutExercises.id, setScheme: workoutExercises.setScheme });
+  return row;
+}
+
 export async function deleteWorkoutExercise(db: Db, userId: string, id: string) {
   if (!(await ownWorkoutExercise(db, userId, id))) throw notFound('Exercice de séance');
   await db.delete(workoutExercises).where(eq(workoutExercises.id, id));
@@ -254,6 +271,7 @@ export async function addSet(db: Db, userId: string, workoutExerciseId: string, 
     .values({
       ...input,
       weightKg: ballast(parent.kind, input.weightKg),
+      drops: input.drops.map((d) => ({ ...d, weightKg: ballast(parent.kind, d.weightKg) })),
       workoutExerciseId,
       position: sql`(select coalesce(max(${sets.position}), 0) + 1 from ${sets} where ${sets.workoutExerciseId} = ${workoutExerciseId})`,
     })
@@ -269,7 +287,11 @@ export async function addSet(db: Db, userId: string, workoutExerciseId: string, 
 export async function updateSet(db: Db, userId: string, id: string, changes: Partial<SetValues>) {
   const current = await ownSet(db, userId, id);
   if (!current) throw notFound('Série');
-  const values = changes.weightKg === undefined ? changes : { ...changes, weightKg: ballast(current.kind, changes.weightKg) };
+  const values = {
+    ...changes,
+    ...(changes.weightKg !== undefined && { weightKg: ballast(current.kind, changes.weightKg) }),
+    ...(changes.drops && { drops: changes.drops.map((d) => ({ ...d, weightKg: ballast(current.kind, d.weightKg) })) }),
+  };
   const [row] = await db.update(sets).set(values).where(eq(sets.id, id)).returning(setColumns);
   return row;
 }
@@ -280,11 +302,16 @@ export async function deleteSet(db: Db, userId: string, id: string) {
 }
 
 /** Dernière fois, PR et historique, sur les séries validées hors échauffement des séances terminées. */
-export async function exerciseStats(db: Db, userId: string, exerciseId: number): Promise<ExerciseStats> {
+/**
+ * `stepKg` : cran de la machine (réglé sur la fiche, sinon plus petit écart entre deux charges saisies), null sinon.
+ * `incrementKg` : cran réglé sur la fiche seulement.
+ * `setScheme` : type de séries de la dernière fois sur la machine, null si rien n'avait été choisi.
+ */
+export async function exerciseStats(db: Db, userId: string, exerciseId: number): Promise<ExerciseStats & { stepKg: number | null; incrementKg: number | null; setScheme: SetScheme | null; muscles: { primary: string[]; secondary: string[] } }> {
   const exercise = await getExercise(db, userId, exerciseId);
   if (!exercise) throw notFound('Exercice');
   const rows = await db
-    .select({ weightKg: sets.weightKg, reps: sets.reps, workoutId: workouts.id, startedAt: workouts.startedAt })
+    .select({ weightKg: sets.weightKg, reps: sets.reps, drops: sets.drops, workoutId: workouts.id, startedAt: workouts.startedAt })
     .from(sets)
     .innerJoin(workoutExercises, eq(workoutExercises.id, sets.workoutExerciseId))
     .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
@@ -298,5 +325,25 @@ export async function exerciseStats(db: Db, userId: string, exerciseId: number):
       ),
     )
     .orderBy(asc(workouts.startedAt), asc(workoutExercises.position), asc(sets.position));
-  return computeStats(exercise.kind, rows, HISTORY_LIMIT);
+  const [steps, increments, [lastScheme]] = await Promise.all([
+    stepsOf(db, userId, [exerciseId]),
+    incrementsOf(db, userId, [exerciseId]),
+    // Type de séries de la dernière séance terminée sur la machine : le dernier choix est repris (null = aucun).
+    db
+      .select({ setScheme: workoutExercises.setScheme })
+      .from(workoutExercises)
+      .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+      .where(and(eq(workouts.userId, userId), eq(workoutExercises.exerciseId, exerciseId), isNotNull(workouts.finishedAt)))
+      .orderBy(desc(workouts.startedAt), asc(workoutExercises.position))
+      .limit(1),
+  ]);
+  return {
+    ...computeStats(exercise.kind, rows, HISTORY_LIMIT),
+    stepKg: steps.get(exerciseId) ?? null,
+    // Cran réglé sur la fiche (null = pas réglé) : il passe avant celui appris pendant la séance.
+    incrementKg: increments.get(exerciseId) ?? null,
+    setScheme: lastScheme?.setScheme ?? null,
+    // Gardés avec la séance sur le téléphone : le bilan colore le corps même sans réseau.
+    muscles: { primary: exercise.primaryMuscles.map((m) => m.slug), secondary: exercise.secondaryMuscles.map((m) => m.slug) },
+  };
 }

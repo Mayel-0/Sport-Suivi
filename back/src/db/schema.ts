@@ -5,6 +5,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
@@ -18,6 +19,9 @@ import {
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 
 export const exerciseKind = pgEnum('exercise_kind', ['weighted', 'bodyweight']);
+/** Type de séries choisi au début d'une machine (facultatif) : il règle la charge proposée (ticket 14). */
+export const SET_SCHEMES = ['progressif', 'constant', 'degressif'] as const;
+export const setScheme = pgEnum('set_scheme', SET_SCHEMES);
 export const muscleRole = pgEnum('muscle_role', ['primary', 'secondary']);
 export const musclePortion = pgEnum('muscle_portion', PORTION_SLUGS);
 export const THEMES = ['system', 'light', 'dark'] as const;
@@ -107,6 +111,31 @@ export const exercisePortions = pgTable(
   (t) => [primaryKey({ columns: [t.exerciseId, t.portion] })],
 );
 
+/** Cran au plus : au-delà, ce n'est plus un cran de machine (même borne que les charges). */
+export const INCREMENT_MAX_KG = 100;
+
+/**
+ * Réglages d'une machine propres à un compte : le cran (plus petit écart de charge possible), réglé
+ * sur la fiche, facultatif. Il passe avant le cran déduit de l'historique (guide, décision 3).
+ */
+export const exerciseSettings = pgTable(
+  'exercise_settings',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    exerciseId: integer('exercise_id')
+      .notNull()
+      .references(() => exercises.id, { onDelete: 'cascade' }),
+    incrementKg: numeric('increment_kg', { precision: 6, scale: 2, mode: 'number' }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.exerciseId] }),
+    index('exercise_settings_exercise_idx').on(t.exerciseId),
+    check('exercise_settings_increment_positive', sql`${t.incrementKg} > 0`),
+  ],
+);
+
 /** Limites de « Mes séances » (nom affiché, machines par séance gardée). */
 export const SAVED_NAME_MAX = 60;
 export const SAVED_EXERCISES_MAX = 20;
@@ -179,12 +208,22 @@ export const workoutExercises = pgTable(
       .notNull()
       .references(() => exercises.id, { onDelete: 'restrict' }),
     position: integer('position').notNull(),
+    // null = rien choisi : la charge proposée reste celle de la dernière fois.
+    setScheme: setScheme('set_scheme'),
   },
   (t) => [
     uniqueIndex('workout_exercises_position_idx').on(t.workoutId, t.position),
     index('workout_exercises_exercise_idx').on(t.exerciseId),
   ],
 );
+
+/** Baisse sans repos (drop set) : palier ajouté à la série, après sa première partie. */
+export interface SetDrop {
+  weightKg: number | null;
+  reps: number;
+}
+/** Paliers par série au plus (le guide parle d'un ou deux, R10). */
+export const DROPS_MAX = 5;
 
 export const sets = pgTable(
   'sets',
@@ -198,6 +237,9 @@ export const sets = pgTable(
     reps: integer('reps').notNull(),
     isWarmup: boolean('is_warmup').notNull().default(false),
     isValidated: boolean('is_validated').notNull().default(false),
+    // Drop set : paliers suivants, sans repos. weight_kg et reps restent le 1er palier, seul compté
+    // pour le PR, le 1RM et la dernière fois (R10 du guide). Une série au compte, paliers compris.
+    drops: jsonb('drops').$type<SetDrop[]>().notNull().default([]),
     // Heure de la série sur le téléphone (corrigée si dans le futur) : sert à clore une séance oubliée.
     performedAt: timestamp('performed_at', { withTimezone: true }).notNull().defaultNow(),
   },

@@ -1,11 +1,16 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
 import { addSet } from './actions';
-import { formatSet } from './format';
-import { nextSetDefaults, sameSetLastTime } from './records';
+import { formatSerie, formatSet } from './format';
+import { proposer } from './proposition';
+import { sameSetLastTime } from './records';
 import { ecrireNombre, lireNombre, Reglage } from './Reglage';
 import type { LocalExercise } from './store';
+import type { SetScheme } from '../api';
+import { Icon } from '../ui/Icon';
+import { TYPES } from './TypeSeries';
 
 const REPS_MAX = 1000;
 const WEIGHT_MAX_KG = 1000;
@@ -47,15 +52,21 @@ interface SetFormProps {
   exercise: LocalExercise;
   /** Contenu entre la saisie et le bouton du bas (exercice suivant, ajout). */
   children?: ReactNode;
+  /** Type de séries choisi (null = aucun) : il règle la charge proposée. */
+  scheme?: SetScheme | null;
+  /** Après la 1re série : le type en bascule à côté de « Série n », qui rouvre le choix. */
+  onChangerType?: () => void;
 }
 
 /**
  * Saisie d'une série, préremplie (série précédente, sinon la dernière fois) : une série
  * identique se valide en un seul geste. Le bouton du bas affiche ce qu'il enregistre.
  */
-export function SetForm({ exercise, children }: SetFormProps) {
+export function SetForm({ exercise, children, scheme, onChangerType }: SetFormProps) {
   const id = useId();
-  const defaults = nextSetDefaults(exercise);
+  // Proposition calculée une fois : le formulaire est remonté (key) après chaque série.
+  const [proposition] = useState(() => proposer(exercise, scheme ?? null));
+  const defaults = proposition.values;
   const bodyweight = exercise.kind === 'bodyweight';
   const [weight, setWeight] = useState(defaults?.weightKg != null ? ecrireNombre(defaults.weightKg) : '');
   const [reps, setReps] = useState(defaults ? String(defaults.reps) : '');
@@ -88,14 +99,46 @@ export function SetForm({ exercise, children }: SetFormProps) {
       <section className="saisie" aria-labelledby={`${id}-titre`}>
         <div className="saisie__tete">
           <h2 id={`${id}-titre`}>{title}</h2>
-          <button className="bascule" type="button" aria-pressed={isWarmup} onClick={() => setIsWarmup(!isWarmup)}>
-            Échauffement
-          </button>
+          <div className="saisie__bascules">
+            {onChangerType && (
+              <button className="bascule" type="button" onClick={onChangerType} aria-label={`Type de séries : ${scheme ? TYPES[scheme] : 'aucun'}, changer`}>
+                {scheme ? (
+                  <>
+                    <Icon name={scheme} />
+                    {TYPES[scheme]}
+                  </>
+                ) : (
+                  'Type'
+                )}
+              </button>
+            )}
+            <button className="bascule" type="button" aria-pressed={isWarmup} onClick={() => setIsWarmup(!isWarmup)}>
+              Échauffement
+            </button>
+          </div>
         </div>
         <div className="saisie__champs">
           <Reglage unite={bodyweight ? 'lest' : 'kg'} valeur={weight} onChange={setWeight} decritPar={lastTime ? `${id}-avant` : undefined} />
           <Reglage unite="reps" valeur={reps} onChange={setReps} decritPar={lastTime ? `${id}-avant` : undefined} />
         </div>
+        {proposition.portee && !isWarmup && (
+          <p className="portee">
+            <Icon name="etoile" />
+            <span>{proposition.portee}</span>
+          </p>
+        )}
+        {proposition.raison && !isWarmup && defaults && (
+          <p className="saisie__avant">
+            Proposé&nbsp;: <b>{formatSet(defaults, exercise.kind)}</b>, {proposition.raison}.
+            {proposition.cranInconnu && (
+              <>
+                {' '}
+                <Link to={`/exercices/${exercise.exerciseId}`}>Régler le cran sur la fiche</Link>
+              </>
+            )}
+          </p>
+        )}
+        {proposition.reglage && !isWarmup && <p className="saisie__avant">{proposition.reglage}</p>}
         {exercise.target && rank === 1 && !isWarmup && (
           <p className="saisie__avant">
             Visé&nbsp;: <b>{formatSet(exercise.target, exercise.kind)}</b>
@@ -104,7 +147,7 @@ export function SetForm({ exercise, children }: SetFormProps) {
         )}
         {lastTime && (
           <p className="saisie__avant" id={`${id}-avant`}>
-            {title} la dernière fois&nbsp;: <b>{formatSet(lastTime, exercise.kind)}</b>
+            {title} la dernière fois&nbsp;: <b>{formatSerie(lastTime, exercise.kind)}</b>
           </p>
         )}
         {saveFailed && (

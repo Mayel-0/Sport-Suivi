@@ -6,7 +6,7 @@
 // ── Choix segmenté (nombre de machines, Moins / Pareil / Plus) ──
 .segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 10px; background: var(--c-surface-2); }
 .segments button { min-height: 48px; padding: 0 6px; border: 0; border-radius: 7px; background: none; color: var(--c-encre); font: 500 1rem/1.1 var(--f-texte); }
-.segments button[aria-checked="true"] { background: var(--c-encre); color: var(--c-fond); font-weight: 600; }
+.segments button[aria-checked="true"], .segments button[aria-pressed="true"] { background: var(--c-encre); color: var(--c-fond); font-weight: 600; }
 .segments--chiffres button { font: 700 1.5rem/1 var(--f-chiffres); }
 
 // ── Pictogrammes de machine (pictos.js) : machine en traits fins, corps épais, muscle visé en rouge ──
@@ -74,3 +74,27 @@ button.machine { width: 100%; border-left: 0; border-right: 0; border-bottom: 0;
 .filtres button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: var(--c-surface-2); color: var(--c-encre); font: 500 .9375rem var(--f-texte); }
 .filtres button[aria-pressed="true"] { background: var(--c-rouge); color: var(--c-sur-rouge); font-weight: 600; }
 .feuille__garder { justify-self: start; }
+
+// ── Doré : PR et objectifs atteints (v5.css de Léa). Toujours sur --c-or-fond, dans les deux thèmes :
+// c'est ce qui le sépare de l'ambre des alertes (aplat, texte foncé, triangle). Jamais en aplat ni en dégradé.
+:root {
+  --c-or: #e8cd8c;       // 10,8:1 sur --c-or-fond
+  --c-or-2: #c8a75c;     // étoiles ; 7,3:1
+  --c-or-fond: #221d1a;
+  --c-or-texte: #efe4cf; // texte courant sur --c-or-fond, 13,2:1
+}
+.or { position: relative; overflow: hidden; background: var(--c-or-fond); color: var(--c-or-texte); }
+.or__val { color: var(--c-or); font: 700 2.75rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
+.marque-or { display: inline-flex; align-items: center; gap: 3px; padding: 5px 8px; border-radius: 4px; background: var(--c-or-fond); color: var(--c-or); font: 700 1rem/1 var(--f-chiffres); white-space: nowrap; }
+.marque-or svg { width: 12px; height: 12px; fill: currentColor; stroke: none; }
+// Étoiles : 4 branches autour des chiffres, 3 scintillements (2,7 s) puis immobiles. Pas de boucle sans fin.
+.etoiles { position: absolute; inset: 0; pointer-events: none; }
+.etoile { position: absolute; width: 12px; height: 12px; fill: var(--c-or-2); }
+.etoile:nth-child(1) { left: 64%; top: 14%; width: 14px; height: 14px; --d: 0ms; }
+.etoile:nth-child(2) { left: 86%; top: 40%; width: 10px; height: 10px; --d: 300ms; }
+.etoile:nth-child(3) { left: 74%; top: 70%; --d: 600ms; }
+.etoile:nth-child(4) { left: 92%; top: 12%; width: 8px; height: 8px; --d: 450ms; }
+@media (prefers-reduced-motion: no-preference) {
+  .etoile { animation: scintille 900ms ease-in-out 3 both; animation-delay: var(--d, 0ms); }
+}
+@keyframes scintille { 0%, 100% { opacity: .9; transform: scale(1); } 45% { opacity: .25; transform: scale(.55) rotate(20deg); } }

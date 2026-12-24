@@ -5,6 +5,8 @@ import { createExercise, getExercise, listExercises, listMuscleGroups } from '..
 import { EQUIPMENT_CODES, MUSCLE_SLUGS } from '../catalog/reference.js';
 import type { Db } from '../db/client.js';
 import { HttpError } from '../errors.js';
+import { INCREMENT_MAX_KG } from '../db/schema.js';
+import { setIncrement } from '../workouts/increments.js';
 
 const PAGE_DEFAULT = 30;
 const PAGE_MAX = 100;
@@ -44,6 +46,15 @@ const newExerciseSchema = z
     secondaryMuscles: [...new Set(e.secondaryMuscles)],
   }));
 
+const incrementSchema = z.strictObject({
+  incrementKg: z
+    .number()
+    .positive()
+    .max(INCREMENT_MAX_KG)
+    .refine((n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6, '2 décimales au plus')
+    .nullable(),
+});
+
 const firstIssue = (error: z.ZodError) => error.issues[0]?.message ?? 'Requête invalide';
 
 /** Catalogue : monté après requireAuth, chaque requête est filtrée sur l'utilisateur connecté. */
@@ -66,6 +77,15 @@ export function catalogRouter(db: Db): Router {
     const exercise = id.success ? await getExercise(db, currentUser(res).id, id.data) : undefined;
     if (!exercise) throw new HttpError(404, 'Exercice introuvable');
     res.json(exercise);
+  });
+
+  // Cran de la machine (fiche), facultatif : null le retire.
+  router.put('/exercises/:id/increment', async (req, res) => {
+    const id = idSchema.safeParse(req.params.id);
+    if (!id.success) throw new HttpError(404, 'Exercice introuvable');
+    const parsed = incrementSchema.safeParse(req.body);
+    if (!parsed.success) throw new HttpError(400, firstIssue(parsed.error));
+    res.json(await setIncrement(db, currentUser(res).id, id.data, parsed.data.incrementKg));
   });
 
   router.post('/exercises', async (req, res) => {

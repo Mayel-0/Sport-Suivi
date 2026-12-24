@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { Cadre, Layout } from './Layout';
+import { BilanPage } from './pages/BilanPage';
 import { ExercisePage } from './pages/ExercisePage';
 import { ExercisesPage } from './pages/ExercisesPage';
 import { HistoryPage } from './pages/HistoryPage';
@@ -26,7 +27,13 @@ export const routes: RouteObject[] = [
     element: <RequireAuth />,
     children: [
       // Séance : pas de navigation basse, le pouce n'a que Valider.
-      { element: <Cadre />, children: [{ path: 'seance/:id', element: <WorkoutPage /> }] },
+      {
+        element: <Cadre />,
+        children: [
+          { path: 'seance/:id', element: <WorkoutPage /> },
+          { path: 'seance/:id/bilan', element: <BilanPage /> },
+        ],
+      },
       {
         element: <Layout />,
         children: [

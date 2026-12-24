@@ -21,13 +21,24 @@ interface Corps2DProps {
   vues?: Vue[];
   /** Pieds calés en bas de la zone (accueil, sur l'ombre en points). */
   enBas?: boolean;
+  /** Bilan : teinte 1 à 4 par muscle (nombre de machines), 0 ou absent = gris. Remplace principal / secondaires. */
+  niveaux?: Record<string, number>;
+  /** Légende sous chaque vue (« Face », « Dos »). */
+  legendes?: boolean;
   className?: string;
 }
 
 /** Corps de face et de dos, tracés @movekit-dev/muscle-map (MIT), couleurs du thème. Décoratif. */
-export function Corps2D({ principal, secondaires = [], vues = ['face', 'dos'], enBas = false, className = 'corps' }: Corps2DProps) {
+export function Corps2D({ principal, secondaires = [], vues = ['face', 'dos'], enBas = false, className = 'corps', niveaux, legendes = false }: Corps2DProps) {
   const fort = new Set(principal.map((m) => MOVEKIT[m]));
   const moyen = new Set(secondaires.map((m) => MOVEKIT[m]));
+  // Deux codes sur un même tracé (fessiers, abducteurs) : la teinte la plus forte.
+  const teinte = new Map<string, number>();
+  for (const [m, n] of Object.entries(niveaux ?? {})) teinte.set(MOVEKIT[m], Math.max(n, teinte.get(MOVEKIT[m]) ?? 0));
+  const classe = (muscle: string) => {
+    if (niveaux) return teinte.get(muscle) ? ` corps__muscle--b${teinte.get(muscle)}` : '';
+    return fort.has(muscle) ? ' corps__muscle--principal' : moyen.has(muscle) ? ' corps__muscle--secondaire' : '';
+  };
   return (
     <div className={className} aria-hidden="true">
       {vues.map((vue) => {
@@ -42,13 +53,14 @@ export function Corps2D({ principal, secondaires = [], vues = ['face', 'dos'], e
                 <path key={d} d={d} className="corps__peau" />
               ))}
               {Object.entries(MUSCLE_PATHS[cote]).map(([muscle, traces]) => {
-                const role = fort.has(muscle) ? ' corps__muscle--principal' : moyen.has(muscle) ? ' corps__muscle--secondaire' : '';
+                const role = classe(muscle);
                 return (traces as readonly string[]).map((d) => <path key={d} d={d} className={`corps__muscle${role}`} />);
               })}
               {s.accents.map((d) => (
                 <path key={d} d={d} className={d.trim().endsWith('Z') ? 'corps__accent' : 'corps__trait'} />
               ))}
             </svg>
+            {legendes && <figcaption>{vue === 'face' ? 'Face' : 'Dos'}</figcaption>}
           </figure>
         );
       })}

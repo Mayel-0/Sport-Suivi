@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { importCatalog } from '../catalog/import.js';
-import { exercises, sessions, users, workouts } from '../db/schema.js';
+import { exerciseSettings, exercises, sessions, users, workouts } from '../db/schema.js';
 import { testApp, TEST_ORIGIN } from '../test/app.js';
 import { testDbUrl, useTestDb } from '../test/db.js';
 import { loggedInAs, SOURCE_SAMPLE } from '../test/fixtures.js';
@@ -71,7 +71,7 @@ describe.skipIf(!testDbUrl)('compte', () => {
       expect(res.headers['content-disposition']).toMatch(/^attachment; filename="sport-suivi-\d{4}-\d{2}-\d{2}\.json"$/);
       expect(res.headers['cache-control']).toBe('no-store');
       const data = res.body;
-      expect(data).toMatchObject({ format: 'sport-suivi-export', version: 2, account: { email: 'mael@test.fr', theme: 'system', restHours: 48 } });
+      expect(data).toMatchObject({ format: 'sport-suivi-export', version: 3, account: { email: 'mael@test.fr', theme: 'system', restHours: 48 } });
       expect(data.customExercises).toEqual([expect.objectContaining({ id: mine.machine, name: 'Presse Bordeaux', primaryMuscles: ['chest'] })]);
       expect(data.workouts).toHaveLength(1);
       expect(data.workouts[0]).toMatchObject({ id: mine.workoutId, note: 'note de Presse Bordeaux' });
@@ -108,6 +108,8 @@ describe.skipIf(!testDbUrl)('compte', () => {
     it('bon mot de passe : tout le compte est effacé en base, l’autre compte est intact', async () => {
       const mine = await seed(mael, 'Presse Bordeaux');
       const theirs = await seed(autre, 'Machine de l’autre');
+      await mael.put(`/api/exercises/${pecDeck}/increment`, { incrementKg: 2.5 });
+      await autre.put(`/api/exercises/${pecDeck}/increment`, { incrementKg: 5 });
 
       const res = await remove(mael, { password: PASSWORD });
       expect(res.status).toBe(200);
@@ -118,6 +120,8 @@ describe.skipIf(!testDbUrl)('compte', () => {
       expect(await db.select().from(sessions).where(eq(sessions.userId, mael.user.id))).toEqual([]);
       expect(await db.select().from(workouts).where(eq(workouts.id, mine.workoutId))).toEqual([]);
       expect(await db.select().from(exercises).where(eq(exercises.id, mine.machine))).toEqual([]);
+      expect(await db.select().from(exerciseSettings).where(eq(exerciseSettings.userId, mael.user.id))).toEqual([]);
+      expect((await autre.get(`/api/exercises/${pecDeck}/stats`)).body.incrementKg).toBe(5);
 
       expect((await autre.get('/api/me')).status).toBe(200);
       expect((await autre.get(`/api/workouts/${theirs.workoutId}`)).body.exercises).toHaveLength(2);

@@ -1,5 +1,5 @@
 import { createStore, get, set, update } from 'idb-keyval';
-import type { ExerciseKind, ExerciseStats, PictoId, SavedWorkout, SetValues, Suggestion } from '../api';
+import type { ExerciseKind, ExerciseStats, PictoId, SavedWorkout, SetScheme, SetValues, Suggestion } from '../api';
 
 /**
  * Données locales du téléphone (IndexedDB) : la séance en cours et la file des envois.
@@ -13,6 +13,8 @@ export interface LocalSet {
   weightKg: number | null;
   reps: number;
   isWarmup: boolean;
+  /** Baisses sans repos (drop set), après le 1er palier. Absent : aucune (séances d'avant). */
+  drops?: SetValues[];
 }
 
 export interface LocalExercise {
@@ -25,6 +27,11 @@ export interface LocalExercise {
   sets: LocalSet[];
   /** Dernière fois et PR au moment de la séance ; undefined tant que pas chargés (hors ligne). */
   previous?: ExerciseStats;
+  /**
+   * Type de séries de cette machine dans la séance. undefined : pas encore décidé (le dernier choix,
+   * reçu avec la dernière fois, est alors repris) ; null : rien choisi.
+   */
+  setScheme?: SetScheme | null;
   /** Séance refaite (Mes séances) : la cible choisie (Plus, Pareil, Moins) et ce qui change. */
   target?: SetValues & { change: string };
 }
@@ -70,6 +77,11 @@ export interface LocalState {
    * faits depuis (en file d'envoi). Affichées sans réseau, effacées avec le reste.
    */
   saved?: SavedWorkout[];
+  /**
+   * Dernière séance terminée sur ce téléphone, telle quelle (séries, dernière fois, muscles) : le bilan
+   * s'affiche sans réseau. savedId : séance gardée dans Mes séances depuis la fin ou le bilan.
+   */
+  bilan?: { workout: LocalWorkout; finishedAt: string; savedId?: string };
 }
 
 const KEY = 'state';

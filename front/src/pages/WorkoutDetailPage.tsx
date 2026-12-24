@@ -3,7 +3,7 @@ import { ApiError, loadErrorText, type Workout } from '../api';
 import { formatDateTime, formatDuration } from '../history/format';
 import { useDeleteWorkout, useWorkoutDetail } from '../history/queries';
 import { ConfirmButton } from '../workout/ConfirmButton';
-import { formatDay, formatSet } from '../workout/format';
+import { formatDay, formatSerie } from '../workout/format';
 import { useLocalState } from '../workout/useLocalState';
 import { Alerte } from '../ui/Alerte';
 import { Icon } from '../ui/Icon';
@@ -135,7 +135,7 @@ function WorkoutDetail({ workout, mode }: { workout: Workout; mode: ModeSquelett
                 {done.map((s) => (
                   <li key={s.id} className={s.isWarmup ? 'echauffement' : undefined}>
                     <Sq>
-                      {formatSet(s, e.kind)}
+                      {formatSerie(s, e.kind)}
                       {s.isWarmup && <small> (échauffement)</small>}
                     </Sq>
                   </li>

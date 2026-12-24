@@ -23,13 +23,19 @@ export function SetSheet({ exercise, set, rank, onClose, onDelete }: SetSheetPro
   const [weight, setWeight] = useState(set.weightKg != null ? ecrireNombre(set.weightKg) : '');
   const [reps, setReps] = useState(String(set.reps));
   const [isWarmup, setIsWarmup] = useState(set.isWarmup);
+  // Baisses du drop set, corrigeables et retirables une à une.
+  const [baisses, setBaisses] = useState(() => (set.drops ?? []).map((d) => ({ weight: d.weightKg != null ? ecrireNombre(d.weightKg) : '', reps: String(d.reps) })));
   const [failed, setFailed] = useState(false);
   const values = validSet(bodyweight, weight, reps);
+  const drops = baisses.map((b) => validSet(bodyweight, b.weight, b.reps));
+  // Chaque palier plus léger que le précédent.
+  const dropsOk = drops.every((d, i) => d && (d.weightKg ?? 0) < ((i ? drops[i - 1] : values)?.weightKg ?? 0));
+  const changeBaisse = (i: number, champ: 'weight' | 'reps', v: string) => setBaisses(baisses.map((b, j) => (j === i ? { ...b, [champ]: v } : b)));
 
   const save = async () => {
-    if (!values) return;
+    if (!values || !dropsOk) return;
     try {
-      await updateSet(exercise.id, set.id, { ...values, isWarmup });
+      await updateSet(exercise.id, set.id, { ...values, isWarmup, drops: drops.filter((d) => d !== null) });
       onClose();
     } catch {
       setFailed(true);
@@ -42,6 +48,21 @@ export function SetSheet({ exercise, set, rank, onClose, onDelete }: SetSheetPro
         <Reglage unite={bodyweight ? 'lest' : 'kg'} valeur={weight} onChange={setWeight} />
         <Reglage unite="reps" valeur={reps} onChange={setReps} />
       </div>
+      {baisses.map((b, i) => (
+        <div className="baisse" key={i}>
+          <div className="baisse__tete">
+            <b>Puis, sans pause</b>
+            <button className="btn-ico" type="button" aria-label={`Retirer la baisse ${i + 1}`} onClick={() => setBaisses(baisses.filter((_, j) => j !== i))}>
+              <Icon name="croix" />
+            </button>
+          </div>
+          <div className="saisie__champs">
+            <Reglage unite={bodyweight ? 'lest' : 'kg'} valeur={b.weight} onChange={(v) => changeBaisse(i, 'weight', v)} />
+            <Reglage unite="reps" valeur={b.reps} onChange={(v) => changeBaisse(i, 'reps', v)} />
+          </div>
+        </div>
+      ))}
+      {values && !dropsOk && <p className="saisie__avant">Chaque baisse doit être plus légère que le palier d’avant.</p>}
       <button className="bascule bascule--gauche" type="button" aria-pressed={isWarmup} onClick={() => setIsWarmup(!isWarmup)}>
         Échauffement
       </button>
@@ -51,7 +72,7 @@ export function SetSheet({ exercise, set, rank, onClose, onDelete }: SetSheetPro
         </Alerte>
       )}
       <div className="feuille__actions">
-        <button className="btn btn--action" type="submit" disabled={!values}>
+        <button className="btn btn--action" type="submit" disabled={!values || !dropsOk}>
           Enregistrer
         </button>
         <button className="btn btn--neutre" type="button" onClick={onDelete}>

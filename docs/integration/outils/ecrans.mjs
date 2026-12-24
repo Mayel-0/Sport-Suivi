@@ -139,6 +139,67 @@ try {
   await plein3.request.delete(`${APP}/api/workouts/${fin}`);
 }
 
+// ── MAEL-478 : type de séries, drop set, charge proposée, doré, bilan ──
+const plein4 = await compte(process.env.CAPTURES_EMAIL);
+const guidee = randomUUID();
+const guideeExo = randomUUID();
+await plein4.request.post(`${APP}/api/workouts`, { data: { id: guidee, startedAt: new Date().toISOString() } });
+await plein4.request.post(`${APP}/api/workouts/${guidee}/exercises`, { data: { id: guideeExo, exerciseId: SEANCE_EXO } });
+try {
+  await controler(plein4, `/seance/${guidee}`, 'seance-type', (page) => page.getByRole('group', { name: 'Tes séries' }).waitFor());
+  await plein4.request.patch(`${APP}/api/workout-exercises/${guideeExo}`, { data: { setScheme: 'progressif' } });
+  await plein4.request.post(`${APP}/api/workout-exercises/${guideeExo}/sets`, {
+    data: { id: randomUUID(), weightKg: 182.5, reps: 12, drops: [{ weightKg: 147.5, reps: 10 }, { weightKg: 117.5, reps: 8 }] },
+  });
+  const plein5 = await compte(process.env.CAPTURES_EMAIL); // séance reprise du serveur, avec la série dégressive
+  await controler(plein5, `/seance/${guidee}`, 'seance-degressif', (page) => page.getByRole('button', { name: /^Corriger la série 1/ }).waitFor());
+  await controler(plein5, `/seance/${guidee}`, 'seance-baisser', async (page) => {
+    await page.getByRole('button', { name: 'Baisser la charge, sans pause' }).click();
+    await page.getByRole('dialog').waitFor();
+    await page.waitForTimeout(300);
+  });
+} finally {
+  await plein4.request.delete(`${APP}/api/workouts/${guidee}`);
+}
+// Série PR (doré) : même bord gauche que les autres lignes, jamais collée au bord de l'écran.
+const plein7 = await compte(process.env.CAPTURES_EMAIL);
+const avecPr = randomUUID();
+const avecPrExo = randomUUID();
+await plein7.request.post(`${APP}/api/workouts`, { data: { id: avecPr, startedAt: new Date().toISOString() } });
+await plein7.request.post(`${APP}/api/workouts/${avecPr}/exercises`, { data: { id: avecPrExo, exerciseId: 399 } });
+for (const [weightKg, reps] of [[60, 8], [500, 5], [60, 8]]) await plein7.request.post(`${APP}/api/workout-exercises/${avecPrExo}/sets`, { data: { id: randomUUID(), weightKg, reps } });
+try {
+  await controler(plein7, `/seance/${avecPr}`, 'seance-ligne-pr', async (page) => {
+    await page.locator('.serie--or').waitFor();
+    const bords = await page.evaluate(() => [...document.querySelectorAll('.series li')].map((li) => Math.round(li.firstElementChild.getBoundingClientRect().left)));
+    if (new Set(bords).size !== 1 || bords[0] < 16) {
+      fautes += 1;
+      console.log(`✗ ligne PR décalée : bords gauches ${bords.join(', ')} px (attendu : tous égaux, 16 px au moins)`);
+    }
+  });
+} finally {
+  await plein7.request.delete(`${APP}/api/workouts/${avecPr}`);
+}
+// Bilan : une vraie fin de séance dans l'app (le bilan est lu sur le téléphone).
+const plein6 = await compte(process.env.CAPTURES_EMAIL);
+await controler(plein6, '/', 'bilan', async (page) => {
+  await page.waitForLoadState('networkidle'); // fin de la séance d'avant envoyée
+  const id = randomUUID();
+  await page.request.post(`${APP}/api/workouts`, { data: { id, startedAt: new Date(Date.now() - 50 * 60_000).toISOString() } });
+  for (const exerciseId of [SEANCE_EXO, 41]) await page.request.post(`${APP}/api/workouts/${id}/exercises`, { data: { id: randomUUID(), exerciseId } });
+  await page.goto(`${APP}/seance/${id}`);
+  await page.getByLabel('Répétitions').first().waitFor();
+  await page.waitForLoadState('networkidle'); // repères arrivés : le formulaire n'est plus remonté
+  const poids = page.getByLabel('Poids (kg)');
+  if (await poids.count()) await poids.fill('40');
+  await page.getByLabel('Répétitions').fill('10');
+  await page.getByRole('button', { name: /^Valider \d/ }).click();
+  await page.getByRole('button', { name: 'Terminer', exact: true }).click();
+  await page.getByRole('button', { name: 'Terminer et enregistrer' }).click();
+  await page.getByRole('heading', { name: 'Séance finie' }).waitFor();
+  await page.waitForLoadState('networkidle');
+});
+
 await browser.close();
 console.log(fautes ? `${fautes} débordement(s)` : 'aucun débordement');
 process.exitCode = fautes ? 1 : 0;

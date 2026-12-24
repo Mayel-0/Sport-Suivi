@@ -1,4 +1,4 @@
-import type { Exercise, ExerciseStats, SavedExercise, SavedWorkout, SetValues, Suggestion, Workout } from '../api';
+import type { Exercise, ExerciseStats, SavedExercise, SavedWorkout, SetScheme, SetValues, Suggestion, Workout } from '../api';
 import { insecables } from './format';
 import { cible, type RefaireChoix } from './refaire';
 import { flush } from './sync';
@@ -109,11 +109,18 @@ export const addSet = (weId: string, values: SetValues & { isWarmup: boolean }) 
     };
   });
 
-/** Correction d'une série validée (poids, répétitions, échauffement). */
-export const updateSet = (weId: string, setId: string, values: SetValues & { isWarmup: boolean }) =>
+/** Correction d'une série validée (poids, répétitions, échauffement, baisses). */
+export const updateSet = (weId: string, setId: string, values: SetValues & { isWarmup: boolean; drops?: SetValues[] }) =>
   apply((w) => ({
     workout: mapExercise(w, weId, (e) => ({ ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, ...values } : s)) })),
     op: { method: 'PATCH', path: `/sets/${setId}`, body: values },
+  }));
+
+/** Baisses sans repos (drop set) de la série : ajout, correction ou annulation, toujours la liste entière. */
+export const setDrops = (weId: string, setId: string, drops: SetValues[]) =>
+  apply((w) => ({
+    workout: mapExercise(w, weId, (e) => ({ ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, drops } : s)) })),
+    op: { method: 'PATCH', path: `/sets/${setId}`, body: { drops } },
   }));
 
 export const removeSet = (weId: string, setId: string) =>
@@ -122,14 +129,46 @@ export const removeSet = (weId: string, setId: string) =>
     op: { method: 'DELETE', path: `/sets/${setId}` },
   }));
 
-export const finishWorkout = () =>
-  apply((w) => ({ workout: null, op: { method: 'PATCH', path: `/workouts/${w.id}`, body: { finishedAt: new Date().toISOString() } } }));
+/** Termine la séance et garde sa copie pour le bilan (affiché sans réseau). */
+export async function finishWorkout(): Promise<void> {
+  const finishedAt = new Date().toISOString();
+  await transact((s) => {
+    if (!s.active) throw new NoActiveWorkout();
+    const op: Op = { id: newId(), method: 'PATCH', path: `/workouts/${s.active.id}`, body: { finishedAt } };
+    return { ...s, active: null, bilan: { workout: s.active, finishedAt }, outbox: [...s.outbox, op] };
+  });
+  void flush();
+}
+
+/** Séance du bilan gardée dans Mes séances (ou retirée) : le bouton « Garder » s'en souvient. */
+export async function rememberBilanSaved(savedId: string | undefined): Promise<void> {
+  await transact((s) => (s.bilan ? { ...s, bilan: { ...s.bilan, savedId } } : s));
+}
 
 export const abandonWorkout = () => apply((w) => ({ workout: null, op: { method: 'DELETE', path: `/workouts/${w.id}` } }));
 
-/** Garde la dernière fois et le PR avec la séance : ils restent affichés hors ligne. */
+/** Type de séries choisi (ou retiré, null) pour cette machine : gardé pour la fois suivante. */
+export const chooseScheme = (weId: string, setScheme: SetScheme | null) =>
+  apply((w) => ({
+    workout: mapExercise(w, weId, (e) => ({ ...e, setScheme })),
+    op: { method: 'PATCH', path: `/workout-exercises/${weId}`, body: { setScheme } },
+  }));
+
+/**
+ * Garde la dernière fois et le PR avec la séance : ils restent affichés hors ligne. Le type de séries
+ * de la dernière fois est repris s'il n'a pas encore été choisi, et enregistré : il reste « le dernier choix ».
+ */
 export async function rememberStats(weId: string, stats: ExerciseStats): Promise<void> {
-  await transact((s) => (s.active ? { ...s, active: mapExercise(s.active, weId, (e) => ({ ...e, previous: stats })) } : s));
+  let reprend = false;
+  await transact((s) => {
+    const e = s.active?.exercises.find((x) => x.id === weId);
+    if (!s.active || !e) return s;
+    reprend = e.setScheme === undefined && !!stats.setScheme;
+    const active = mapExercise(s.active, weId, (x) => ({ ...x, previous: stats, ...(reprend && { setScheme: stats.setScheme }) }));
+    const op: Op = { id: newId(), method: 'PATCH', path: `/workout-exercises/${weId}`, body: { setScheme: stats.setScheme } };
+    return { ...s, active, outbox: reprend ? [...s.outbox, op] : s.outbox };
+  });
+  if (reprend) void flush();
 }
 
 /** Séance en cours trouvée sur le serveur (autre appareil, données locales effacées) : on la reprend ici. */
@@ -147,7 +186,10 @@ export async function resumeServerWorkout(workout: Workout): Promise<void> {
               exerciseId: e.exerciseId,
               name: e.name,
               kind: e.kind,
-              sets: e.sets.filter((set) => set.isValidated).map(({ id, weightKg, reps, isWarmup }) => ({ id, weightKg, reps, isWarmup })),
+              ...(e.setScheme !== undefined && { setScheme: e.setScheme }),
+              sets: e.sets
+                .filter((set) => set.isValidated)
+                .map(({ id, weightKg, reps, isWarmup, drops }) => ({ id, weightKg, reps, isWarmup, ...(drops?.length && { drops }) })),
             })),
           },
         },
@@ -177,15 +219,17 @@ export interface SavedInput {
   fromWorkoutId?: string;
 }
 
-export function createSaved({ name, exercises, isFavorite = false, fromWorkoutId }: SavedInput): Promise<void> {
+/** Renvoie l'id de la séance gardée. */
+export async function createSaved({ name, exercises, isFavorite = false, fromWorkoutId }: SavedInput): Promise<string> {
   const id = newId();
   const now = new Date().toISOString();
   const item: SavedWorkout = { id, name, isFavorite, createdAt: now, lastDoneAt: fromWorkoutId ? now : null, exercises };
-  return changeSaved((list) => [item, ...list], {
+  await changeSaved((list) => [item, ...list], {
     method: 'POST',
     path: SAVED_PATH,
     body: { id, name, isFavorite, exerciseIds: exercises.map((e) => e.exerciseId), ...(fromWorkoutId && { fromWorkoutId }) },
   });
+  return id;
 }
 
 export function updateSaved(id: string, changes: Partial<Pick<SavedWorkout, 'name' | 'isFavorite' | 'exercises'>>): Promise<void> {

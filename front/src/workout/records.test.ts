@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExerciseStats } from '../api';
-import { latestRecord, nextSetDefaults, prSetIds, sameSetLastTime } from './records';
+import { latestRecord, nextSetDefaults, objectifAtteint, prSetIds, sameSetLastTime } from './records';
 import type { LocalExercise } from './store';
 
 const stats = (pr: ExerciseStats['pr']): ExerciseStats => ({ last: null, pr, e1rm: null, history: [] });
@@ -66,5 +66,14 @@ describe('dernier PR battu', () => {
     expect(latestRecord(exercise([set('a', 75, 3), set('b', 60, 8)], stats(PR_70x4)))).toBeNull();
     expect(latestRecord(exercise([set('a', 75, 3)]))).toBeNull();
     expect(latestRecord(exercise([set('a', 75, 3), set('w', 20, 10, true)], stats(PR_70x4)))?.set.id).toBe('a');
+  });
+});
+
+describe('objectif de « Refaire » (doré)', () => {
+  it('la première série de travail au moins égale à la cible', () => {
+    const target = { weightKg: 57.5, reps: 10, change: '+2,5 kg' };
+    expect(objectifAtteint({ ...exercise([set('a', 57.5, 9)]), target })).toBeNull();
+    expect(objectifAtteint({ ...exercise([set('w', 60, 12, true), set('a', 57.5, 9), set('b', 57.5, 10)]), target })?.id).toBe('b');
+    expect(objectifAtteint(exercise([set('a', 80, 10)]))).toBeNull();
   });
 });
