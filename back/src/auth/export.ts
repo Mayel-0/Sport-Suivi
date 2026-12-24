@@ -2,7 +2,7 @@ import { asc, eq } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { exportSavedWorkouts } from '../workouts/saved.js';
 import { exportIncrements } from '../workouts/increments.js';
-import { exerciseMuscles, exercises, muscleGroups, sets, users, workoutExercises, workouts } from '../db/schema.js';
+import { bodyWeights, exerciseMuscles, exercises, muscleGroups, sets, users, workoutExercises, workouts } from '../db/schema.js';
 
 /** Regroupe par clé en un passage (ES2023 n'a pas Map.groupBy). */
 function groupBy<T, K>(rows: T[], key: (row: T) => K): Map<K, T[]> {
@@ -12,19 +12,28 @@ function groupBy<T, K>(rows: T[], key: (row: T) => K): Map<K, T[]> {
 }
 
 /** Version du format d'export : à monter si sa forme change. */
-const EXPORT_VERSION = 3; // 2 : séances gardées (Mes séances) ; 3 : baisses des séries (drops), type de séries (setScheme), cran des machines (machineSettings)
+const EXPORT_VERSION = 4; // 2 : séances gardées (Mes séances) ; 3 : baisses des séries (drops), type de séries (setScheme), cran des machines (machineSettings) ; 4 : réponses de /bienvenue (account) et poids (bodyWeights)
 
 /**
  * Toutes les données d'un compte (RGPD, droit à la portabilité), en JSON lisible. Jamais le hash
- * du mot de passe ni les sessions. Chaque requête filtre sur le compte : cinq requêtes, pas de N+1.
+ * du mot de passe ni les sessions. Chaque requête filtre sur le compte, pas de N+1.
  */
 export async function exportAccount(db: Db, userId: string) {
   const [account] = await db
-    .select({ email: users.email, theme: users.theme, restHours: users.restHours, createdAt: users.createdAt })
+    .select({
+      email: users.email,
+      theme: users.theme,
+      restHours: users.restHours,
+      goal: users.goal,
+      intensity: users.intensity,
+      level: users.level,
+      heightCm: users.heightCm,
+      createdAt: users.createdAt,
+    })
     .from(users)
     .where(eq(users.id, userId));
 
-  const [machines, muscles, sessions, items, allSets, savedWorkouts, increments] = await Promise.all([
+  const [machines, muscles, sessions, items, allSets, savedWorkouts, increments, weights] = await Promise.all([
     db
       .select({ id: exercises.id, name: exercises.name, equipment: exercises.equipment, kind: exercises.kind, createdAt: exercises.createdAt })
       .from(exercises)
@@ -66,6 +75,11 @@ export async function exportAccount(db: Db, userId: string) {
       .orderBy(asc(sets.position)),
     exportSavedWorkouts(db, userId),
     exportIncrements(db, userId),
+    db
+      .select({ measuredOn: bodyWeights.measuredOn, weightKg: bodyWeights.weightKg })
+      .from(bodyWeights)
+      .where(eq(bodyWeights.userId, userId))
+      .orderBy(asc(bodyWeights.measuredOn), asc(bodyWeights.createdAt)),
   ]);
 
   const musclesByExercise = groupBy(muscles, (m) => m.exerciseId);
@@ -91,5 +105,6 @@ export async function exportAccount(db: Db, userId: string) {
     })),
     savedWorkouts,
     machineSettings: increments.map((i) => ({ exerciseId: i.exerciseId, name: i.nameFr ?? i.name, incrementKg: i.incrementKg })),
+    bodyWeights: weights,
   };
 }

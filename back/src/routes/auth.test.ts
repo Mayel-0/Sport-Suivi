@@ -5,6 +5,7 @@ import { createUser, setPassword } from '../auth/users.js';
 import { sessions } from '../db/schema.js';
 import { TEST_ORIGIN, testApp } from '../test/app.js';
 import { testDbUrl, useTestDb } from '../test/db.js';
+import { NO_PROFILE } from '../test/fixtures.js';
 
 const EMAIL = 'mael@test.fr';
 const PASSWORD = 'un-mot-de-passe-solide';
@@ -26,7 +27,7 @@ describe.skipIf(!testDbUrl)('connexion', () => {
 
     const res = await login(app, { email: 'Mael@Test.fr ', password: PASSWORD });
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ id: user.id, email: EMAIL, theme: 'system', restHours: 48 });
+    expect(res.body).toEqual({ id: user.id, email: EMAIL, theme: 'system', restHours: 48, ...NO_PROFILE });
 
     const cookie = sessionCookie(res);
     expect(cookie).toMatch(/HttpOnly/);
@@ -35,7 +36,7 @@ describe.skipIf(!testDbUrl)('connexion', () => {
 
     const me = await request(app).get('/api/me').set('Cookie', cookie.split(';')[0]);
     expect(me.status).toBe(200);
-    expect(me.body).toEqual({ id: user.id, email: EMAIL, theme: 'system', restHours: 48 });
+    expect(me.body).toEqual({ id: user.id, email: EMAIL, theme: 'system', restHours: 48, ...NO_PROFILE });
   });
 
   it('stocke le jeton haché, jamais en clair', async () => {

@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Suggestion } from '../api';
-import { loggedIn, renderAt, type Reply } from '../test-utils';
+import { loggedIn, ME, renderAt, type Reply } from '../test-utils';
 import { readState } from '../workout/store';
 
 const SPLITS: Suggestion['splits'] = [
@@ -74,6 +74,19 @@ describe('séance proposée sur l’accueil', () => {
     fireEvent.click(startButton());
     await screen.findByRole('button', { name: 'Terminer' });
     expect((await readState()).active!.exercises.map((e) => e.exerciseId)).toEqual([3]);
+  });
+
+  it('sans choix fait sur le téléphone, l’intensité du profil règle le nombre de machines', async () => {
+    const six = Array.from({ length: 6 }, (_, i) => ({ id: 10 + i, name: `Machine ${i + 1}`, kind: 'weighted' as const, alreadyDone: false, last: null }));
+    home(ok({ ...PULL, exercises: six }), { 'GET /api/me': ok({ ...ME, intensity: 'light' }) });
+    await scene();
+    const nombre = within(screen.getByRole('radiogroup', { name: 'Combien de machines\u00a0?' }));
+    await waitFor(() => expect(nombre.getByRole('radio', { name: '3' })).toHaveAttribute('aria-checked', 'true'));
+    expect(programme().getAllByRole('listitem')).toHaveLength(3);
+    // Un choix fait au départ gagne sur l'intensité.
+    fireEvent.click(nombre.getByRole('radio', { name: '4' }));
+    await waitFor(() => expect(programme().getAllByRole('listitem')).toHaveLength(4));
+    expect((await readState()).machineCount).toBe(4);
   });
 
   it('« Combien de machines ? » coupe la liste tout de suite et le choix est retenu', async () => {

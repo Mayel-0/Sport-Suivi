@@ -1,0 +1,43 @@
+@use '../tokens' as *;
+
+// /bienvenue et « Toi » (maquette bienvenue.html v5) : questions courtes, toutes facultatives.
+.ecran-bienvenue {
+  .tete { --rouge: #{rouge(150px)}; }
+  .tete h1 { font-size: 2.5rem; }
+  .bienvenue { display: grid; gap: 22px; padding: 16px 16px 20px; }
+  .bienvenue fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .bienvenue legend, .bienvenue .q { padding: 0; margin-bottom: 8px; font: 600 1.25rem/1.2 var(--f-chiffres); }
+  .note { margin-top: 8px; color: var(--c-encre-2); }
+  .objectifs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .objectifs button { min-height: 56px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--c-surface-2); color: var(--c-encre); font: 500 1rem/1.2 var(--f-texte); text-align: left; }
+  .objectifs button[aria-checked="true"] { background: var(--c-encre); color: var(--c-fond); font-weight: 600; }
+  .niveaux { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; color: var(--c-encre-2); }
+  .niveaux b { color: var(--c-encre); font-weight: 600; }
+  .mesures { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .alerte { margin-top: 8px; }
+  // « Passer » et « Continuer » : même taille, côte à côte.
+  .bienvenue__boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .bienvenue__boutons .btn { width: 100%; }
+}
+
+// Champ avec unité à droite (taille, poids).
+.unite { position: relative; }
+.unite input { width: 100%; padding-right: 48px; font: 600 1.5rem var(--f-chiffres); }
+.unite > span { position: absolute; right: 16px; bottom: 17px; color: var(--c-encre-2); pointer-events: none; }
+
+// /profil/poids : pesées, courbe neutre (encre, aucune couleur bonne ou mauvaise).
+.ecran-poids {
+  .pesee { display: grid; gap: 10px; }
+  .pesee__champs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .pesee__champs input[type="date"] { width: 100%; min-width: 0; }
+  .courbe { margin: 4px 0 12px; }
+  .courbe svg { display: block; width: 100%; height: 120px; }
+  .courbe polyline { fill: none; stroke: var(--c-encre); stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .courbe figcaption { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--c-encre-2); font-size: .9375rem; }
+  .pesees { margin: 0; padding: 0; list-style: none; }
+  .pesee__ligne { min-height: 56px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; border-top: 1px solid var(--c-filet); }
+  .pesee__ligne b { font: 600 1.25rem/1 var(--f-chiffres); }
+  .pesee__ligne--edit { display: block; padding: 12px 0; }
+  .pesee__actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .pesee__actions .btn { padding: 0 6px; }
+}

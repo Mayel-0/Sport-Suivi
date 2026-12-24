@@ -200,6 +200,28 @@ await controler(plein6, '/', 'bilan', async (page) => {
   await page.waitForLoadState('networkidle');
 });
 
+// ── MAEL-479 : /bienvenue, « Toi », poids ──
+const plein8 = await compte(process.env.CAPTURES_EMAIL);
+await plein8.request.patch(`${APP}/api/me`, { data: { goal: 'strength', intensity: 'normal', level: 'intermediate', heightCm: 178 } });
+const { items: pesees } = await (await plein8.request.get(`${APP}/api/me/weights`)).json();
+if (!pesees.length) for (const [measuredOn, weightKg] of [['2026-11-02', 82.4], ['2026-11-20', 81.6], ['2026-12-05', 80.9], ['2026-12-21', 80.2]]) {
+  await plein8.request.post(`${APP}/api/me/weights`, { data: { measuredOn, weightKg } });
+}
+await controler(vide, '/bienvenue', 'bienvenue');
+await controler(vide, '/bienvenue', 'bienvenue-erreurs', async (page) => {
+  await page.getByLabel('Taille', { exact: true }).fill('1780');
+  await page.getByLabel('Poids', { exact: true }).fill('8');
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  await page.getByText('Taille en cm').waitFor();
+});
+await controler(plein8, '/profil', 'profil-toi');
+await controler(plein8, '/profil/toi', 'toi');
+await controler(plein8, '/profil/poids', 'poids');
+await controler(plein8, '/profil/poids', 'poids-corriger', async (page) => {
+  await page.getByRole('button', { name: /^Corriger la pesée/ }).first().click();
+  await page.getByRole('button', { name: 'Supprimer' }).waitFor();
+});
+
 await browser.close();
 console.log(fautes ? `${fautes} débordement(s)` : 'aucun débordement');
 process.exitCode = fautes ? 1 : 0;

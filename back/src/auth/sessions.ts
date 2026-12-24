@@ -1,18 +1,25 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { and, eq, gt, lt } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
-import { sessions, users, type THEMES } from '../db/schema.js';
+import { sessions, users } from '../db/schema.js';
 
 export const SESSION_DAYS = 30;
 const SESSION_MS = SESSION_DAYS * 24 * 60 * 60 * 1000;
 const TOKEN_BYTES = 32;
 
-export interface SessionUser {
-  id: string;
-  email: string;
-  theme: (typeof THEMES)[number];
-  restHours: number;
-}
+/** Ce que /api/me renvoie : réglages et réponses de /bienvenue, jamais le hash ni les mesures de poids. */
+export const accountColumns = {
+  id: users.id,
+  email: users.email,
+  theme: users.theme,
+  restHours: users.restHours,
+  goal: users.goal,
+  intensity: users.intensity,
+  level: users.level,
+  heightCm: users.heightCm,
+};
+
+export type SessionUser = Pick<typeof users.$inferSelect, keyof typeof accountColumns>;
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -27,7 +34,7 @@ export async function createSession(db: Db, userId: string) {
 
 export async function findSessionUser(db: Db, token: string): Promise<SessionUser | undefined> {
   const [row] = await db
-    .select({ id: users.id, email: users.email, theme: users.theme, restHours: users.restHours })
+    .select(accountColumns)
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, new Date())));

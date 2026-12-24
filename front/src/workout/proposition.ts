@@ -1,4 +1,5 @@
-import type { SetScheme, SetValues } from '../api';
+import { debutantDeclare, fourchetteDe, type Fourchette } from '../account/profil';
+import type { Me, SetScheme, SetValues } from '../api';
 import { formatKg, formatSet } from './format';
 import { isBetter, nextSetDefaults } from './records';
 import type { LocalExercise } from './store';
@@ -12,11 +13,8 @@ import type { LocalExercise } from './store';
 
 /** Au-delà de 10 % de la charge, un cran est trop gros : une répétition de plus à la place (R2, ACSM-2009). */
 const CRAN_MAX_PART = 0.1;
-/**
- * Fourchette de R3 tant que le niveau et l'objectif ne sont pas déclarés (ticket 15) : 8 à 12 RM,
- * la fourchette commune de l'ACSM-2009 (débutant tous objectifs, et cœur de la fourchette masse).
- */
-export const FOURCHETTE = { bas: 8, haut: 12 } as const;
+/** Réponses du profil qui règlent la proposition : objectif et niveau (R1, R4). */
+export type ProfilSeance = Partial<Pick<Me, 'goal' | 'level'>> | null;
 /** Reprise : 4 semaines sans séance, pas de PR visé (R4, R5 ; seuil validé par Maël). */
 export const REPRISE_JOURS = 28;
 const JOUR_MS = 86_400_000;
@@ -74,11 +72,11 @@ function selonType(scheme: SetScheme, last: SetValues, kind: LocalExercise['kind
 }
 
 /** R3, séries constantes : la série sort de la fourchette, on conseille un cran (Helms-2016, ACSM-2009). */
-function reglageR3(last: SetValues, cran: number | null): string | undefined {
+function reglageR3(last: SetValues, cran: number | null, { bas, haut }: Fourchette): string | undefined {
   const w = last.weightKg ?? 0;
   if (!cran || w <= 0) return undefined;
-  if (last.reps < FOURCHETTE.bas) return `Moins de ${FOURCHETTE.bas} reps\u00a0: baisse à ${kg(Math.max(0, w - cran))} pour la suivante.`;
-  if (last.reps > FOURCHETTE.haut + 1) return `Plus de ${FOURCHETTE.haut + 1} reps\u00a0: monte à ${kg(w + cran)} pour la suivante.`;
+  if (last.reps < bas) return `Moins de ${bas} reps\u00a0: baisse à ${kg(Math.max(0, w - cran))} pour la suivante.`;
+  if (last.reps > haut + 1) return `Plus de ${haut + 1} reps\u00a0: monte à ${kg(w + cran)} pour la suivante.`;
   return undefined;
 }
 
@@ -90,10 +88,10 @@ function fatigue({ sets, previous }: LocalExercise): boolean {
     .some((s, i) => before[i] && before[i].weightKg === s.weightKg && s.reps < before[i].reps);
 }
 
-/** R4 : la proposition dépasse le record du moment, hors drop set, reprise et fatigue. Débutant : pas encore déclaré (ticket 15). */
-function porteeR4(exercise: LocalExercise, values: SetValues, now: number): string | undefined {
+/** R4 : la proposition dépasse le record du moment, hors drop set, reprise, fatigue et débutant déclaré. */
+function porteeR4(exercise: LocalExercise, values: SetValues, now: number, profil: ProfilSeance): string | undefined {
   const { previous, sets, kind } = exercise;
-  if (!previous?.pr) return undefined;
+  if (!previous?.pr || debutantDeclare(profil)) return undefined;
   const work = sets.filter((s) => !s.isWarmup);
   if (work.at(-1)?.drops?.length) return undefined;
   if (previous.last && now - new Date(previous.last.date).getTime() >= REPRISE_JOURS * JOUR_MS) return undefined;
@@ -103,7 +101,7 @@ function porteeR4(exercise: LocalExercise, values: SetValues, now: number): stri
   return `Ton PR est à portée\u00a0: ${formatSet(values, kind)}.`;
 }
 
-export function proposer(exercise: LocalExercise, scheme: SetScheme | null, now = Date.now()): Proposition {
+export function proposer(exercise: LocalExercise, scheme: SetScheme | null, now = Date.now(), profil: ProfilSeance = null): Proposition {
   const last = exercise.sets.filter((s) => !s.isWarmup).at(-1);
   const cran = cranDe(exercise);
   let values = nextSetDefaults(exercise);
@@ -113,8 +111,8 @@ export function proposer(exercise: LocalExercise, scheme: SetScheme | null, now 
   if (last && scheme) {
     const base = { weightKg: last.weightKg, reps: last.reps };
     ({ values, raison } = selonType(scheme, base, exercise.kind, cran));
-    if (scheme === 'constant') reglage = reglageR3(base, cran);
+    if (scheme === 'constant') reglage = reglageR3(base, cran, fourchetteDe(profil));
   }
   const cranInconnu = !!raison && raison.startsWith('même charge, cran');
-  return { values, raison, cranInconnu, reglage, portee: values ? porteeR4(exercise, values, now) : undefined };
+  return { values, raison, cranInconnu, reglage, portee: values ? porteeR4(exercise, values, now, profil) : undefined };
 }

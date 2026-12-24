@@ -15,10 +15,12 @@ interface PageProps {
   className?: string;
   /** Gabarit de chargement : textes en barres (Sq), contenu inerte, annonce pour les lecteurs d'écran. */
   squelette?: { mode: ModeSquelette; libelle: string };
+  /** Navigation basse (non sur /bienvenue et « Toi » : on y entre et on en sort par les boutons du bas). */
+  nav?: boolean;
 }
 
 /** Écran à en-tête court (aplat rouge, trame de 22 px) et navigation basse. */
-export function Page({ title, children, action, entete, avant, className, squelette }: PageProps) {
+export function Page({ title, children, action, entete, avant, className, squelette, nav = true }: PageProps) {
   const mode = squelette?.mode ?? null;
   const occupe = enChargement(mode);
   return (
@@ -36,7 +38,7 @@ export function Page({ title, children, action, entete, avant, className, squele
         {children ?? <p className="etat">À venir.</p>}
       </main>
       {squelette && <StatutChargement mode={mode} libelle={squelette.libelle} />}
-      <Bas action={action} />
+      <Bas action={action} nav={nav} />
     </div>
     </ZoneSquelette>
   );

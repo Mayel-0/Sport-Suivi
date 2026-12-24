@@ -36,7 +36,7 @@ describe('inscription', () => {
   it('affiche le texte exact sur ce qui est enregistré', async () => {
     await openRegister();
     // Texte de Léa, espace insécable avant les deux-points (getByText la normalise : on lit le texte brut).
-    expect(screen.getByText(/^Enregistré/).textContent).toBe('Enregistré\u00a0: ton email, tes séances et tes réglages. Tu peux tout supprimer depuis ton profil.');
+    expect(screen.getByText(/^Enregistré/).textContent).toBe('Enregistré\u00a0: ton email, tes séances, tes réglages et, si tu les donnes, ton objectif, ton niveau, ta taille et tes pesées. Tu peux tout exporter ou supprimer depuis ton profil.');
   });
 
   it('la règle du mot de passe se lit avant l’envoi : règle, compteur, coche', async () => {
@@ -58,10 +58,10 @@ describe('inscription', () => {
     expect(screen.getByLabelText('Mot de passe')).toHaveFocus();
   });
 
-  it('crée le compte, ouvre la session et mène à l’accueil', async () => {
+  it('crée le compte, ouvre la session et mène aux questions de /bienvenue', async () => {
     const { fetchMock, router } = await openRegister({ status: 201, body: ME });
     fillRegister('mael@test.fr', PASSWORD);
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/bienvenue'));
     const [, init] = registerCalls(fetchMock)[0];
     expect(JSON.parse(String(init?.body))).toEqual({ email: 'mael@test.fr', password: PASSWORD, site: '' });
   });
@@ -141,6 +141,6 @@ describe('inscription', () => {
         : new Response(JSON.stringify({ error: 'Non connecté' }), { status: 401 }),
     );
     fireEvent.click(submit());
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/bienvenue'));
   });
 });

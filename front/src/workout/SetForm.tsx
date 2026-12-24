@@ -4,7 +4,7 @@ import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
 import { addSet } from './actions';
 import { formatSerie, formatSet } from './format';
-import { proposer } from './proposition';
+import { proposer, type ProfilSeance } from './proposition';
 import { sameSetLastTime } from './records';
 import { ecrireNombre, lireNombre, Reglage } from './Reglage';
 import type { LocalExercise } from './store';
@@ -54,6 +54,8 @@ interface SetFormProps {
   children?: ReactNode;
   /** Type de séries choisi (null = aucun) : il règle la charge proposée. */
   scheme?: SetScheme | null;
+  /** Objectif et niveau du profil : règlent R3 et R4 (ticket 15). */
+  profil?: ProfilSeance;
   /** Après la 1re série : le type en bascule à côté de « Série n », qui rouvre le choix. */
   onChangerType?: () => void;
 }
@@ -62,10 +64,10 @@ interface SetFormProps {
  * Saisie d'une série, préremplie (série précédente, sinon la dernière fois) : une série
  * identique se valide en un seul geste. Le bouton du bas affiche ce qu'il enregistre.
  */
-export function SetForm({ exercise, children, scheme, onChangerType }: SetFormProps) {
+export function SetForm({ exercise, children, scheme, profil, onChangerType }: SetFormProps) {
   const id = useId();
   // Proposition calculée une fois : le formulaire est remonté (key) après chaque série.
-  const [proposition] = useState(() => proposer(exercise, scheme ?? null));
+  const [proposition] = useState(() => proposer(exercise, scheme ?? null, Date.now(), profil ?? null));
   const defaults = proposition.values;
   const bodyweight = exercise.kind === 'bodyweight';
   const [weight, setWeight] = useState(defaults?.weightKg != null ? ecrireNombre(defaults.weightKg) : '');

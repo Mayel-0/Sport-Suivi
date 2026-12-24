@@ -78,6 +78,18 @@ describe('R3, séries constantes', () => {
   });
 });
 
+describe('R3 selon le profil (ticket 15)', () => {
+  it('force, intermédiaire : fourchette 1 à 6', () => {
+    const profil = { goal: 'strength', level: 'intermediate' } as const;
+    expect(proposer(exo([[100, 5]]), 'constant', NOW, profil).reglage).toBeUndefined();
+    expect(proposer(exo([[100, 8]]), 'constant', NOW, profil).reglage).toBe('Plus de 7 reps\u00a0: monte à 102,5\u00a0kg pour la suivante.');
+  });
+  it('muscle : 6 à 12 ; débutant déclaré : 8 à 12 quel que soit l’objectif', () => {
+    expect(proposer(exo([[60, 6]]), 'constant', NOW, { goal: 'muscle' }).reglage).toBeUndefined();
+    expect(proposer(exo([[60, 6]]), 'constant', NOW, { goal: 'muscle', level: 'beginner' }).reglage).toContain('Moins de 8 reps');
+  });
+});
+
 describe('R4, PR à portée', () => {
   it('la proposition dépasse le PR : ligne discrète', () => {
     expect(proposer(exo([[62.5, 8]]), 'progressif', NOW).portee).toBe('Ton PR est à portée\u00a0: 65 kg × 8.');
@@ -98,6 +110,11 @@ describe('R4, PR à portée', () => {
     const pr60 = stats({ pr: { weightKg: 60, reps: 8, workoutId: 'w0', date: '2026-12-20T18:00:00Z' } });
     expect(proposer(exo([[60, 8]], { previous: pr60 }), 'progressif', NOW).portee).toContain('62,5 kg × 8');
     expect(proposer(exo([[60, 7]], { previous: pr60 }), 'progressif', NOW).portee).toBeUndefined();
+  });
+  it('jamais pour un débutant déclaré ; niveau non déclaré ou autre : la ligne reste', () => {
+    expect(proposer(exo([[62.5, 8]]), 'progressif', NOW, { level: 'beginner' }).portee).toBeUndefined();
+    expect(proposer(exo([[62.5, 8]]), 'progressif', NOW, { level: 'advanced' }).portee).toContain('PR est à portée');
+    expect(proposer(exo([[62.5, 8]]), 'progressif', NOW, { level: null }).portee).toContain('PR est à portée');
   });
 });
 

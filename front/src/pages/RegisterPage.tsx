@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
+import { PHRASE_LIMITES } from '../account/profil';
 import { ApiError, apiPost, NetworkError, type Me } from '../api';
 import { ME_KEY, useMe } from '../auth';
 import { useFinLancement } from '../lancement';
@@ -96,16 +97,19 @@ export function RegisterPage() {
   const me = useMe();
   useFinLancement(!me.isPending);
   const online = useOnline();
+  // Compte tout juste créé : direction /bienvenue, pas l'accueil où mène un compte déjà connecté.
+  const [created, setCreated] = useState(false);
 
   const register = useMutation({
     mutationFn: (body: Inscription) => apiPost<Me>('/auth/register', body),
     onSuccess: (user) => {
+      setCreated(true);
       queryClient.setQueryData(ME_KEY, user);
-      navigate('/', { replace: true });
+      navigate('/bienvenue', { replace: true }); // seule entrée de /bienvenue : un compte existant n'y est jamais arrêté
     },
   });
 
-  if (me.data && !me.error) return <Navigate to="/" replace />;
+  if (me.data && !me.error && !created) return <Navigate to="/" replace />;
 
   // Bloqué seulement si le téléphone se sait hors ligne. Une coupure passagère en ligne (NetworkError)
   // est dite, et le bouton reste actif : on peut renvoyer dès que le réseau revient.
@@ -184,7 +188,11 @@ export function RegisterPage() {
           <label htmlFor="site">Site web (laisser vide)</label>
           <input id="site" name="site" type="text" tabIndex={-1} autoComplete="off" />
         </div>
-        <p className="note">Enregistré&nbsp;: ton email, tes séances et tes réglages. Tu peux tout supprimer depuis ton profil.</p>
+        <p className="note">
+          Enregistré&nbsp;: ton email, tes séances, tes réglages et, si tu les donnes, ton objectif, ton niveau, ta taille et tes pesées.
+          Tu peux tout exporter ou supprimer depuis ton profil.
+        </p>
+        <p className="note">{PHRASE_LIMITES}</p>
       </form>
 
       <Bas

@@ -25,7 +25,8 @@ export const loggedOut = (extra: Record<string, Reply> = {}) =>
 
 export function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // Mêmes réglages de mutation que main.tsx.
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { networkMode: 'always' } } });
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />

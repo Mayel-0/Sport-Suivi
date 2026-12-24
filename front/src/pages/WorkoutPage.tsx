@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useMe } from '../auth';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { ApiError, apiGet, loadErrorText, type Workout } from '../api';
@@ -256,6 +257,7 @@ interface ExerciseBlockProps {
 
 function ExerciseBlock({ exercise, pending, onEditSet, onBaisser, children }: ExerciseBlockProps) {
   const stats = useExerciseStats(exercise.exerciseId);
+  const { data: me } = useMe();
 
   // Gardés avec la séance : la dernière fois et le PR restent là hors ligne et après fermeture.
   useEffect(() => {
@@ -378,6 +380,7 @@ function ExerciseBlock({ exercise, pending, onEditSet, onBaisser, children }: Ex
         key={`${exercise.sets.length}-${withPrevious.previous ? 'known' : 'unknown'}-${scheme ?? 'aucun'}`}
         exercise={withPrevious}
         scheme={scheme}
+        profil={me ?? null}
         onChangerType={avantPremiere ? undefined : () => setTypeOuvert(!typeOuvert)}
       >
         {children}
