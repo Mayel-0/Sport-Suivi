@@ -35,8 +35,9 @@ for (const theme of ['sombre', 'clair']) {
   await page.getByText(/^Proposé/).waitFor();
   await shot('seance-propose');
 
-  // Charge au-dessus de tout ce qui est déjà en base (chaque passage bat le PR du précédent).
-  const record = String(300 + Date.now() % 1000);
+  // Charge au-dessus de tout ce qui est déjà en base : PR actuel + 5 kg.
+  const stats = await (await page.request.get(`${APP}/api/exercises/${EXO}/stats`)).json();
+  const record = String(Math.floor(stats.pr?.weightKg ?? 100) + 5);
   await page.getByLabel('Poids (kg)').fill(record);
   await page.getByRole('button', { name: new RegExp(`^Valider ${record}`) }).click();
   await page.getByRole('heading', { name: 'Nouveau PR' }).waitFor();
