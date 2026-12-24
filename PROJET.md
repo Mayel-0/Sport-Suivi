@@ -12,6 +12,7 @@
 - `front/src/history/` : requêtes et formats de l'historique · `front/src/workout/SuggestedWorkout.tsx` : proposition sur l'accueil
 - `back/src/routes/account.ts` + `back/src/auth/export.ts` : export et suppression du compte · `back/src/workouts/summary.ts` : groupe et PR de l'historique · `front/src/account/` : réglages du profil
 - `front/src/routes.tsx` : routes · `front/src/pages/` : écrans · `front/src/api.ts` : appels API · `front/src/styles/` : SCSS
+- Départ et Mes séances : `front/src/workout/Depart.tsx` (onglets, Perso), `MesSeances.tsx`, `refaire.ts` (Plus / Pareil / Moins), `ChoixMachine.tsx` (ajout de machine) · `back/src/workouts/saved.ts` + `back/src/routes/saved.ts` · pictos : `back/src/catalog/pictos.ts` (liste fermée), `front/src/ui/Picto.tsx` + `pictos-data.ts` (généré depuis `pictos.js` de Léa)
 - Séance : `back/src/workouts/` (requêtes, règles PR dans `stats.ts`) + `back/src/routes/workouts.ts` · front `front/src/workout/` (IndexedDB `store.ts`, file d'envoi `sync.ts`, gestes `actions.ts`, PR `records.ts`) + `pages/WorkoutPage.tsx`
 - Tests : `*.test.ts(x)` à côté du code · aides : `back/src/test/`, `front/src/test-utils.tsx` · `back/src/test/` : app et base de test (`TEST_DATABASE_URL`)
 - Front auth : `front/src/auth.ts` (useMe), `front/src/RequireAuth.tsx` (garde), `pages/LoginPage.tsx`, `pages/RegisterPage.tsx` (+ `AuthParts.tsx`), `pages/ProfilePage.tsx`
@@ -35,6 +36,7 @@
 - Fait (MAEL-476, PR 14 fusionnée, rien de codé) : `docs/entrainement/guide.md`, règles d'entraînement sourcées (ACSM 2009 et 2026, méta-analyses) et tableau de règles R1 à R12 pour les tickets 13 et 14
 - Pas encore dans l'app : vérification de l'email, mot de passe oublié. Changer un mot de passe : `npm run user:password -- <email>` en local, sur la VM `sudo docker compose -f /opt/sport-suivi/app/deploy/docker-compose.yml exec api node dist/cli/users.js password <email>` (ferme les sessions du compte)
 - Fait (MAEL-475, PR 12 et 13 à relire) : A — 63 exercices « other » / swiss ball passés au poids du corps (migration 0006, séries à 0 kg → sans lest), lest facultatif « Poids du corps + 5 kg × 8 » ; B — 137 exercices relus (103 FR + machines) d'après l'atlas UW, groupe Cou, middle back → trapèzes, faisceaux (table `exercise_portions`, migration 0007) utilisés par la proposition. Après déploiement : `db:migrate` puis `catalog:import`
+- Fait (MAEL-477, PR à relire, rien fusionné) : départ en 3 onglets retenus (Proposée, Perso, Mes séances) ; « Combien de machines ? » 3/4/5/6+ retenu, liste coupée sans rechargement ; fin de liste « Ajouter une machine » / « Terminer » ; séance perso vide (choix de la 1re machine = la page) ; machine déjà dans la séance jamais reproposée ; pictos de Léa dans les listes (repli neutre) ; Mes séances (garder à la fin, préparer, favori, modifier, supprimer, refaire Plus/Pareil/Moins selon R2), hors ligne par la file d'envoi ; proposition équilibrée (muscle manquant, puis faisceau) avec une raison par machine ; 1RM jusqu'à 10 reps. Migration 0008 (ajouts seuls). Après déploiement : `db:migrate`
 - À faire : test en salle réseau coupé, mise en production ; relire les 604 exercices restants ; zones 3D cou/faisceaux (modèle de Diane)
 
 ## Pour Hector (mise en production)
@@ -71,6 +73,7 @@
 
 - 2026-12-23 · Paul (MAEL-475) : PR poids du corps = lest le plus lourd puis reps ; 0 kg = sans lest ; traction assistée laissée en charge en attendant une règle ; source atlas UW (ExRx refuse la lecture automatique) ; middle back → trapèzes, groupe Cou (16 groupes), rowing = grand dorsal + trapèzes ; faisceaux pecs haut/milieu/bas (milieu/bas déduit), épaule avant/milieu/arrière, dos largeur/épaisseur, rien pour bras et jambes
 
+- 2026-12-24 · Paul (MAEL-477) : « Plus » = un cran si ≤ 10 % de la charge, sinon +1 rep ; cran = plus petit écart déjà saisi (pas encore `increment_kg`) ; « Moins » = l'inverse ; scores « dernière fois » = dernière séance terminée sur chaque machine ; « Garder dans Mes séances » dans la feuille Terminer (le bilan du ticket 14 le reprendra) ; pictos sur 27 exercices relus, haltère neutre ailleurs ; ordre polyarticulaires d'abord (R8) pas codé, faute de donnée poly/mono
 
 ## Prochaine étape
 Mise en ligne groupée (Claude construit le paquet, Maël l'installe) ; tickets 10 à 15 en attente du signal du pilote ; vraie séance en salle (réseau coupé) et revue sécurité (étape 9).
