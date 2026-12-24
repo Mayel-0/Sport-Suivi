@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { importCatalog } from '../catalog/import.js';
@@ -65,6 +66,26 @@ describe.skipIf(!testDbUrl)('catalogue', () => {
     expect(names(res)).toEqual(['Tirage horizontal à la poulie']);
     expect(names(await mael.get('/api/exercises?muscle=chest,quads'))).toHaveLength(4);
     expect((await mael.get('/api/exercises?muscle=chest,pecs')).status).toBe(400);
+  });
+
+  it('sans recherche : machines déjà faites, puis exercices courants, puis le reste (jamais « Barre au front » en tête)', async () => {
+    const extra = [
+      { id: 'Lying_Triceps_Press', name: 'Lying Triceps Press', category: 'strength', equipment: 'e-z curl bar', primaryMuscles: ['triceps'], secondaryMuscles: [] },
+      { id: 'Barbell_Curl', name: 'Barbell Curl', category: 'strength', equipment: 'barbell', primaryMuscles: ['biceps'], secondaryMuscles: [] },
+    ];
+    await importCatalog(db, [...SOURCE_SAMPLE, ...extra]);
+    // Rangés par place (polyarticulaires des 4 groupes d'abord), pas par ordre alphabétique.
+    const courants = ['Presse à cuisses', 'Tirage horizontal à la poulie', 'Pec deck (butterfly)', 'Pompes'];
+    expect(names(await mael.get('/api/exercises'))).toEqual([...courants, 'Barre au front', 'Curl à la barre', 'Svend Press']);
+
+    const curl = (await mael.get('/api/exercises?q=curl')).body.items[0].id;
+    const id = randomUUID();
+    const weId = randomUUID();
+    await mael.post('/api/workouts', { id, startedAt: new Date(Date.now() - 60_000).toISOString() });
+    await mael.post(`/api/workouts/${id}/exercises`, { id: weId, exerciseId: curl });
+    await mael.post(`/api/workout-exercises/${weId}/sets`, { id: randomUUID(), weightKg: 30, reps: 10 });
+    await mael.patch(`/api/workouts/${id}`, { finishedAt: new Date().toISOString() });
+    expect(names(await mael.get('/api/exercises'))[0]).toBe('Curl à la barre');
   });
 
   it('filtre par matériel et pagine', async () => {

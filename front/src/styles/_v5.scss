@@ -63,10 +63,13 @@ button.machine { width: 100%; border-left: 0; border-right: 0; border-bottom: 0;
 
 // Choix de la première machine (séance perso vide) et feuille d'ajout
 .choisir { padding: 14px 16px 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.choix-machine { min-width: 0; }
+// Recherche, filtres, listes : espacés comme dans la feuille de la maquette (gap 12 px, titres + 4 px).
+.choix-machine { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .choisir h2 { font: 600 1.375rem/1.2 var(--f-chiffres); }
 .choisir > p { color: var(--c-encre-2); }
-.choix-machine h3 { margin-top: 12px; font: 600 1.0625rem/1.2 var(--f-texte); color: var(--c-encre-2); }
+.choix-machine h3 { margin-top: 4px; font: 600 1.0625rem/1.2 var(--f-texte); color: var(--c-encre-2); }
+.choix-machine h3 + ul { margin-top: 4px; }
+.choix-machine ul + h3 { margin-top: 16px; }
 .filtres { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: none; }
 .filtres button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: var(--c-surface-2); color: var(--c-encre); font: 500 .9375rem var(--f-texte); }
 .filtres button[aria-pressed="true"] { background: var(--c-rouge); color: var(--c-sur-rouge); font-weight: 600; }

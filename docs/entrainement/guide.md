@@ -133,6 +133,21 @@ Mesure EMG (Campos-2020, certitude faible : 13 hommes, une séance) : le dévelo
 
 Aucune source lue ne donne un nombre de séries par faisceau. L'app compte le volume par groupe (ci-dessous) et utilise les faisceaux seulement pour varier les exercices.
 
+**Places de la séance proposée (choix produit, MAEL-477, `back/src/workouts/places.ts`)**
+
+Ordre fixé à la main, appuyé sur R8 (polyarticulaires d'abord) et sur les faisceaux ci-dessus. Aucune source ne donne cet ordre exact : c'est un choix produit, pas une règle sourcée. Il vaut dès 3 machines, car l'accueil garde les n premières places.
+
+| Groupe | Places, dans l'ordre |
+|---|---|
+| Dos / biceps | dos en largeur, dos en épaisseur, biceps, dos (autre prise ou angle), épaule arrière ou trapèzes, biceps |
+| Pecs / triceps | pecs milieu, pecs haut, triceps, pecs bas ou écarté, triceps, pecs |
+| Jambes | quadriceps polyarticulaire, ischios, fessiers, mollets, quadriceps, adducteurs ou abducteurs |
+| Épaules / abdos | développé, épaule milieu, abdos, épaule arrière, abdos, épaule milieu |
+
+- Chaque place prend d'abord une machine que l'utilisateur fait déjà, sinon un exercice courant de la place, choisi à la main parmi ceux revus au ticket 11. Pour un compte neuf, les machines et les poulies passent avant la barre libre.
+- Avant-bras et lombaires ne sont jamais proposés d'office. Ils n'entrent dans une séance Dos / biceps que si l'utilisateur en fait déjà.
+- Les mêmes exercices courants passent juste après les machines déjà faites dans l'ajout de machine, quand on n'a rien tapé.
+
 **Volume par semaine**
 
 - Au moins 10 séries par muscle et par semaine pour la masse (ACSM-2026, Schoenfeld-2017v, certitude élevée).

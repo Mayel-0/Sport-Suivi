@@ -80,8 +80,12 @@ export function ChoixMachine({ excludeIds, onAdd }: ChoixMachineProps) {
       )}
       {search.error && !search.data && <p role="alert">{loadErrorText(search.error)}</p>}
       {search.data && results.length === 0 && <p role="status">Aucune machine trouvée.</p>}
-      {tes.length > 0 && <Liste titre="Tes machines" items={tes} onAdd={onAdd} />}
-      {autres.length > 0 && <Liste titre="Catalogue" items={autres} onAdd={onAdd} />}
+      {results.length > 0 && (
+        <div className="choix-machine__listes">
+          {tes.length > 0 && <Liste titre="Tes machines" items={tes} onAdd={onAdd} />}
+          {autres.length > 0 && <Liste titre="Catalogue" items={autres} onAdd={onAdd} />}
+        </div>
+      )}
     </div>
   );
 }

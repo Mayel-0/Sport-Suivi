@@ -1,4 +1,5 @@
-import { MUSCLE_GROUPS, PORTIONS, type MuscleSlug, type PortionSlug } from '../catalog/reference.js';
+import type { MuscleSlug, PortionSlug } from '../catalog/reference.js';
+import { PLACES } from './places.js';
 import { REST_HOURS_DEFAULT } from '../db/schema.js';
 
 /**
@@ -44,6 +45,8 @@ export interface PastExercise {
   primaryMuscles: MuscleSlug[];
   /** Faisceaux principaux (épaule avant…) : la proposition les varie. Vide si non revu. */
   portions?: PortionSlug[];
+  /** Identifiant free-exercise-db, null pour une machine perso. */
+  sourceId?: string | null;
 }
 /** Séance terminée ; la plus récente en premier. */
 export interface PastWorkout {
@@ -146,77 +149,41 @@ export function chooseSplit(history: PastWorkout[], now: Date, restHours = REST_
   return { status: 'suggested', split: splitOf(pick.slug), reason: describe(pick), allRecent: false, splits };
 }
 
-/** Muscles du groupe que travaille un exercice (en principal). */
-const musclesIn = (split: Split, e: PastExercise) => e.primaryMuscles.filter((m) => (split.muscles as readonly MuscleSlug[]).includes(m));
-const UNIT_NAMES = new Map<string, string>([...MUSCLE_GROUPS, ...PORTIONS].map((u) => [u.slug, u.name]));
-
 /**
- * Exercices proposés, jusqu'à MAX_EXERCISES, dans un ordre où chaque début de liste est équilibré
- * (l'accueil garde les n premiers). À chaque place, le candidat qui apporte le plus :
- * 1. un muscle du groupe pas encore travaillé (abdos dans « Épaules / abdos ») ;
- * 2. sinon un faisceau pas encore couvert (épaule arrière après un développé) ;
- * 3. sinon rien de neuf.
- * À apport égal : d'abord ce que l'utilisateur fait déjà (le plus fréquent, puis le plus récent), puis le
- * catalogue en alternant les muscles du groupe. Les faisceaux viennent du ticket 11 (exercise_portions) ;
- * le guide (section 5) s'en sert pour varier les exercices, sans nombre de séries par faisceau.
- * Chaque choix porte une raison courte. `catalog` : candidats par muscle, dans l'ordre du catalogue.
+ * Exercices proposés, jusqu'à MAX_EXERCISES : une place après l'autre (places.ts, polyarticulaires
+ * d'abord, puis faisceaux et muscles du groupe tour à tour). Chaque place prend d'abord un exercice que
+ * l'utilisateur fait déjà (le plus fréquent, puis le plus récent), sinon le premier exercice courant de
+ * la place présent au catalogue. Une place sans candidat est sautée ; s'il reste de la place, les autres
+ * exercices déjà faits du groupe complètent. `common` : exercices courants par identifiant source.
  */
-export function chooseExercises(
-  split: Split,
-  history: PastWorkout[],
-  catalog: Partial<Record<MuscleSlug, PastExercise[]>>,
-): SuggestedExercise[] {
+export function chooseExercises(split: Split, history: PastWorkout[], common: ReadonlyMap<string, PastExercise>): SuggestedExercise[] {
   const done = new Map<number, { exercise: PastExercise; count: number; rank: number }>();
   history.forEach((workout, rank) => {
     for (const exercise of workout.exercises) {
-      if (!trains(split, exercise)) continue;
       const seen = done.get(exercise.exerciseId);
       if (seen) seen.count += 1;
       else done.set(exercise.exerciseId, { exercise, count: 1, rank });
     }
   });
-  let pool = [...done.values()].sort((a, b) => b.count - a.count || a.rank - b.rank);
-  let queues = split.muscles.map((m) => (catalog[m] ?? []).filter((c) => !done.has(c.exerciseId)));
-  const muscles = new Set<MuscleSlug>();
-  const portions = new Set<PortionSlug>();
+  const pool = [...done.values()].sort((a, b) => b.count - a.count || a.rank - b.rank);
   const picked: SuggestedExercise[] = [];
+  const free = (id: number) => !picked.some((p) => p.id === id);
+  const take = (exercise: PastExercise, why: string, alreadyDone: boolean) =>
+    picked.push({ id: exercise.exerciseId, name: exercise.name, kind: exercise.kind, alreadyDone, why });
 
-  /** Ce que l'exercice apporte de neuf : un muscle (2), un faisceau (1), rien (0), et son nom. */
-  const gain = (e: PastExercise): [number, string | null] => {
-    const muscle = musclesIn(split, e).find((m) => !muscles.has(m));
-    if (muscle) return [2, UNIT_NAMES.get(e.portions?.[0] ?? muscle) ?? null];
-    const portion = (e.portions ?? []).find((p) => !portions.has(p));
-    return portion ? [1, UNIT_NAMES.get(portion) ?? null] : [0, null];
-  };
-
-  const take = (exercise: PastExercise, count: number | null) => {
-    const [, fresh] = gain(exercise);
-    const why = [count ? `Faite ${count} fois` : null, fresh].filter(Boolean).join(' · ');
-    picked.push({ id: exercise.exerciseId, name: exercise.name, kind: exercise.kind, alreadyDone: count !== null, why: why || 'Pour compléter' });
-    for (const m of musclesIn(split, exercise)) muscles.add(m);
-    for (const p of exercise.portions ?? []) portions.add(p);
-    pool = pool.filter((d) => d.exercise.exerciseId !== exercise.exerciseId);
-    // Un exercice peut être candidat pour plusieurs muscles du groupe : retiré de toutes les files.
-    queues = queues.map((q) => q.filter((c) => c.exerciseId !== exercise.exerciseId));
-  };
-
-  let turn = 0; // muscle dont c'est le tour dans le catalogue, quand rien n'apporte de neuf
-  while (picked.length < MAX_EXERCISES) {
-    const best = [2, 1].find((level) => pool.some((d) => gain(d.exercise)[0] === level) || queues.some((q) => q.some((c) => gain(c)[0] === level)));
-    if (best !== undefined) {
-      const fromDone = pool.find((d) => gain(d.exercise)[0] === best);
-      if (fromDone) take(fromDone.exercise, fromDone.count);
-      else take(queues.flat().find((c) => gain(c)[0] === best)!, null);
+  for (const place of PLACES[split.slug]) {
+    if (picked.length >= MAX_EXERCISES) break;
+    const mine = pool.find((d) => free(d.exercise.exerciseId) && place.matches(d.exercise));
+    if (mine) {
+      take(mine.exercise, `${place.label} · faite ${mine.count} fois`, true);
       continue;
     }
-    if (pool.length) {
-      take(pool[0].exercise, pool[0].count);
-      continue;
-    }
-    const queue = [...queues.keys()].map((k) => (turn + k) % queues.length).find((k) => queues[k].length);
-    if (queue === undefined) break;
-    take(queues[queue][0], null);
-    turn = queue + 1;
+    const usual = place.common.map((id) => common.get(id)).find((e) => e && free(e.exerciseId) && !done.has(e.exerciseId));
+    if (usual) take(usual, place.label, false);
+  }
+  for (const d of pool) {
+    if (picked.length >= MAX_EXERCISES) break;
+    if (free(d.exercise.exerciseId) && trains(split, d.exercise)) take(d.exercise, `Faite ${d.count} fois`, true);
   }
   return picked;
 }

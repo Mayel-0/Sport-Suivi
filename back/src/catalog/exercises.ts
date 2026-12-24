@@ -3,6 +3,7 @@ import type { Db } from '../db/client.js';
 import { exerciseMuscles, exercisePortions, exercises, muscleGroups, sets, workoutExercises, workouts } from '../db/schema.js';
 import { isBetter, type StatSet } from '../workouts/stats.js';
 import { equipmentName, PORTIONS, type EquipmentCode, type MuscleSlug, type PortionSlug } from './reference.js';
+import { COMMON_SOURCES } from '../workouts/places.js';
 import { pictoOf, type PictoId } from './pictos.js';
 import { searchText, searchWords } from './search.js';
 
@@ -191,7 +192,7 @@ export async function lastPerformances(db: Db, userId: string, rows: { id: numbe
 
 /**
  * Recherche paginée. Ordre : exercices déjà faits par le compte, puis machines perso, puis
- * exercices traduits, puis noms anglais ; alphabétique dans chaque bloc. Le filtre muscle porte
+ * exercices courants (workouts/places.ts), puis exercices traduits, puis noms anglais ; alphabétique dans chaque bloc. Le filtre muscle porte
  * sur le muscle principal.
  */
 export async function listExercises(db: Db, userId: string, filters: ExerciseFilters): Promise<{ items: ExerciseListItem[]; total: number }> {
@@ -210,6 +211,8 @@ export async function listExercises(db: Db, userId: string, filters: ExerciseFil
       .orderBy(
         desc(countedSetOf(userId)),
         asc(sql`${exercises.ownerId} is null`),
+        // Exercices courants (places de la proposition) avant le reste du catalogue.
+        sql`array_position(array[${sql.join(COMMON_SOURCES.map((id) => sql`${id}`), sql`, `)}]::text[], ${exercises.sourceId}) asc nulls last`,
         asc(sql`${exercises.nameFr} is null`),
         asc(displayName),
         asc(exercises.id),

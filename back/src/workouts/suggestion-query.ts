@@ -1,6 +1,7 @@
-import { and, asc, desc, eq, exists, inArray, isNotNull, sql } from 'drizzle-orm';
-import { lastPerformances, listExercises, portionsOf } from '../catalog/exercises.js';
+import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { lastPerformances, portionsOf } from '../catalog/exercises.js';
 import { pictoOf, type PictoId } from '../catalog/pictos.js';
+import { COMMON_SOURCES } from './places.js';
 import type { StatSet } from './stats.js';
 import type { MuscleSlug } from '../catalog/reference.js';
 import type { Db } from '../db/client.js';
@@ -8,7 +9,6 @@ import { exerciseMuscles, exercises, muscleGroups, sets, workoutExercises, worko
 import {
   chooseExercises,
   chooseSplit,
-  MAX_EXERCISES,
   type PastExercise,
   type PastWorkout,
   type SplitSlug,
@@ -17,8 +17,6 @@ import {
 
 /** Séances lues pour la proposition : environ six mois à quatre séances par semaine. */
 const HISTORY_WORKOUTS = 100;
-// Candidats du catalogue par muscle : de quoi compléter même si les premiers sont déjà faits.
-const CATALOG_PER_MUSCLE = 2 * MAX_EXERCISES;
 
 export interface SuggestionOptions {
   restHours: number;
@@ -52,6 +50,7 @@ export async function doneExercises(db: Db, workoutIds: string[]): Promise<Map<s
       exerciseId: exercises.id,
       name: sql<string>`coalesce(${exercises.nameFr}, ${exercises.name})`,
       kind: exercises.kind,
+      sourceId: exercises.sourceId,
       muscle: muscleGroups.slug,
     })
     .from(workoutExercises)
@@ -79,12 +78,40 @@ export async function doneExercises(db: Db, workoutIds: string[]): Promise<Map<s
       row.exerciseId,
       seen
         ? { ...seen, primaryMuscles: [...seen.primaryMuscles, muscle] }
-        : { exerciseId: row.exerciseId, name: row.name, kind: row.kind, primaryMuscles: [muscle] },
+        : { exerciseId: row.exerciseId, name: row.name, kind: row.kind, sourceId: row.sourceId, primaryMuscles: [muscle] },
     );
   }
   const portions = await portionsOf(db, [...new Set(rows.map((r) => r.exerciseId))]);
   const primaryPortions = (id: number) => portions.get(id)!.filter((p) => p.role === 'primary').map((p) => p.slug);
   return new Map([...byWorkout].map(([id, list]) => [id, [...list.values()].map((e) => ({ ...e, portions: primaryPortions(e.exerciseId) }))]));
+}
+
+/** Exercices courants des places (places.ts), par identifiant source. Deux requêtes. */
+async function loadCommon(db: Db): Promise<Map<string, PastExercise>> {
+  const rows = await db
+    .select({
+      exerciseId: exercises.id,
+      sourceId: exercises.sourceId,
+      name: sql<string>`coalesce(${exercises.nameFr}, ${exercises.name})`,
+      kind: exercises.kind,
+      muscle: muscleGroups.slug,
+    })
+    .from(exercises)
+    .innerJoin(exerciseMuscles, and(eq(exerciseMuscles.exerciseId, exercises.id), eq(exerciseMuscles.role, 'primary')))
+    .innerJoin(muscleGroups, eq(muscleGroups.id, exerciseMuscles.muscleGroupId))
+    .where(and(inArray(exercises.sourceId, [...COMMON_SOURCES]), isNull(exercises.ownerId)));
+  const portions = await portionsOf(db, [...new Set(rows.map((r) => r.exerciseId))]);
+  const common = new Map<string, PastExercise>();
+  for (const { muscle, sourceId, ...row } of rows) {
+    const seen = common.get(sourceId!);
+    common.set(
+      sourceId!,
+      seen
+        ? { ...seen, primaryMuscles: [...seen.primaryMuscles, muscle as MuscleSlug] }
+        : { ...row, sourceId, primaryMuscles: [muscle as MuscleSlug], portions: portions.get(row.exerciseId)!.filter((p) => p.role === 'primary').map((p) => p.slug) },
+    );
+  }
+  return common;
 }
 
 /** Pictogrammes de ces exercices (une requête). */
@@ -114,22 +141,7 @@ export async function workoutSuggestion(db: Db, userId: string, options: Suggest
   const base = { reason: choice.reason, restHours: options.restHours, splits: choice.splits };
   if (choice.status === 'choose') return { ...base, status: 'choose', split: null, allRecent: false, exercises: [] };
 
-  const catalog = Object.fromEntries(
-    await Promise.all(
-      choice.split.muscles.map(async (muscle) => {
-        const { items } = await listExercises(db, userId, { muscle, limit: CATALOG_PER_MUSCLE, offset: 0 });
-        const candidates: PastExercise[] = items.map((e) => ({
-          exerciseId: e.id,
-          name: e.name,
-          kind: e.kind,
-          primaryMuscles: [muscle],
-          portions: e.portions.filter((p) => p.role === 'primary').map((p) => p.slug),
-        }));
-        return [muscle, candidates] as const;
-      }),
-    ),
-  );
-  const chosen = chooseExercises(choice.split, history, catalog);
+  const chosen = chooseExercises(choice.split, history, await loadCommon(db));
   const [last, pictos] = await Promise.all([lastPerformances(db, userId, chosen), pictosOf(db, chosen.map((e) => e.id))]);
   return {
     ...base,
