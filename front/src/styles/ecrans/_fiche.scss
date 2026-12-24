@@ -45,8 +45,11 @@
   .perf__vide { font: 500 1.0625rem/1.6 var(--f-texte); }
   .perf__bloc--derniere { background: var(--c-surface-2); }
   .perf__bloc--derniere h2 span, .perf__bloc--derniere .perf__detail { color: var(--c-encre-2); }
-  .perf__bloc--pr { background: var(--c-rouge-fonce); color: var(--c-sur-rouge); }
-  .perf__bloc--pr h2 span, .perf__bloc--pr .perf__detail { color: var(--c-sur-rouge-2); }
+  // PR (v5, doré) : chiffres dorés sur fond sombre, dans les deux thèmes.
+  .perf__bloc--pr { background: var(--c-or-fond); color: var(--c-or-texte); }
+  .perf__bloc--pr h2 { color: var(--c-or); }
+  .perf__bloc--pr .perf__val { color: var(--c-or); }
+  .perf__bloc--pr h2 span, .perf__bloc--pr .perf__detail { color: var(--c-or-texte); }
 
   .fiche__note { padding: 12px 16px 0; color: var(--c-encre-2); }
   .fiche__note:empty { display: none; }
@@ -58,10 +61,9 @@
   .historique td:first-child { font: 500 1rem/1 var(--f-texte); color: var(--c-encre-2); }
   .historique td:first-child a { display: inline-flex; align-items: center; min-height: 48px; color: inherit; text-underline-offset: 4px; }
   .historique .droite { text-align: right; }
-  .historique .pr { color: var(--c-rouge); }
+  .historique .marque-or { margin-left: 8px; vertical-align: 2px; font-size: .875rem; }
   .bas__action { display: grid; gap: 8px; }
 }
-[data-theme="sombre"] .ecran-fiche .historique .pr { color: var(--c-muscle-principal); }
 
 // Téléphones courants : la scène rapetisse pour que Dernière fois, PR et l'historique tiennent au-dessus du bouton.
 @media (max-height: 860px) {

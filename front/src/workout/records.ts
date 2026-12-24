@@ -63,3 +63,12 @@ export function latestRecord(exercise: LocalExercise): { set: LocalSet; before: 
   }
   return { set: last, before, date };
 }
+
+/**
+ * Série qui atteint la cible de « Refaire » (Plus, Pareil, Moins) : la première série de travail
+ * au moins égale à la cible. null sans cible ou tant qu'elle n'est pas atteinte.
+ */
+export function objectifAtteint({ kind, sets, target }: LocalExercise): LocalSet | null {
+  if (!target) return null;
+  return sets.find((s) => !s.isWarmup && !isBetter(kind, target, s)) ?? null;
+}

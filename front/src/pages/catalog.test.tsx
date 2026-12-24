@@ -183,7 +183,7 @@ describe('fiche machine', () => {
     const past = within(screen.getByRole('region', { name: 'Historique' }));
     const rows = past.getAllByRole('row').slice(1).map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent));
     expect(rows).toEqual([
-      ['20 déc.', '120 × 8 (PR)', '2'],
+      ['20 déc.', '120 × 8 PR', '2'],
       ['15 déc.', '110 × 10', '1'],
     ]);
     expect(past.getByRole('link', { name: '15 déc.' })).toHaveAttribute('href', '/historique/w-2026-12-15');

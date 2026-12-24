@@ -4,6 +4,7 @@ import { apiGet, loadErrorText, type WorkoutPage } from '../api';
 import { useWorkoutHistory } from '../history/queries';
 import { Alerte } from '../ui/Alerte';
 import { Sq, useModeSquelette, ZoneSquelette } from '../ui/Squelette';
+import { MarqueOr } from '../ui/Etoiles';
 import { Page } from './Page';
 
 const MONTH_MAX = 100; // une séance par jour au plus, en pratique
@@ -127,9 +128,9 @@ function SeanceLigne({ workout: w }: { workout: Item }) {
           </Sq>
         </span>{' '}
         {w.hasPr && (
-          <span className="marque-pr">
+          <MarqueOr>
             PR<span className="visuellement-cache"> battu</span>
-          </span>
+          </MarqueOr>
         )}
       </Link>
     </li>

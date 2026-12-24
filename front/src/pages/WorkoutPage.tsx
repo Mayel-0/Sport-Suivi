@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError, apiGet, loadErrorText, type Workout } from '../api';
 import { useExerciseStats } from '../catalog';
 import { Bas } from '../ui/Bas';
+import { Etoiles, MarqueOr } from '../ui/Etoiles';
 import { Icon } from '../ui/Icon';
 import { enChargement, Sq, StatutChargement, useModeSquelette, ZoneSquelette } from '../ui/Squelette';
 import { Trame } from '../ui/Trame';
@@ -16,7 +17,7 @@ import { FinishSheet } from '../workout/FinishSheet';
 import { BaisseSheet } from '../workout/BaisseSheet';
 import { peutBaisser } from '../workout/degressif';
 import { formatDay, formatSerie, formatSet, totalReps } from '../workout/format';
-import { latestRecord, prSetIds } from '../workout/records';
+import { latestRecord, objectifAtteint, prSetIds } from '../workout/records';
 import { SetForm } from '../workout/SetForm';
 import { SetSheet } from '../workout/SetSheet';
 import type { LocalExercise, LocalState, LocalWorkout } from '../workout/store';
@@ -26,7 +27,6 @@ import { useLocalState } from '../workout/useLocalState';
 import { useNow } from '../workout/useNow';
 
 const TRAME_SEANCE: TrameOptions = { portee: () => 26, rMax: 5.6, gris: false };
-const TRAME_PR: TrameOptions = { haut: 0, portee: () => 30, rMax: 6, gris: false };
 const UNDO_MS = 5000;
 const MINUTE_MS = 60_000;
 
@@ -259,6 +259,8 @@ function ExerciseBlock({ exercise, pending, onEditSet, onBaisser, children }: Ex
   const withPrevious = { ...exercise, previous: exercise.previous ?? stats.data };
   const prs = prSetIds(withPrevious);
   const record = latestRecord(withPrevious);
+  // Cible de « Refaire » atteinte : doré aussi, tant qu'aucun PR ne tombe sur la machine.
+  const objectif = record || prs.size ? null : objectifAtteint(withPrevious);
   // Séries déjà là à l'ouverture (retour sur l'écran, reprise) : elles ne rejouent pas leur animation.
   const [initiales] = useState(() => new Set(exercise.sets.map((s) => s.id)));
   const neuve = (setId: string) => !initiales.has(setId);
@@ -273,24 +275,38 @@ function ExerciseBlock({ exercise, pending, onEditSet, onBaisser, children }: Ex
   return (
     <section aria-label={exercise.name} className="exercice">
       {record ? (
+        // Doré (maquette v5, « pr ») : chiffres dorés sur fond sombre, quelques étoiles. Le doré est réservé à ce qui vient de tomber.
         <section
           key={record.set.id} // nouveau PR battu : le bloc rejoue son arrivée
-          className={neuve(record.set.id) ? 'record' : 'record record--vu'}
+          className={neuve(record.set.id) ? 'record or' : 'record or record--vu'}
           aria-labelledby={`${exercise.id}-record`}
         >
-          <h2 id={`${exercise.id}-record`}>Nouveau PR</h2>
-          <p className="record__val">{formatSet(record.set, exercise.kind)}</p>
+          <h2 id={`${exercise.id}-record`}>
+            <Icon name="etoile" />
+            Nouveau PR
+          </h2>
+          <p className="or__val">{formatSet(record.set, exercise.kind)}</p>
           <p className="record__ancien">
             Avant : {formatSet(record.before, exercise.kind)}
             {record.date ? `, le ${formatDay(record.date)}` : ', plus tôt dans la séance'}
           </p>
-          <Trame reglage={TRAME_PR} />
+          {neuve(record.set.id) && <Etoiles />}
+        </section>
+      ) : objectif && exercise.target ? (
+        <section className={neuve(objectif.id) ? 'record or' : 'record or record--vu'} aria-labelledby={`${exercise.id}-record`}>
+          <h2 id={`${exercise.id}-record`}>
+            <Icon name="etoile" />
+            Objectif atteint
+          </h2>
+          <p className="or__val">{formatSet(objectif, exercise.kind)}</p>
+          <p className="record__ancien">Visé&nbsp;: {formatSet(exercise.target, exercise.kind)}. C’est fait.</p>
+          {neuve(objectif.id) && <Etoiles />}
         </section>
       ) : (
         <Reperes exercise={withPrevious} loading={stats.isPending} />
       )}
       <p role="status" className="visuellement-cache">
-        {record ? `Nouveau PR : ${formatSet(record.set, exercise.kind)}` : ''}
+        {record ? `Nouveau PR : ${formatSet(record.set, exercise.kind)}` : objectif ? `Objectif atteint : ${formatSet(objectif, exercise.kind)}` : ''}
       </p>
 
       {(avantPremiere || typeOuvert) && (
@@ -309,17 +325,20 @@ function ExerciseBlock({ exercise, pending, onEditSet, onBaisser, children }: Ex
             {exercise.sets.map((set) => {
               const name = set.isWarmup ? 'l’échauffement' : `la série ${++rank}`;
               const isPr = prs.has(set.id);
+              const isObjectif = objectif?.id === set.id;
               return (
                 <li key={set.id} data-pr={isPr || undefined}>
                   <button
-                    className={['serie', set.isWarmup && 'serie--echauffement', neuve(set.id) && 'serie-neuve'].filter(Boolean).join(' ')}
+                    className={['serie', set.isWarmup && 'serie--echauffement', (isPr || isObjectif) && 'serie--or', neuve(set.id) && 'serie-neuve'].filter(Boolean).join(' ')}
                     type="button"
                     onClick={() => onEditSet(set.id)}
                     aria-label={`Corriger ${name}, ${formatSerie(set, exercise.kind)}${set.drops?.length ? `, ${totalReps(set)} répétitions en tout` : ''}`}
                   >
                     <span>{formatSerie(set, exercise.kind)}</span>
                     {isPr ? (
-                      <span className={neuve(set.id) ? 'marque-pr neuve' : 'marque-pr'}>PR</span>
+                      <MarqueOr neuve={neuve(set.id)}>PR</MarqueOr>
+                    ) : isObjectif ? (
+                      <MarqueOr neuve={neuve(set.id)}>Objectif</MarqueOr>
                     ) : pending.has(set.id) ? (
                       <span className="attente">
                         <Icon name="attente" />

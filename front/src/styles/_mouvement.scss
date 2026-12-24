@@ -36,7 +36,7 @@
 .serie-neuve { animation: m-pose var(--m-serie) var(--ease-sortie); }
 // PR battu : le bloc monte de 8 px en fondu ; la marque PR grossit légèrement, 60 ms après.
 .record { animation: m-record var(--m-pr) var(--ease-sortie); }
-.marque-pr.neuve { animation: m-marque var(--m-pr) var(--ease-sortie) 60ms backwards; }
+.marque-pr.neuve, .marque-or.neuve { animation: m-marque var(--m-pr) var(--ease-sortie) 60ms backwards; }
 // PR déjà battu à l'ouverture de l'écran : pas d'arrivée rejouée.
 .record.record--vu { animation: none; }
 
@@ -53,7 +53,7 @@
 // Mouvement réduit : plus aucun déplacement ni changement d'échelle, fondus de 120 ms au plus.
 @media (prefers-reduced-motion: reduce) {
   .btn:active, .btn-ico:active, .serie:active, .bascule:active { transform: none; }
-  :is(.vue-avant, .vue-arriere, .vue-onglet) > :not(.bas, .voile), .serie-neuve, .record, .marque-pr.neuve { animation: m-fondu 120ms linear; }
+  :is(.vue-avant, .vue-arriere, .vue-onglet) > :not(.bas, .voile), .serie-neuve, .record, .marque-pr.neuve, .marque-or.neuve { animation: m-fondu 120ms linear; }
   .voile .feuille { animation: m-fondu 120ms linear; }
   .voile.ferme, .voile.ferme .feuille { animation: m-efface 120ms linear forwards; }
 }

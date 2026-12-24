@@ -11,6 +11,7 @@ import { enChargement, Sq, StatutChargement, useModeSquelette, ZoneSquelette, ty
 import { Trame } from '../ui/Trame';
 import { addExercise, startWorkout } from '../workout/actions';
 import { formatDay, formatKg, formatSet } from '../workout/format';
+import { MarqueOr } from '../ui/Etoiles';
 import { isBetter } from '../workout/records';
 import { useLocalState } from '../workout/useLocalState';
 import { NOM_COURT } from '../muscles';
@@ -331,11 +332,14 @@ function Historique({ stats, exercise, mode }: { stats: ExerciseStats; exercise:
                     <Link to={`/historique/${h.workoutId}`}>{formatDay(h.date)}</Link>
                   </Sq>
                 </td>
-                <td className={isPr ? 'pr' : undefined}>
-                  <Sq>
-                    {courte(formatSet(isPr && stats.pr ? stats.pr : best, exercise.kind), exercise.kind)}
-                    {isPr && <span className="visuellement-cache"> (PR)</span>}
-                  </Sq>
+                <td>
+                  <Sq>{courte(formatSet(isPr && stats.pr ? stats.pr : best, exercise.kind), exercise.kind)}</Sq>
+                  {isPr && (
+                    <>
+                      {' '}
+                      <MarqueOr>PR</MarqueOr>
+                    </>
+                  )}
                 </td>
                 <td className="droite">
                   <Sq>{h.sets.length}</Sq>

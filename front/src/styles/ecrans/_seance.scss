@@ -26,11 +26,13 @@
   .repere--pr { background: var(--c-rouge-fonce); color: var(--c-sur-rouge); }
 
   // PR battu : aplat rouge pleine largeur qui se dissout en trame, à la place des repères.
-  .record { position: relative; margin-bottom: 30px; padding: 12px 16px 6px; background: var(--c-rouge); color: var(--c-sur-rouge); }
-  .record h2 { font: 600 1.0625rem/1.2 var(--f-texte); }
-  .record__val { font: 700 2.75rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
-  .record__ancien { color: var(--c-sur-rouge-2); font-weight: 500; }
-  .record .trame { top: 100%; height: 30px; }
+  // PR battu (maquette v5, « pr ») : bloc sombre, chiffres dorés, étoiles. Remplace les repères.
+  .record { padding: 12px 16px 14px; }
+  .record h2 { display: flex; align-items: center; gap: 6px; font: 600 1.0625rem/1.2 var(--f-texte); color: var(--c-or); }
+  .record h2 .ico { width: 16px; height: 16px; fill: currentColor; stroke: none; }
+  .record__ancien { margin-top: 2px; font-weight: 500; }
+  .serie--or { margin: 4px -8px; padding: 0 8px; width: calc(100% + 16px); border-radius: 6px; background: var(--c-or-fond); color: var(--c-or); }
+  .serie--or .tag { color: var(--c-or-texte); }
 
   .series { padding: 14px 16px 0; }
   .series li { border-bottom: 1px solid var(--c-filet); }
