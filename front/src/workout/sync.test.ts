@@ -31,3 +31,15 @@ describe('file d’envoi, serveur muet', () => {
     expect((await readState()).outbox).toEqual([]);
   });
 });
+
+describe('file d’envoi, séance gardée supprimée ailleurs', () => {
+  it('modifier une séance gardée qui n’existe plus (404) ne bloque pas les séries derrière', async () => {
+    const patch = { id: 'op0', method: 'PATCH' as const, path: '/saved-workouts/s1', body: { isFavorite: true } };
+    await transact((s) => ({ ...s, owner: 'u1', blocked: null, outbox: [patch, SERIE] }));
+    const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('saved-workouts') ? json(404, { error: 'Séance gardée introuvable' }) : json(201, { id: 'set1' }))));
+    await adoptUser('u1'); // lance l'envoi
+    await vi.waitFor(async () => expect((await readState()).outbox).toEqual([]));
+    expect((await readState()).blocked).toBeNull();
+  });
+});

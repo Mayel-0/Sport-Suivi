@@ -28,10 +28,12 @@ export function prSetIds({ kind, sets, previous }: LocalExercise): Set<string> {
  * Valeurs proposées pour la prochaine série : la dernière série de travail de la séance, sinon
  * la série de même rang la dernière fois, sinon le dernier échauffement fait.
  */
-export function nextSetDefaults({ sets, previous }: LocalExercise): SetValues | null {
+export function nextSetDefaults({ sets, previous, target }: LocalExercise): SetValues | null {
   const work = sets.filter((s) => !s.isWarmup);
   const lastWork = work.at(-1);
   if (lastWork) return { weightKg: lastWork.weightKg, reps: lastWork.reps };
+  // Séance refaite : la cible choisie (Plus, Pareil, Moins) avant la dernière fois.
+  if (target) return { weightKg: target.weightKg, reps: target.reps };
   const lastTime = previous?.last?.sets[0];
   if (lastTime) return lastTime;
   const warmup = sets.at(-1);

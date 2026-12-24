@@ -144,6 +144,27 @@ describe('séance en cours sans réseau', () => {
     expect(screen.queryByRole('button', { name: 'Ajouter Pec deck (butterfly)' })).toBeNull();
   });
 
+  it('garder la séance du jour dans Mes séances, sans réseau : envoyée après la fin, reliée à la séance', async () => {
+    fakeServer();
+    const block = within(await startAndAddPecDeck());
+    fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+    const workoutId = (await readState()).active!.id;
+    fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Garder dans Mes séances' }));
+    fireEvent.change(screen.getByLabelText('Nom de la séance'), { target: { value: 'Pecs rapides' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Terminer et enregistrer' }));
+
+    await waitFor(async () => expect((await readState()).saved).toHaveLength(1));
+    const { saved, outbox } = await readState();
+    expect(saved![0]).toMatchObject({ name: 'Pecs rapides', exercises: [{ exerciseId: 7, last: { weightKg: 60, reps: 10 } }] });
+    const fin = outbox.findIndex((o) => o.method === 'PATCH' && o.path === `/workouts/${workoutId}`);
+    const garde = outbox.findIndex((o) => o.path === '/saved-workouts');
+    expect(fin).toBeGreaterThanOrEqual(0);
+    expect(garde).toBeGreaterThan(fin);
+    expect(outbox[garde].body).toMatchObject({ name: 'Pecs rapides', exerciseIds: [7], fromWorkoutId: workoutId });
+  });
+
   it('une séance saisie réseau coupé arrive une seule fois, dans l’ordre, quand le réseau revient', async () => {
     const server = fakeServer();
     const block = within(await startAndAddPecDeck());

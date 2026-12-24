@@ -8,7 +8,7 @@ import { Icon } from '../ui/Icon';
 import { enChargement, Sq, StatutChargement, useModeSquelette, ZoneSquelette } from '../ui/Squelette';
 import { Trame } from '../ui/Trame';
 import type { TrameOptions } from '../ui/dessinTrame';
-import { abandonWorkout, addExercise, finishWorkout, removeExercise, removeSet, rememberStats, resumeServerWorkout } from '../workout/actions';
+import { abandonWorkout, addExercise, createSaved, finishWorkout, savedFromWorkout, removeExercise, removeSet, rememberStats, resumeServerWorkout } from '../workout/actions';
 import { AddExerciseSheet } from '../workout/AddExerciseSheet';
 import { ChoixMachine } from '../workout/ChoixMachine';
 import { ConfirmButton } from '../workout/ConfirmButton';
@@ -192,9 +192,15 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
       {sheet === 'finish' && (
         <FinishSheet
           onClose={() => setSheet(null)}
-          onFinish={async () => {
+          keepName={workout.savedWorkoutId ? undefined : (workout.title ?? `Séance du ${formatDay(workout.startedAt)}`)}
+          onFinish={async (keepAs) => {
             if (deleting) commitDelete(deleting);
+            const kept = keepAs
+              ? savedFromWorkout({ ...workout, exercises: workout.exercises.map((e) => ({ ...e, sets: e.sets.filter((x) => x.id !== deleting?.setId) })) })
+              : null;
             await finishWorkout();
+            // Après la fin, dans la file : le serveur relie la séance terminée à la séance gardée.
+            if (keepAs && kept) await createSaved({ name: keepAs, exercises: kept, fromWorkoutId: workout.id });
             navigate('/', { replace: true });
           }}
           onAbandon={async () => {

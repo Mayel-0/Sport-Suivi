@@ -71,7 +71,7 @@ describe.skipIf(!testDbUrl)('compte', () => {
       expect(res.headers['content-disposition']).toMatch(/^attachment; filename="sport-suivi-\d{4}-\d{2}-\d{2}\.json"$/);
       expect(res.headers['cache-control']).toBe('no-store');
       const data = res.body;
-      expect(data).toMatchObject({ format: 'sport-suivi-export', version: 1, account: { email: 'mael@test.fr', theme: 'system', restHours: 48 } });
+      expect(data).toMatchObject({ format: 'sport-suivi-export', version: 2, account: { email: 'mael@test.fr', theme: 'system', restHours: 48 } });
       expect(data.customExercises).toEqual([expect.objectContaining({ id: mine.machine, name: 'Presse Bordeaux', primaryMuscles: ['chest'] })]);
       expect(data.workouts).toHaveLength(1);
       expect(data.workouts[0]).toMatchObject({ id: mine.workoutId, note: 'note de Presse Bordeaux' });

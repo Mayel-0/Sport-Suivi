@@ -1,5 +1,6 @@
 import { asc, eq } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
+import { exportSavedWorkouts } from '../workouts/saved.js';
 import { exerciseMuscles, exercises, muscleGroups, sets, users, workoutExercises, workouts } from '../db/schema.js';
 
 /** Regroupe par clé en un passage (ES2023 n'a pas Map.groupBy). */
@@ -10,7 +11,7 @@ function groupBy<T, K>(rows: T[], key: (row: T) => K): Map<K, T[]> {
 }
 
 /** Version du format d'export : à monter si sa forme change. */
-const EXPORT_VERSION = 1;
+const EXPORT_VERSION = 2; // 2 : séances gardées (Mes séances)
 
 /**
  * Toutes les données d'un compte (RGPD, droit à la portabilité), en JSON lisible. Jamais le hash
@@ -22,7 +23,7 @@ export async function exportAccount(db: Db, userId: string) {
     .from(users)
     .where(eq(users.id, userId));
 
-  const [machines, muscles, sessions, items, allSets] = await Promise.all([
+  const [machines, muscles, sessions, items, allSets, savedWorkouts] = await Promise.all([
     db
       .select({ id: exercises.id, name: exercises.name, equipment: exercises.equipment, kind: exercises.kind, createdAt: exercises.createdAt })
       .from(exercises)
@@ -35,7 +36,7 @@ export async function exportAccount(db: Db, userId: string) {
       .innerJoin(muscleGroups, eq(muscleGroups.id, exerciseMuscles.muscleGroupId))
       .where(eq(exercises.ownerId, userId)),
     db
-      .select({ id: workouts.id, startedAt: workouts.startedAt, finishedAt: workouts.finishedAt, note: workouts.note })
+      .select({ id: workouts.id, startedAt: workouts.startedAt, finishedAt: workouts.finishedAt, note: workouts.note, savedWorkoutId: workouts.savedWorkoutId })
       .from(workouts)
       .where(eq(workouts.userId, userId))
       .orderBy(asc(workouts.startedAt)),
@@ -61,6 +62,7 @@ export async function exportAccount(db: Db, userId: string) {
       .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
       .where(eq(workouts.userId, userId))
       .orderBy(asc(sets.position)),
+    exportSavedWorkouts(db, userId),
   ]);
 
   const musclesByExercise = groupBy(muscles, (m) => m.exerciseId);
@@ -83,5 +85,6 @@ export async function exportAccount(db: Db, userId: string) {
           sets: (setsByItem.get(i.id) ?? []).map(({ workoutExerciseId: _, ...s }) => s),
       })),
     })),
+    savedWorkouts,
   };
 }

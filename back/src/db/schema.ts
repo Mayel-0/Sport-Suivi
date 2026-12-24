@@ -107,6 +107,43 @@ export const exercisePortions = pgTable(
   (t) => [primaryKey({ columns: [t.exerciseId, t.portion] })],
 );
 
+/** Limites de « Mes séances » (nom affiché, machines par séance gardée). */
+export const SAVED_NAME_MAX = 60;
+export const SAVED_EXERCISES_MAX = 20;
+
+/**
+ * Mes séances : séance gardée pour la refaire (nom, favori, machines dans l'ordre). Identifiant
+ * créé par le téléphone, comme les séances : la création se rejoue hors ligne sans doublon.
+ */
+export const savedWorkouts = pgTable(
+  'saved_workouts',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    isFavorite: boolean('is_favorite').notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index('saved_workouts_user_idx').on(t.userId)],
+);
+
+export const savedWorkoutExercises = pgTable(
+  'saved_workout_exercises',
+  {
+    savedWorkoutId: uuid('saved_workout_id')
+      .notNull()
+      .references(() => savedWorkouts.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    // Une machine perso supprimée avec son compte sort de la séance gardée (rien d'historique ici).
+    exerciseId: integer('exercise_id')
+      .notNull()
+      .references(() => exercises.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.savedWorkoutId, t.position] }), index('saved_workout_exercises_exercise_idx').on(t.exerciseId)],
+);
+
 export const workouts = pgTable(
   'workouts',
   {
@@ -117,9 +154,12 @@ export const workouts = pgTable(
     startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
     note: text('note'),
+    // Séance gardée d'où elle vient (refaite ou gardée après coup) : date et scores de « la dernière fois ».
+    savedWorkoutId: uuid('saved_workout_id').references(() => savedWorkouts.id, { onDelete: 'set null' }),
   },
   (t) => [
     index('workouts_user_started_idx').on(t.userId, t.startedAt),
+    index('workouts_saved_idx').on(t.savedWorkoutId),
     // Une seule séance en cours par compte.
     uniqueIndex('workouts_one_active_idx').on(t.userId).where(sql`${t.finishedAt} is null`),
     check('workouts_finished_after_start', sql`${t.finishedAt} is null or ${t.finishedAt} >= ${t.startedAt}`),

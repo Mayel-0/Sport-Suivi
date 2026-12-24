@@ -7,6 +7,7 @@ export type DepartMode = 'proposee' | 'perso' | 'mes';
 export const DEPART_MODES: readonly { mode: DepartMode; label: string }[] = [
   { mode: 'proposee', label: 'Proposée' },
   { mode: 'perso', label: 'Perso' },
+  { mode: 'mes', label: 'Mes séances' },
 ];
 export const DEPART_PANNEAU = 'depart-panneau';
 const ongletId = (mode: DepartMode) => `depart-onglet-${mode}`;

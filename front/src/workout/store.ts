@@ -1,5 +1,5 @@
 import { createStore, get, set, update } from 'idb-keyval';
-import type { ExerciseKind, ExerciseStats, Suggestion } from '../api';
+import type { ExerciseKind, ExerciseStats, PictoId, SavedWorkout, SetValues, Suggestion } from '../api';
 
 /**
  * Données locales du téléphone (IndexedDB) : la séance en cours et la file des envois.
@@ -20,9 +20,13 @@ export interface LocalExercise {
   exerciseId: number;
   name: string;
   kind: ExerciseKind;
+  /** Pictogramme de la machine (null = repli neutre). */
+  picto?: PictoId | null;
   sets: LocalSet[];
   /** Dernière fois et PR au moment de la séance ; undefined tant que pas chargés (hors ligne). */
   previous?: ExerciseStats;
+  /** Séance refaite (Mes séances) : la cible choisie (Plus, Pareil, Moins) et ce qui change. */
+  target?: SetValues & { change: string };
 }
 
 export interface LocalWorkout {
@@ -32,6 +36,8 @@ export interface LocalWorkout {
   title?: string;
   /** Muscles de ce groupe : le corps de l'accueil les colore pendant la pause. */
   muscles?: string[];
+  /** Refaite depuis Mes séances : pas de « Garder » à la fin, elle y est déjà. */
+  savedWorkoutId?: string;
   exercises: LocalExercise[];
 }
 
@@ -59,6 +65,11 @@ export interface LocalState {
   machineCount?: number;
   /** Onglet de départ choisi sur l'accueil (Proposée, Perso, Mes séances) : retenu. */
   departMode?: 'proposee' | 'perso' | 'mes';
+  /**
+   * Mes séances, telles que le téléphone les connaît : dernière liste reçue, plus les changements
+   * faits depuis (en file d'envoi). Affichées sans réseau, effacées avec le reste.
+   */
+  saved?: SavedWorkout[];
 }
 
 const KEY = 'state';

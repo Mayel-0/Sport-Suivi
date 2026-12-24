@@ -213,3 +213,24 @@ export interface Suggestion {
   exercises: { id: number; name: string; kind: ExerciseKind; alreadyDone: boolean; last: SetValues | null; picto?: PictoId | null }[];
   splits: { slug: SplitSlug; name: string; lastWorkedAt: string | null }[];
 }
+
+/** GET /api/saved-workouts : Mes séances (favorites d'abord). */
+export interface SavedExercise {
+  exerciseId: number;
+  name: string;
+  kind: ExerciseKind;
+  picto: PictoId | null;
+  /** Meilleure série de la dernière séance terminée sur cette machine. */
+  last: SetValues | null;
+  /** Plus petit écart entre deux charges saisies sur cette machine (cran) ; null sans historique. */
+  stepKg: number | null;
+}
+export interface SavedWorkout {
+  id: string;
+  name: string;
+  isFavorite: boolean;
+  createdAt: string;
+  /** Dernière fois que cette séance a été faite ; null si jamais refaite. */
+  lastDoneAt: string | null;
+  exercises: SavedExercise[];
+}

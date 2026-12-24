@@ -5,7 +5,10 @@ import { apiGet, type Suggestion, type WorkoutPage } from '../api';
 import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
 import { Sq, useModeSquelette, ZoneSquelette } from '../ui/Squelette';
-import { finishWorkout, rememberDepartMode, startSuggestedWorkout, startWorkout } from '../workout/actions';
+import { finishWorkout, rememberDepartMode, startSavedWorkout, startSuggestedWorkout, startWorkout } from '../workout/actions';
+import { MesSeances } from '../workout/MesSeances';
+import type { RefaireChoix } from '../workout/refaire';
+import type { SavedWorkout } from '../api';
 import { DepartOnglets, PersoDepart, type DepartMode } from '../workout/Depart';
 import { formatDay, formatSet } from '../workout/format';
 import type { LocalWorkout } from '../workout/store';
@@ -108,13 +111,15 @@ function SuggestionHome({ local }: { local: ReturnType<typeof useLocalState> }) 
   const [starting, setStarting] = useState(false);
   const startingNow = useRef(false); // un double appui arrive avant le nouveau rendu
   const [startFailed, setStartFailed] = useState(false);
-  const start = async (exercises?: Suggestion['exercises'], split?: { name: string; muscles: readonly string[] }) => {
+  const start = (exercises?: Suggestion['exercises'], split?: { name: string; muscles: readonly string[] }) =>
+    launch(() => (exercises ? startSuggestedWorkout(exercises, split) : startWorkout(split)));
+  const launch = async (begin: () => Promise<{ id: string }>) => {
     if (startingNow.current) return; // double appui : une seule séance
     startingNow.current = true;
     setStarting(true);
     setStartFailed(false);
     try {
-      const workout = exercises ? await startSuggestedWorkout(exercises, split) : await startWorkout(split);
+      const workout = await begin();
       navigate(`/seance/${workout.id}`);
     } catch {
       setStartFailed(true); // écriture sur le téléphone refusée : rien n'a démarré
@@ -146,7 +151,17 @@ function SuggestionHome({ local }: { local: ReturnType<typeof useLocalState> }) 
 
   return (
     <div className="ecran-accueil">
-      {mode === 'perso' ? (
+      {mode === 'mes' && local ? (
+        <MesSeances
+          local={local}
+          onglets={onglets}
+          mode={mode}
+          starting={starting}
+          onStart={(saved: SavedWorkout, choix: RefaireChoix) => void launch(() => startSavedWorkout(saved, choix))}
+        >
+          {avant}
+        </MesSeances>
+      ) : mode === 'perso' ? (
         <PersoDepart onglets={onglets} mode={mode} starting={starting} onStart={() => void start([], PERSO)} after={<LastWorkout />}>
           {avant}
         </PersoDepart>

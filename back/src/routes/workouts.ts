@@ -38,7 +38,7 @@ const setFields = {
 };
 
 // strict : un champ inconnu (userId, position…) est refusé, pas ignoré en silence.
-const newWorkout = z.strictObject({ id: uuid, startedAt: timestamp, note: note.optional() });
+const newWorkout = z.strictObject({ id: uuid, startedAt: timestamp, note: note.optional(), savedWorkoutId: uuid.optional() });
 const workoutChanges = z
   .strictObject({ note: note.optional(), finishedAt: timestamp.optional() })
   .refine((c) => Object.keys(c).length > 0, 'Rien à modifier');
