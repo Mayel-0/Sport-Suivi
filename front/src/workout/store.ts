@@ -77,6 +77,11 @@ export interface LocalState {
    * faits depuis (en file d'envoi). Affichées sans réseau, effacées avec le reste.
    */
   saved?: SavedWorkout[];
+  /**
+   * Dernière séance terminée sur ce téléphone, telle quelle (séries, dernière fois, muscles) : le bilan
+   * s'affiche sans réseau. savedId : séance gardée dans Mes séances depuis la fin ou le bilan.
+   */
+  bilan?: { workout: LocalWorkout; finishedAt: string; savedId?: string };
 }
 
 const KEY = 'state';

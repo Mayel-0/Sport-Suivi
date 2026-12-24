@@ -129,8 +129,21 @@ export const removeSet = (weId: string, setId: string) =>
     op: { method: 'DELETE', path: `/sets/${setId}` },
   }));
 
-export const finishWorkout = () =>
-  apply((w) => ({ workout: null, op: { method: 'PATCH', path: `/workouts/${w.id}`, body: { finishedAt: new Date().toISOString() } } }));
+/** Termine la séance et garde sa copie pour le bilan (affiché sans réseau). */
+export async function finishWorkout(): Promise<void> {
+  const finishedAt = new Date().toISOString();
+  await transact((s) => {
+    if (!s.active) throw new NoActiveWorkout();
+    const op: Op = { id: newId(), method: 'PATCH', path: `/workouts/${s.active.id}`, body: { finishedAt } };
+    return { ...s, active: null, bilan: { workout: s.active, finishedAt }, outbox: [...s.outbox, op] };
+  });
+  void flush();
+}
+
+/** Séance du bilan gardée dans Mes séances (ou retirée) : le bouton « Garder » s'en souvient. */
+export async function rememberBilanSaved(savedId: string | undefined): Promise<void> {
+  await transact((s) => (s.bilan ? { ...s, bilan: { ...s.bilan, savedId } } : s));
+}
 
 export const abandonWorkout = () => apply((w) => ({ workout: null, op: { method: 'DELETE', path: `/workouts/${w.id}` } }));
 
@@ -206,15 +219,17 @@ export interface SavedInput {
   fromWorkoutId?: string;
 }
 
-export function createSaved({ name, exercises, isFavorite = false, fromWorkoutId }: SavedInput): Promise<void> {
+/** Renvoie l'id de la séance gardée. */
+export async function createSaved({ name, exercises, isFavorite = false, fromWorkoutId }: SavedInput): Promise<string> {
   const id = newId();
   const now = new Date().toISOString();
   const item: SavedWorkout = { id, name, isFavorite, createdAt: now, lastDoneAt: fromWorkoutId ? now : null, exercises };
-  return changeSaved((list) => [item, ...list], {
+  await changeSaved((list) => [item, ...list], {
     method: 'POST',
     path: SAVED_PATH,
     body: { id, name, isFavorite, exerciseIds: exercises.map((e) => e.exerciseId), ...(fromWorkoutId && { fromWorkoutId }) },
   });
+  return id;
 }
 
 export function updateSaved(id: string, changes: Partial<Pick<SavedWorkout, 'name' | 'isFavorite' | 'exercises'>>): Promise<void> {

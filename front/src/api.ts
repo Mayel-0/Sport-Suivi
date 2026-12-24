@@ -173,6 +173,8 @@ export interface ExerciseStats {
   stepKg?: number | null;
   /** Type de séries de la dernière fois sur la machine (null = rien choisi). */
   setScheme?: SetScheme | null;
+  /** Muscles de la machine (codes) : le bilan les colore, même hors ligne. */
+  muscles?: { primary: string[]; secondary: string[] };
 }
 
 /** GET /api/workouts : séances du compte, la plus récente d'abord. */

@@ -377,7 +377,7 @@ describe.skipIf(!testDbUrl)('séances', () => {
     });
 
     it('exercice jamais fait : vide', async () => {
-      expect(await stats(mael, pecDeck)).toEqual({ last: null, pr: null, e1rm: null, history: [], stepKg: null, setScheme: null });
+      expect(await stats(mael, pecDeck)).toEqual({ last: null, pr: null, e1rm: null, history: [], stepKg: null, setScheme: null, muscles: { primary: ['chest'], secondary: ['shoulders'] } });
     });
   });
 });

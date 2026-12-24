@@ -85,10 +85,12 @@ async function startAndAddPecDeck(startLabel = 'Commencer une séance') {
   return screen.findByRole('region', { name: 'Pec deck (butterfly)' });
 }
 
-/** Terminer puis enregistrer, depuis la feuille de fin. */
+/** Terminer puis enregistrer, depuis la feuille de fin, puis fermer le bilan (retour à l'accueil). */
 async function finish() {
   fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Terminer et enregistrer' }));
+  await screen.findByRole('heading', { level: 1, name: 'Séance finie' });
+  fireEvent.click(screen.getByRole('link', { name: 'Fermer' }));
 }
 
 const pendingText = () => screen.getAllByRole('status').map((s) => s.textContent).join(' ');
@@ -352,6 +354,76 @@ describe('série à charge dégressive (drop set)', () => {
     fireEvent.change(sheet.getByLabelText('Répétitions'), { target: { value: '2' } });
     expect(sheet.getByRole('button', { name: 'Valider la baisse' })).toBeDisabled();
     expect(sheet.getByText('La baisse doit être plus légère que le palier d’avant.')).toBeInTheDocument();
+  });
+});
+
+describe('bilan de séance', () => {
+  const MUSCLES = { ...STATS, muscles: { primary: ['chest'], secondary: ['shoulders'] } };
+
+  async function seanceTerminee() {
+    const server = fakeServer();
+    server.extra['/exercises/7/stats'] = MUSCLES;
+    const block = within(await startAndAddPecDeck());
+    fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Terminer et enregistrer' }));
+    await screen.findByRole('heading', { level: 1, name: 'Séance finie' });
+    return server;
+  }
+
+  it('après « Terminer », sans réseau : muscles travaillés mis en avant, principal et secondaire distingués, le reste en gris', async () => {
+    await seanceTerminee();
+    expect(screen.getByRole('img', { name: /Pecs : 1 machine en principal ; Épaules : 1 machine en secondaire\. Le reste n’a pas travaillé/ })).toBeInTheDocument();
+    const detail = within(screen.getByRole('region', { name: 'Détail par muscle' }));
+    expect(detail.getByText('Pecs')).toBeInTheDocument();
+    expect(detail.getByText('1 machine en secondaire')).toBeInTheDocument();
+    expect(detail.getByText(/Abdos/)).toBeInTheDocument(); // dans « Pas travaillés »
+    // Échelle : chaque teinte a son nombre écrit.
+    expect(screen.getByRole('list', { name: /Nombre de machines/ }).textContent).toContain('3,5 et +');
+    // Proposition indisponible : pas de complément, rien n'est imposé.
+    expect(screen.queryByRole('button', { name: /complément/ })).toBeNull();
+  });
+
+  it('« Garder » range la séance dans Mes séances, un second appui la retire', async () => {
+    await seanceTerminee();
+    fireEvent.click(screen.getByRole('button', { name: 'Garder', pressed: false }));
+    await screen.findByRole('button', { name: 'Gardée', pressed: true });
+    expect((await readState()).outbox.at(-1)).toMatchObject({ method: 'POST', path: '/saved-workouts', body: { exerciseIds: [7] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gardée' }));
+    await screen.findByRole('button', { name: 'Garder', pressed: false });
+    expect((await readState()).outbox.at(-1)).toMatchObject({ method: 'DELETE' });
+  });
+
+  it('complément discret pour le groupe oublié : rien ne s’ouvre seul, deux machines en un geste', async () => {
+    const server = fakeServer();
+    server.extra['/exercises/7/stats'] = MUSCLES;
+    const block = within(await startAndAddPecDeck());
+    // Proposition disponible seulement après le départ (l'accueil reste sur la séance libre).
+    server.extra['/workouts/suggestion'] = {
+      status: 'suggested',
+      split: { slug: 'pull', name: 'Dos / biceps', muscles: ['lats', 'biceps'] },
+      reason: 'Dos / biceps : pas travaillé depuis 6 jours.',
+      allRecent: false,
+      restHours: 48,
+      exercises: [
+        { id: 7, name: 'Pec deck (butterfly)', kind: 'weighted', alreadyDone: true, last: { weightKg: 50, reps: 10 } },
+        { id: 8, name: 'Tirage vertical', kind: 'weighted', alreadyDone: false, last: null },
+        { id: 9, name: 'Curl', kind: 'weighted', alreadyDone: false, last: null },
+      ],
+      splits: [],
+    };
+    fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Terminer et enregistrer' }));
+    const lien = await screen.findByRole('button', { name: 'Un complément pour dos / biceps\u00a0?' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(lien);
+    const feuille = within(screen.getByRole('dialog'));
+    expect(feuille.getByText('Tirage vertical')).toBeInTheDocument();
+    expect(feuille.queryByText('Curl')).toBeNull();
+    fireEvent.click(feuille.getByRole('button', { name: 'Commencer avec ces 2 machines' }));
+    await waitFor(async () => expect((await readState()).active?.exercises.map((e) => e.name)).toEqual(['Pec deck (butterfly)', 'Tirage vertical']));
   });
 });
 

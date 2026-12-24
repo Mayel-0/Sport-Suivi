@@ -305,7 +305,7 @@ export async function deleteSet(db: Db, userId: string, id: string) {
  * `stepKg` : cran de la machine (plus petit écart entre deux charges saisies), null sans historique.
  * `setScheme` : type de séries de la dernière fois sur la machine, null si rien n'avait été choisi.
  */
-export async function exerciseStats(db: Db, userId: string, exerciseId: number): Promise<ExerciseStats & { stepKg: number | null; setScheme: SetScheme | null }> {
+export async function exerciseStats(db: Db, userId: string, exerciseId: number): Promise<ExerciseStats & { stepKg: number | null; setScheme: SetScheme | null; muscles: { primary: string[]; secondary: string[] } }> {
   const exercise = await getExercise(db, userId, exerciseId);
   if (!exercise) throw notFound('Exercice');
   const rows = await db
@@ -334,5 +334,11 @@ export async function exerciseStats(db: Db, userId: string, exerciseId: number):
       .orderBy(desc(workouts.startedAt), asc(workoutExercises.position))
       .limit(1),
   ]);
-  return { ...computeStats(exercise.kind, rows, HISTORY_LIMIT), stepKg: steps.get(exerciseId) ?? null, setScheme: lastScheme?.setScheme ?? null };
+  return {
+    ...computeStats(exercise.kind, rows, HISTORY_LIMIT),
+    stepKg: steps.get(exerciseId) ?? null,
+    setScheme: lastScheme?.setScheme ?? null,
+    // Gardés avec la séance sur le téléphone : le bilan colore le corps même sans réseau.
+    muscles: { primary: exercise.primaryMuscles.map((m) => m.slug), secondary: exercise.secondaryMuscles.map((m) => m.slug) },
+  };
 }

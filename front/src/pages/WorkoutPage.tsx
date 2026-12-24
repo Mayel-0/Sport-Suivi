@@ -9,7 +9,7 @@ import { Icon } from '../ui/Icon';
 import { enChargement, Sq, StatutChargement, useModeSquelette, ZoneSquelette } from '../ui/Squelette';
 import { Trame } from '../ui/Trame';
 import type { TrameOptions } from '../ui/dessinTrame';
-import { abandonWorkout, addExercise, chooseScheme, createSaved, finishWorkout, savedFromWorkout, removeExercise, removeSet, rememberStats, resumeServerWorkout } from '../workout/actions';
+import { abandonWorkout, addExercise, chooseScheme, createSaved, rememberBilanSaved, finishWorkout, savedFromWorkout, removeExercise, removeSet, rememberStats, resumeServerWorkout } from '../workout/actions';
 import { AddExerciseSheet } from '../workout/AddExerciseSheet';
 import { ChoixMachine } from '../workout/ChoixMachine';
 import { ConfirmButton } from '../workout/ConfirmButton';
@@ -204,8 +204,8 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
               : null;
             await finishWorkout();
             // Après la fin, dans la file : le serveur relie la séance terminée à la séance gardée.
-            if (keepAs && kept) await createSaved({ name: keepAs, exercises: kept, fromWorkoutId: workout.id });
-            navigate('/', { replace: true });
+            if (keepAs && kept) await rememberBilanSaved(await createSaved({ name: keepAs, exercises: kept, fromWorkoutId: workout.id }));
+            navigate(`/seance/${workout.id}/bilan`, { replace: true });
           }}
           onAbandon={async () => {
             clearTimeout(timer.current);
