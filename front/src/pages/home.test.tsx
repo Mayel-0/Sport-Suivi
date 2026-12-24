@@ -17,7 +17,7 @@ const PULL: Suggestion = {
   allRecent: false,
   restHours: 48,
   exercises: [
-    { id: 3, name: 'Tirage horizontal', kind: 'weighted', alreadyDone: true, last: { weightKg: 45, reps: 12 } },
+    { id: 3, name: 'Tirage horizontal', kind: 'weighted', alreadyDone: true, last: { weightKg: 45, reps: 12 }, why: 'Faite 3 fois · Dos en épaisseur' },
     { id: 4, name: 'Curl haltères', kind: 'weighted', alreadyDone: false, last: null },
   ],
   splits: SPLITS,
@@ -52,6 +52,7 @@ describe('séance proposée sur l’accueil', () => {
     const prog = programme();
     expect(prog.getByText('Tirage horizontal').closest('li')).toHaveTextContent('45 kg × 12');
     expect(prog.getByText('Curl haltères').closest('li')).toHaveTextContent('Première fois');
+    expect(prog.getByText('Faite 3 fois · Dos en épaisseur')).toBeInTheDocument(); // raison du choix
 
     fireEvent.click(startButton());
     await screen.findByRole('button', { name: 'Terminer' }); // écran de séance

@@ -38,6 +38,7 @@ const SUGGESTION_FACTICE: Suggestion = {
     name: String(name),
     kind: 'weighted' as const,
     alreadyDone: weightKg !== null,
+    why: weightKg !== null ? 'Faite 4 fois' : 'Épaule arrière',
     last: weightKg === null ? null : { weightKg: Number(weightKg), reps: Number(reps) },
   })),
   splits: [],
@@ -219,6 +220,11 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
                   <Picto id={factice ? null : e.picto} />
                   <span>
                     <Sq>{e.name}</Sq>
+                    {e.why && (
+                      <small>
+                        <Sq>{e.why}</Sq>
+                      </small>
+                    )}
                   </span>{' '}
                   {e.last ? (
                     <b>

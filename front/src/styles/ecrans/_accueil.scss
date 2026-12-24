@@ -36,6 +36,7 @@ $titre-colonne: calc(11.8vw - 4px);
   .programme li { display: flex; align-items: center; gap: 12px; min-height: 52px; border-top: 1px solid var(--c-filet); }
   .programme li { min-height: 72px; }
   .programme li > .picto + span { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+  .programme li small { display: block; font-weight: 400; font-size: .9375rem; color: var(--c-encre-2); }
   .programme li b { font: 600 1.25rem/1 var(--f-chiffres); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .programme .nouveau { font: 500 .9375rem/1 var(--f-texte); color: var(--c-encre-2); }
   .programme .btn-ico { margin-right: -12px; color: var(--c-encre-2); }

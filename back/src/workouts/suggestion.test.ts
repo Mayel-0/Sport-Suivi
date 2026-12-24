@@ -119,16 +119,16 @@ describe('exercices proposés', () => {
     expect(picked.map((p) => p.alreadyDone)).toEqual([true, true, true, false, false]);
   });
 
-  it('complète par le catalogue jusqu’à 6 en alternant les muscles, sans doublon', () => {
+  it('complète par le catalogue jusqu’à 6 : d’abord le muscle manquant (triceps), puis en alternant, sans doublon', () => {
     const catalog = {
       chest: [pecDeck, ex('chest', 'Pompes', 200), ex('chest', 'Écarté', 202)],
       triceps: [dips, ex('triceps', 'Extension poulie', 201)],
     };
     const picked = chooseExercises(split('push'), [workout(daysAgo(4), pecDeck)], catalog);
-    expect(picked.map((p) => p.name)).toEqual(['Pec deck', 'Pompes', 'Dips', 'Écarté', 'Extension poulie']);
+    expect(picked.map((p) => p.name)).toEqual(['Pec deck', 'Dips', 'Pompes', 'Extension poulie', 'Écarté']);
   });
 
-  it('complète en variant les faisceaux : après un développé (épaule avant), épaule milieu puis arrière', () => {
+  it('complète en variant les faisceaux : abdos d’abord (muscle manquant), puis épaule milieu et arrière après un développé (épaule avant)', () => {
     const withPortions = (e: PastExercise, ...portions: PortionSlug[]): PastExercise => ({ ...e, portions });
     const press = withPortions(ex('shoulders', 'Développé épaules', 500), 'shoulders_front');
     const catalog = {
@@ -140,7 +140,21 @@ describe('exercices proposés', () => {
       abs: [ex('abs', 'Crunch', 504), ex('abs', 'Gainage', 505)],
     };
     const picked = chooseExercises(split('shoulders_abs'), [workout(daysAgo(4), press)], catalog);
-    expect(picked.map((p) => p.name)).toEqual(['Développé épaules', 'Développé Arnold', 'Crunch', 'Oiseau', 'Gainage', 'Presse à épaules']);
+    expect(picked.map((p) => p.name)).toEqual(['Développé épaules', 'Crunch', 'Développé Arnold', 'Oiseau', 'Presse à épaules', 'Gainage']);
+    // Raison courte par choix.
+    expect(picked.map((p) => p.why)).toEqual(['Faite 1 fois · Épaule avant', 'Abdominaux', 'Épaule milieu', 'Épaule arrière', 'Pour compléter', 'Pour compléter']);
+  });
+
+  it('trois développés épaules déjà faits : l’élévation latérale passe avant les deux autres', () => {
+    const w = (e: PastExercise, ...portions: PortionSlug[]): PastExercise => ({ ...e, portions });
+    const dev = w(ex('shoulders', 'Développé épaules', 600), 'shoulders_front');
+    const arnold = w(ex('shoulders', 'Développé Arnold', 601), 'shoulders_front');
+    const presse = w(ex('shoulders', 'Presse à épaules', 602), 'shoulders_front');
+    const laterales = w(ex('shoulders', 'Élévations latérales', 603), 'shoulders_side');
+    const history = [workout(daysAgo(4), dev, arnold, presse), workout(daysAgo(8), dev, arnold, presse), workout(daysAgo(12), laterales)];
+    const picked = chooseExercises(split('shoulders_abs'), history, { shoulders: [w(ex('shoulders', 'Oiseau', 604), 'shoulders_rear')] });
+    expect(picked.slice(0, 3).map((p) => p.name)).toEqual(['Développé épaules', 'Élévations latérales', 'Oiseau']);
+    expect(picked[1].why).toBe('Faite 1 fois · Épaule milieu');
   });
 
   it('au plus 6 exercices déjà faits', () => {

@@ -210,7 +210,7 @@ export interface Suggestion {
   allRecent: boolean;
   restHours: number;
   /** last : meilleure série de la dernière séance où l'exercice a été fait. */
-  exercises: { id: number; name: string; kind: ExerciseKind; alreadyDone: boolean; last: SetValues | null; picto?: PictoId | null }[];
+  exercises: { id: number; name: string; kind: ExerciseKind; alreadyDone: boolean; last: SetValues | null; picto?: PictoId | null; /** Raison courte du choix. */ why?: string }[];
   splits: { slug: SplitSlug; name: string; lastWorkedAt: string | null }[];
 }
 
