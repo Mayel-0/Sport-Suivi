@@ -3,6 +3,7 @@ import { PORTION_SLUGS } from '../catalog/reference.js';
 import {
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -29,6 +30,16 @@ export const themePreference = pgEnum('theme_preference', THEMES);
 /** Repos avant de reproposer un groupe (section 5) : réglable dans le profil. */
 export const REST_HOURS_DEFAULT = 48;
 export const REST_HOURS_MAX = 168;
+/** Réponses de /bienvenue (ticket 15), toutes facultatives. Elles règlent R1, R4 et le nombre de machines. */
+export const GOALS = ['muscle', 'strength', 'fat_loss', 'fitness'] as const;
+export const goal = pgEnum('goal', GOALS);
+export const INTENSITIES = ['light', 'normal', 'hard'] as const;
+export const intensity = pgEnum('intensity', INTENSITIES);
+export const LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
+export const trainingLevel = pgEnum('training_level', LEVELS);
+/** Bornes vérifiées par l'API et par la base : une faute de frappe (1780 cm, 7,8 kg) est refusée. */
+export const HEIGHT_CM = { min: 100, max: 250 } as const;
+export const WEIGHT_KG = { min: 20, max: 300 } as const;
 
 export const users = pgTable(
   'users',
@@ -38,11 +49,34 @@ export const users = pgTable(
     passwordHash: text('password_hash').notNull(),
     theme: themePreference('theme').notNull().default('system'),
     restHours: integer('rest_hours').notNull().default(REST_HOURS_DEFAULT),
+    goal: goal('goal'),
+    intensity: intensity('intensity'),
+    level: trainingLevel('level'),
+    heightCm: integer('height_cm'),
     createdAt: createdAt(),
   },
   (t) => [
     uniqueIndex('users_email_lower_idx').on(sql`lower(${t.email})`),
     check('users_rest_hours_range', sql`${t.restHours} between 0 and ${sql.raw(String(REST_HOURS_MAX))}`),
+    check('users_height_range', sql`${t.heightCm} is null or ${t.heightCm} between ${sql.raw(String(HEIGHT_CM.min))} and ${sql.raw(String(HEIGHT_CM.max))}`),
+  ],
+);
+
+/** Poids du corps, une mesure datée par saisie (ticket 15). Table à part : effacée avec le compte. */
+export const bodyWeights = pgTable(
+  'body_weights',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    measuredOn: date('measured_on', { mode: 'string' }).notNull(),
+    weightKg: numeric('weight_kg', { precision: 4, scale: 1, mode: 'number' }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('body_weights_user_idx').on(t.userId, t.measuredOn),
+    check('body_weights_range', sql`${t.weightKg} between ${sql.raw(String(WEIGHT_KG.min))} and ${sql.raw(String(WEIGHT_KG.max))}`),
   ],
 );
 

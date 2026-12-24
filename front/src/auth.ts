@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, apiGet, DelaiDepasse, isUnauthorized, type Me } from './api';
+import { WEIGHTS_CACHE } from './account/poids';
 import { forgetLocalData, pauseSync } from './workout/sync';
 
 export const ME_KEY = ['me'] as const;
@@ -25,6 +26,7 @@ async function fetchMe(): Promise<Me> {
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) {
       localStorage.removeItem(ME_CACHE);
+      localStorage.removeItem(WEIGHTS_CACHE);
       pauseSync();
     }
     throw err;
@@ -49,6 +51,7 @@ export function useMe() {
 /** Après la déconnexion : plus aucune donnée du compte sur le téléphone. */
 export async function forgetAccount(): Promise<void> {
   localStorage.removeItem(ME_CACHE);
+  localStorage.removeItem(WEIGHTS_CACHE); // pesées : données personnelles, jamais laissées sur le téléphone
   await forgetLocalData();
   if ('caches' in window) await caches.delete(API_CACHE);
 }

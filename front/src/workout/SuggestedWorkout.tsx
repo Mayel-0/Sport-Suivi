@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { ApiError, apiGet, loadErrorText, NetworkError, type SplitSlug, type Suggestion } from '../api';
+import { machinesSelon } from '../account/profil';
+import { useMe } from '../auth';
 import { Scene } from '../pages/Scene';
 import { DepartPanneau } from './Depart';
 import { Alerte } from '../ui/Alerte';
@@ -90,6 +92,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
   const [group, setGroup] = useState<SplitSlug>();
   const [removed, setRemoved] = useState<number[]>([]);
   const [changing, setChanging] = useState(false);
+  const { data: me } = useMe();
   const { suggestion: recue, offline, error, loading: enCours } = useSuggestion(group, local);
   const loading = enCours || attendre;
   const mode = useModeSquelette(loading);
@@ -135,7 +138,8 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
   const gabarit = local?.suggestion?.split ? local.suggestion : SUGGESTION_FACTICE;
   const suggestion = recue && !loading ? recue : gabarit;
   const { split } = suggestion;
-  const count = local?.machineCount ?? MACHINE_COUNT_DEFAULT;
+  // Choix déjà fait sur ce téléphone, sinon l'intensité du profil (3, 4, 5), sinon 5.
+  const count = local?.machineCount ?? machinesSelon(me?.intensity) ?? MACHINE_COUNT_DEFAULT;
   // Le serveur en propose jusqu'à 6, dans l'ordre : la liste suit le choix sans rechargement.
   const exercises = suggestion.exercises.filter((e) => !removed.includes(e.id)).slice(0, count);
   const choose = (slug: SplitSlug) => {

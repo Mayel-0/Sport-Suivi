@@ -9,7 +9,7 @@ export function useTestDb() {
   const handle = createDb(testDbUrl!);
   beforeEach(async () => {
     await handle.db.execute(
-      sql`truncate users, muscle_groups, exercises, exercise_muscles, workouts, workout_exercises, sets, sessions, saved_workouts, saved_workout_exercises restart identity cascade`,
+      sql`truncate users, muscle_groups, exercises, exercise_muscles, workouts, workout_exercises, sets, sessions, saved_workouts, saved_workout_exercises, body_weights restart identity cascade`,
     );
   });
   afterAll(() => handle.pool.end());

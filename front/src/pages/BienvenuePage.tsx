@@ -1,0 +1,220 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useId, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router';
+import { apiPatch, apiPost, NetworkError, type BodyWeight, type Goal, type Intensity, type Level, type Me, type ProfileAnswers } from '../api';
+import { rememberWeights, sortWeights, today, WEIGHTS_KEY } from '../account/poids';
+import {
+  fourchetteDe,
+  GOAL_OPTIONS,
+  HEIGHT_CM,
+  INTENSITY_OPTIONS,
+  LEVEL_OPTIONS,
+  lireNombre,
+  WEIGHT_KG,
+} from '../account/profil';
+import { ME_KEY, useMe } from '../auth';
+import { Alerte } from '../ui/Alerte';
+import { Segments } from '../ui/Segments';
+import { Page } from './Page';
+
+interface BienvenueProps {
+  /** bienvenue : juste après l'inscription ; toi : ouvert depuis le profil. */
+  mode: 'bienvenue' | 'toi';
+}
+
+interface Saisie {
+  goal: Goal | null;
+  intensity: Intensity | null;
+  level: Level | null;
+  taille: string;
+  poids: string;
+}
+
+type Erreurs = Partial<Record<'taille' | 'poids', string>>;
+
+/** Vérifie taille et poids avant l'envoi ; le serveur revérifie les mêmes bornes. */
+function verifier(saisie: Saisie): { answers: ProfileAnswers; poids: number | null; erreurs: Erreurs } {
+  const taille = lireNombre(saisie.taille);
+  const poids = lireNombre(saisie.poids);
+  const erreurs: Erreurs = {};
+  if (taille !== null && !(Number.isInteger(taille) && taille >= HEIGHT_CM.min && taille <= HEIGHT_CM.max)) {
+    erreurs.taille = `Taille en cm, entre ${HEIGHT_CM.min} et ${HEIGHT_CM.max}.`;
+  }
+  if (poids !== null && !(poids >= WEIGHT_KG.min && poids <= WEIGHT_KG.max)) {
+    erreurs.poids = `Poids en kg, entre ${WEIGHT_KG.min} et ${WEIGHT_KG.max}.`;
+  }
+  return { answers: { goal: saisie.goal, intensity: saisie.intensity, level: saisie.level, heightCm: taille }, poids, erreurs };
+}
+
+const echec = (err: unknown) =>
+  err instanceof NetworkError
+    ? 'Pas de connexion réseau : rien n’est perdu, tes réponses restent là. Réessaie quand le réseau revient.'
+    : 'Pas enregistré : le serveur ne répond pas. Tes réponses restent là, réessaie.';
+
+/**
+ * /bienvenue (une fois, après l'inscription) et « Toi » (depuis le profil) : maquette bienvenue.html.
+ * Tout est facultatif : toucher à nouveau un choix le retire. Le poids saisi ajoute une pesée du jour.
+ */
+export function BienvenuePage({ mode }: BienvenueProps) {
+  const { data: me } = useMe();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const ids = { objectif: useId(), intensite: useId(), niveau: useId(), mesures: useId(), taille: useId(), poids: useId(), erreur: useId() };
+  const [saisie, setSaisie] = useState<Saisie>(() => ({
+    goal: me?.goal ?? null,
+    intensity: me?.intensity ?? null,
+    level: me?.level ?? null,
+    taille: me?.heightCm ? String(me.heightCm) : '',
+    poids: '',
+  }));
+  const [erreurs, setErreurs] = useState<Erreurs>({});
+  const sortie = mode === 'toi' ? '/profil' : '/';
+
+  const save = useMutation({
+    mutationFn: async ({ answers, poids }: { answers: ProfileAnswers; poids: number | null }) => {
+      const updated = await apiPatch<Me>('/me', answers);
+      queryClient.setQueryData(ME_KEY, updated);
+      if (poids === null) return;
+      const added = await apiPost<BodyWeight>('/me/weights', { weightKg: poids, measuredOn: today() });
+      queryClient.setQueryData<BodyWeight[]>(WEIGHTS_KEY, (items = []) => rememberWeights(sortWeights([added, ...items])));
+    },
+    onSuccess: () => navigate(sortie, { replace: mode === 'bienvenue' }),
+  });
+
+  const change = (patch: Partial<Saisie>) => {
+    setSaisie((s) => ({ ...s, ...patch }));
+    if (save.error) save.reset();
+  };
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (save.isPending) return;
+    const checked = verifier(saisie);
+    setErreurs(checked.erreurs);
+    if (Object.keys(checked.erreurs).length > 0) return;
+    save.mutate(checked);
+  };
+  const { bas, haut } = fourchetteDe(saisie);
+  const formId = useId();
+
+  return (
+    <Page
+      title={mode === 'toi' ? 'Toi' : 'Compte créé'}
+      className="ecran-bienvenue"
+      nav={false}
+      entete={<p className="tete__sous">{mode === 'toi' ? 'Tout est facultatif.' : '5 questions, toutes facultatives.'}</p>}
+      action={
+        <div className="bienvenue__boutons">
+          <button className="btn btn--neutre" type="button" onClick={() => navigate(sortie, { replace: mode === 'bienvenue' })}>
+            {mode === 'toi' ? 'Annuler' : 'Passer'}
+          </button>
+          <button className="btn btn--action" type="submit" form={formId} aria-busy={save.isPending || undefined}>
+            {save.isPending ? 'Enregistrement…' : mode === 'toi' ? 'Enregistrer' : 'Continuer'}
+          </button>
+        </div>
+      }
+    >
+      <form id={formId} className="bienvenue" onSubmit={onSubmit} noValidate>
+        {save.error && (
+          <Alerte bloc id={ids.erreur}>
+            {echec(save.error)}
+          </Alerte>
+        )}
+        <fieldset>
+          <legend id={ids.objectif}>Ton objectif</legend>
+          <Segments
+            className="objectifs"
+            options={GOAL_OPTIONS}
+            value={saisie.goal}
+            onChange={(goal) => change({ goal })}
+            onClear={() => change({ goal: null })}
+            labelledBy={ids.objectif}
+          />
+          <p className="note">
+            Règle les répétitions visées en séance&nbsp;: {bas} à {haut}.
+          </p>
+        </fieldset>
+
+        <fieldset>
+          <legend id={ids.intensite}>Intensité</legend>
+          <Segments
+            options={INTENSITY_OPTIONS}
+            value={saisie.intensity}
+            onChange={(intensity) => change({ intensity })}
+            onClear={() => change({ intensity: null })}
+            labelledBy={ids.intensite}
+          />
+          <p className="note">Règle le nombre de machines proposé&nbsp;: 3,&nbsp;4&nbsp;ou&nbsp;5.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend id={ids.niveau}>Ton niveau</legend>
+          <Segments
+            options={LEVEL_OPTIONS}
+            value={saisie.level}
+            onChange={(level) => change({ level })}
+            onClear={() => change({ level: null })}
+            labelledBy={ids.niveau}
+          />
+          <ul className="niveaux">
+            {LEVEL_OPTIONS.map((o) => (
+              <li key={o.value}>
+                <b>{o.label}</b>&nbsp;: {o.situe}
+              </li>
+            ))}
+          </ul>
+          <p className="note">Débutant&nbsp;: la séance ne te pousse pas vers ton PR.</p>
+        </fieldset>
+
+        <div>
+          <p className="q" id={ids.mesures}>
+            Taille et poids
+          </p>
+          <div className="mesures" role="group" aria-labelledby={ids.mesures}>
+            <div className="champ unite">
+              <label htmlFor={ids.taille}>Taille</label>
+              <input
+                id={ids.taille}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="—"
+                value={saisie.taille}
+                onChange={(e) => change({ taille: e.target.value })}
+                aria-invalid={!!erreurs.taille || undefined}
+                aria-describedby={erreurs.taille ? `${ids.taille}-err` : undefined}
+              />
+              <span aria-hidden="true">cm</span>
+            </div>
+            <div className="champ unite">
+              <label htmlFor={ids.poids}>{mode === 'toi' ? 'Poids du jour' : 'Poids'}</label>
+              <input
+                id={ids.poids}
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="—"
+                value={saisie.poids}
+                onChange={(e) => change({ poids: e.target.value })}
+                aria-invalid={!!erreurs.poids || undefined}
+                aria-describedby={erreurs.poids ? `${ids.poids}-err` : undefined}
+              />
+              <span aria-hidden="true">kg</span>
+            </div>
+          </div>
+          {erreurs.taille && (
+            <Alerte bloc id={`${ids.taille}-err`}>
+              {erreurs.taille}
+            </Alerte>
+          )}
+          {erreurs.poids && (
+            <Alerte bloc id={`${ids.poids}-err`}>
+              {erreurs.poids}
+            </Alerte>
+          )}
+          <p className="note">
+            Pour ton suivi seulement&nbsp;: l’app n’en calcule rien (ni IMC, ni calories). Le poids s’ajoute à ta courbe, datée du jour.
+            Tu peux tout changer ou effacer dans ton profil.
+          </p>
+        </div>
+      </form>
+    </Page>
+  );
+}

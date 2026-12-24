@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { importCatalog } from '../catalog/import.js';
 import { testApp } from '../test/app.js';
 import { testDbUrl, useTestDb } from '../test/db.js';
-import { loggedInAs, SOURCE_SAMPLE } from '../test/fixtures.js';
+import { loggedInAs, NO_PROFILE, SOURCE_SAMPLE } from '../test/fixtures.js';
 
 const PERSO = { name: 'Presse, salle de Bordeaux', equipment: 'machine', primaryMuscles: ['quads'], secondaryMuscles: ['glutes'] };
 const names = (res: request.Response) => (res.body.items as { name: string }[]).map((e) => e.name);
@@ -179,7 +179,7 @@ describe.skipIf(!testDbUrl)('préférence de thème', () => {
 
     const res = await mael.patch('/api/me', { theme: 'dark' });
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ id: mael.user.id, email: 'mael@test.fr', theme: 'dark', restHours: 48 });
+    expect(res.body).toEqual({ id: mael.user.id, email: 'mael@test.fr', theme: 'dark', restHours: 48, ...NO_PROFILE });
     expect((await mael.get('/api/me')).body.theme).toBe('dark');
     expect((await autre.get('/api/me')).body.theme).toBe('system');
   });

@@ -5,6 +5,7 @@ import type { Config } from './config.js';
 import type { Db } from './db/client.js';
 import { errorHandler, notFound } from './errors.js';
 import { accountRouter } from './routes/account.js';
+import { weightsRouter } from './routes/weights.js';
 import { loginRouter, sessionRouter } from './routes/auth.js';
 import { registerRouter } from './routes/register.js';
 import { catalogRouter } from './routes/exercises.js';
@@ -37,6 +38,7 @@ export function createApp({ db, checkDb, config }: AppDeps) {
   app.use('/api', requireAuth(db));
   app.use('/api', sessionRouter(db, { secureCookie }));
   app.use('/api', accountRouter(db, { secureCookie }));
+  app.use('/api', weightsRouter(db));
   app.use('/api', catalogRouter(db));
   app.use('/api', workoutsRouter(db));
   app.use('/api', savedWorkoutsRouter(db));

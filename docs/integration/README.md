@@ -73,3 +73,7 @@ Valeurs de `mouvement.css` reprises telles quelles dans `styles/_mouvement.scss`
 - **Retour par glissement sur iPhone** : Safari joue déjà son animation. L'app n'en ajoute aucune quand le navigateur l'a fait (`hasUAVisualTransition`), ni quand il ne sait pas le dire. Un retour du navigateur sans animation, sur ordinateur par exemple, arrive depuis la gauche.
 - **Mouvement réduit** : la règle globale qui coupait tout est remplacée par celle de Léa. Il reste des fondus de 120 ms, sans transform. La respiration des squelettes et la trame du lancement s'arrêtent, et le corps 3D n'a plus d'élan.
 - Les séries et les PR déjà là à l'ouverture d'un écran ne rejouent pas leur animation.
+
+## MAEL-479 : /bienvenue, « Toi », poids
+
+`ecrans.mjs` contrôle aussi /bienvenue (vide et avec erreurs), /profil avec réponses, /profil/toi, /profil/poids et la correction d'une pesée : aucun débordement. Captures 390 px, sombre et clair : `captures-479/` (`outils/captures-479.mjs`), dont l'enregistrement qui échoue sans réseau (`bienvenue-hors-ligne`).

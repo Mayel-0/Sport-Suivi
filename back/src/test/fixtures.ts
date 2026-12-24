@@ -28,3 +28,6 @@ export async function loggedInAs(db: Db, app: ReturnType<typeof testApp>, email:
     delete: (path: string) => request(app).delete(path).set('Origin', TEST_ORIGIN).set('Cookie', cookie),
   };
 }
+
+/** Réponses de /bienvenue d'un compte qui n'a rien répondu (ticket 15). */
+export const NO_PROFILE = { goal: null, intensity: null, level: null, heightCm: null } as const;

@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db } from '../db/client.js';
 import { sessions, users, workouts } from '../db/schema.js';
+import { accountColumns, type SessionUser } from './sessions.js';
 import { hashPassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './password.js';
 
 export const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254));
@@ -61,7 +62,7 @@ export async function countUsers(db: Pick<Db, 'select'>) {
 }
 
 export type RegisterResult =
-  | { ok: true; user: Pick<typeof users.$inferSelect, 'id' | 'email' | 'theme' | 'restHours'> }
+  | { ok: true; user: SessionUser }
   | { ok: false; reason: 'taken' | 'full' };
 
 /**
@@ -76,7 +77,7 @@ export async function registerUser(db: Db, email: string, passwordHash: string, 
       .insert(users)
       .values({ email, passwordHash })
       .onConflictDoNothing()
-      .returning({ id: users.id, email: users.email, theme: users.theme, restHours: users.restHours });
+      .returning(accountColumns);
     return user ? { ok: true, user } : { ok: false, reason: 'taken' };
   });
 }

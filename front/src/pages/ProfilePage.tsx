@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { apiPatch, apiPost, isUnauthorized, NetworkError, type Me, type Theme } from '../api';
 import { DeleteAccount } from '../account/DeleteAccount';
 import { ExportData, useExport } from '../account/ExportData';
 import { REST_HOURS_DEFAULT, RestSetting } from '../account/RestSetting';
+import { useWeights } from '../account/poids';
+import { formatPoids, GOAL_OPTIONS, INTENSITY_OPTIONS, labelOf, LEVEL_OPTIONS, PHRASE_LIMITES } from '../account/profil';
 import { forgetAccount, ME_KEY, useMe } from '../auth';
 import { HealthStatus } from '../HealthStatus';
 import { Alerte } from '../ui/Alerte';
@@ -55,6 +57,33 @@ function ThemeSetting({ current }: { current: Theme }) {
   );
 }
 
+/** Une ligne de « Toi » : la réponse, ou « À remplir ». */
+function LigneToi({ to, label, value }: { to: string; label: string; value?: string }) {
+  return (
+    <Link to={to} className={value ? undefined : 'a-remplir'}>
+      {label}{' '}
+      {value ? <b>{value}</b> : <span>À remplir</span>}
+    </Link>
+  );
+}
+
+/** Réponses de /bienvenue (maquette profil.html v5) : chaque ligne rouvre le même écran, titre « Toi ». */
+function Toi({ me }: { me: Me }) {
+  const { data: weights } = useWeights();
+  const last = weights?.[0];
+  return (
+    <section className="bloc lignes" aria-labelledby="profil-toi">
+      <h2 id="profil-toi">Toi</h2>
+      <LigneToi to="/profil/toi" label="Objectif" value={labelOf(GOAL_OPTIONS, me.goal)} />
+      <LigneToi to="/profil/toi" label="Intensité" value={labelOf(INTENSITY_OPTIONS, me.intensity)} />
+      <LigneToi to="/profil/toi" label="Niveau" value={labelOf(LEVEL_OPTIONS, me.level)} />
+      <LigneToi to="/profil/toi" label="Taille" value={me.heightCm ? `${me.heightCm}\u00a0cm` : undefined} />
+      <LigneToi to="/profil/poids" label="Poids" value={last && formatPoids(last.weightKg)} />
+      <p className="bloc__note">{PHRASE_LIMITES}</p>
+    </section>
+  );
+}
+
 export function ProfilePage() {
   const { data: me } = useMe();
   const queryClient = useQueryClient();
@@ -84,6 +113,7 @@ export function ProfilePage() {
 
   return (
     <Page title="Profil" className="ecran-profil" entete={me && <p className="tete__sous">{me.email}</p>}>
+      {me && <Toi me={me} />}
       {me && <ThemeSetting current={me.theme} />}
 
       <section className="bloc lignes" aria-labelledby="profil-seances">

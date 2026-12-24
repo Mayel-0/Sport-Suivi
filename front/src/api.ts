@@ -88,6 +88,24 @@ export interface Me {
   theme: Theme;
   /** Heures de repos avant de reproposer un groupe (48 par défaut). */
   restHours: number;
+  /** Réponses de /bienvenue (ticket 15), toutes facultatives. Absentes d'un compte en cache plus ancien. */
+  goal?: Goal | null;
+  intensity?: Intensity | null;
+  level?: Level | null;
+  heightCm?: number | null;
+}
+
+export type Goal = 'muscle' | 'strength' | 'fat_loss' | 'fitness';
+export type Intensity = 'light' | 'normal' | 'hard';
+export type Level = 'beginner' | 'intermediate' | 'advanced';
+/** Réponses de /bienvenue que PATCH /api/me accepte. */
+export type ProfileAnswers = Pick<Me, 'goal' | 'intensity' | 'level' | 'heightCm'>;
+
+/** Une pesée datée (jour, AAAA-MM-JJ). */
+export interface BodyWeight {
+  id: string;
+  measuredOn: string;
+  weightKg: number;
 }
 
 /** Groupe musculaire. slug = code stable (chest, lats…) pour colorier le corps. */
