@@ -40,6 +40,12 @@
   .series .ico { color: var(--c-encre-2); }
   .series .attente { display: flex; align-items: center; gap: 4px; font: 500 .875rem/1 var(--f-texte); color: var(--c-encre-2); }
   .series .attente .ico { width: 18px; height: 18px; }
+  // Drop set (seance.html, « degressif ») : la série garde ses paliers sur une ligne, sinon passe à la ligne sans déborder.
+  .serie > span:first-child { min-width: 0; padding: 6px 0; line-height: 1.15; overflow-wrap: anywhere; }
+  .baisse { margin-top: 10px; }
+  .baisse__tete { display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
+  .baisse__tete b { font: 600 1.125rem/1 var(--f-chiffres); }
+  .ajout-baisse { width: 100%; margin-top: 10px; background: var(--c-surface-2); color: var(--c-encre); font-weight: 500; }
 
   .saisie-form { display: contents; }
   .saisie { padding: 14px 16px 0; display: grid; gap: 0; }

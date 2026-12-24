@@ -14,8 +14,13 @@ export interface StatSet {
   reps: number;
 }
 
-/** Série comptée : validée, hors échauffement, dans une séance terminée. */
-export interface StatRow extends StatSet {
+/** Série telle que faite : 1er palier, puis baisses sans repos (drop set), affichées seulement. */
+export interface DoneSet extends StatSet {
+  drops?: StatSet[];
+}
+
+/** Série comptée : validée, hors échauffement, dans une séance terminée. Seul le 1er palier compte (R10). */
+export interface StatRow extends DoneSet {
   workoutId: string;
   startedAt: Date;
 }
@@ -32,7 +37,7 @@ export interface E1rm extends BestSet {
 export interface WorkoutPerformance {
   workoutId: string;
   date: Date;
-  sets: StatSet[];
+  sets: DoneSet[];
   best: StatSet;
 }
 
@@ -92,7 +97,7 @@ export function computeStats(kind: ExerciseKind, rows: StatRow[], historyLimit: 
     .map((sets): WorkoutPerformance => ({
       workoutId: sets[0].workoutId,
       date: sets[0].startedAt,
-      sets: sets.map(toSet),
+      sets: sets.map((r) => (r.drops?.length ? { ...toSet(r), drops: r.drops.map(toSet) } : toSet(r))),
       best: toSet(bestOf(kind, sets)),
     }))
     .toSorted((a, b) => b.date.getTime() - a.date.getTime());

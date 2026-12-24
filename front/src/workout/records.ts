@@ -1,4 +1,4 @@
-import type { ExerciseKind, SetValues } from '../api';
+import type { DoneSet, ExerciseKind, SetValues } from '../api';
 import type { LocalExercise, LocalSet } from './store';
 
 /** Même règle que le serveur (back/src/workouts/stats.ts), pour signaler un PR sans réseau. */
@@ -34,14 +34,15 @@ export function nextSetDefaults({ sets, previous, target }: LocalExercise): SetV
   if (lastWork) return { weightKg: lastWork.weightKg, reps: lastWork.reps };
   // Séance refaite : la cible choisie (Plus, Pareil, Moins) avant la dernière fois.
   if (target) return { weightKg: target.weightKg, reps: target.reps };
+  // 1er palier seulement : une baisse de la dernière fois ne préremplit rien (R10).
   const lastTime = previous?.last?.sets[0];
-  if (lastTime) return lastTime;
+  if (lastTime) return { weightKg: lastTime.weightKg, reps: lastTime.reps };
   const warmup = sets.at(-1);
   return warmup ? { weightKg: warmup.weightKg, reps: warmup.reps } : null;
 }
 
 /** Série de même rang la dernière fois (« Série 3 la dernière fois : 60 × 7 »). */
-export function sameSetLastTime({ previous }: LocalExercise, rank: number): SetValues | null {
+export function sameSetLastTime({ previous }: LocalExercise, rank: number): DoneSet | null {
   return previous?.last?.sets[rank - 1] ?? null;
 }
 

@@ -13,6 +13,8 @@ export interface LocalSet {
   weightKg: number | null;
   reps: number;
   isWarmup: boolean;
+  /** Baisses sans repos (drop set), après le 1er palier. Absent : aucune (séances d'avant). */
+  drops?: SetValues[];
 }
 
 export interface LocalExercise {

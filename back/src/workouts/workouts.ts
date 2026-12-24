@@ -1,10 +1,10 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { getExercise } from '../catalog/exercises.js';
 import type { Db } from '../db/client.js';
-import { exercises, sets, workoutExercises, workouts } from '../db/schema.js';
+import { exercises, sets, workoutExercises, workouts, type SetDrop } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { computeStats, type ExerciseKind, type ExerciseStats } from './stats.js';
-import { ownSavedId } from './saved.js';
+import { ownSavedId, stepsOf } from './saved.js';
 import { summarizeWorkouts } from './summary.js';
 
 /**
@@ -37,6 +37,8 @@ export interface SetValues {
   reps: number;
   isWarmup: boolean;
   isValidated: boolean;
+  /** Paliers d'un drop set, après le premier (weightKg, reps). */
+  drops: SetDrop[];
 }
 export type NewSet = SetValues & { id: string; performedAt?: Date };
 
@@ -73,6 +75,7 @@ const setColumns = {
   reps: sets.reps,
   isWarmup: sets.isWarmup,
   isValidated: sets.isValidated,
+  drops: sets.drops,
 };
 
 /** Base ou transaction en cours. */
@@ -254,6 +257,7 @@ export async function addSet(db: Db, userId: string, workoutExerciseId: string, 
     .values({
       ...input,
       weightKg: ballast(parent.kind, input.weightKg),
+      drops: input.drops.map((d) => ({ ...d, weightKg: ballast(parent.kind, d.weightKg) })),
       workoutExerciseId,
       position: sql`(select coalesce(max(${sets.position}), 0) + 1 from ${sets} where ${sets.workoutExerciseId} = ${workoutExerciseId})`,
     })
@@ -269,7 +273,11 @@ export async function addSet(db: Db, userId: string, workoutExerciseId: string, 
 export async function updateSet(db: Db, userId: string, id: string, changes: Partial<SetValues>) {
   const current = await ownSet(db, userId, id);
   if (!current) throw notFound('Série');
-  const values = changes.weightKg === undefined ? changes : { ...changes, weightKg: ballast(current.kind, changes.weightKg) };
+  const values = {
+    ...changes,
+    ...(changes.weightKg !== undefined && { weightKg: ballast(current.kind, changes.weightKg) }),
+    ...(changes.drops && { drops: changes.drops.map((d) => ({ ...d, weightKg: ballast(current.kind, d.weightKg) })) }),
+  };
   const [row] = await db.update(sets).set(values).where(eq(sets.id, id)).returning(setColumns);
   return row;
 }
@@ -280,11 +288,12 @@ export async function deleteSet(db: Db, userId: string, id: string) {
 }
 
 /** Dernière fois, PR et historique, sur les séries validées hors échauffement des séances terminées. */
-export async function exerciseStats(db: Db, userId: string, exerciseId: number): Promise<ExerciseStats> {
+/** `stepKg` : cran de la machine (plus petit écart entre deux charges saisies), null sans historique. */
+export async function exerciseStats(db: Db, userId: string, exerciseId: number): Promise<ExerciseStats & { stepKg: number | null }> {
   const exercise = await getExercise(db, userId, exerciseId);
   if (!exercise) throw notFound('Exercice');
   const rows = await db
-    .select({ weightKg: sets.weightKg, reps: sets.reps, workoutId: workouts.id, startedAt: workouts.startedAt })
+    .select({ weightKg: sets.weightKg, reps: sets.reps, drops: sets.drops, workoutId: workouts.id, startedAt: workouts.startedAt })
     .from(sets)
     .innerJoin(workoutExercises, eq(workoutExercises.id, sets.workoutExerciseId))
     .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
@@ -298,5 +307,6 @@ export async function exerciseStats(db: Db, userId: string, exerciseId: number):
       ),
     )
     .orderBy(asc(workouts.startedAt), asc(workoutExercises.position), asc(sets.position));
-  return computeStats(exercise.kind, rows, HISTORY_LIMIT);
+  const steps = await stepsOf(db, userId, [exerciseId]);
+  return { ...computeStats(exercise.kind, rows, HISTORY_LIMIT), stepKg: steps.get(exerciseId) ?? null };
 }

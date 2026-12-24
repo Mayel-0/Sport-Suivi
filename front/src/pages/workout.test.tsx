@@ -262,6 +262,49 @@ describe('séance en cours sans réseau', () => {
   });
 });
 
+describe('série à charge dégressive (drop set)', () => {
+  it('« Baisser » ajoute un palier à la dernière série, sans compter une série de plus ; corrigé puis annulé', async () => {
+    fakeServer();
+    const block = within(await startAndAddPecDeck());
+    fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    fireEvent.click(await block.findByRole('button', { name: 'Baisser la charge, sans pause' }));
+
+    // 20 % plus bas, arrondi (pas de cran connu) ; répétitions à saisir.
+    const sheet = within(screen.getByRole('dialog', { name: 'Puis, sans pause' }));
+    expect(sheet.getByLabelText('Poids (kg)')).toHaveValue('48');
+    fireEvent.change(sheet.getByLabelText('Répétitions'), { target: { value: '4' } });
+    fireEvent.click(sheet.getByRole('button', { name: 'Valider 60 kg × 10 + 48 kg × 4' }));
+    expect(await block.findByRole('button', { name: 'Corriger la série 1, 60 kg × 10 + 48 kg × 4, 14 répétitions en tout' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    let state = await readState();
+    expect(state.outbox.at(-1)).toMatchObject({ method: 'PATCH', body: { drops: [{ weightKg: 48, reps: 4 }] } });
+    // La suivante repart du 1er palier, toujours « Série 2 ».
+    expect(block.getByRole('heading', { name: 'Série 2' })).toBeInTheDocument();
+    expect(block.getByRole('button', { name: 'Valider 60 kg × 10' })).toBeInTheDocument();
+
+    // Correction : la baisse se retire.
+    fireEvent.click(block.getByRole('button', { name: /^Corriger la série 1/ }));
+    const edit = within(screen.getByRole('dialog', { name: 'Corriger la série 1' }));
+    fireEvent.click(edit.getByRole('button', { name: 'Retirer la baisse 1' }));
+    fireEvent.click(edit.getByRole('button', { name: 'Enregistrer' }));
+    expect(await block.findByRole('button', { name: 'Corriger la série 1, 60 kg × 10' })).toBeInTheDocument();
+    state = await readState();
+    expect(state.outbox.at(-1)).toMatchObject({ method: 'PATCH', body: { weightKg: 60, reps: 10, drops: [] } });
+  });
+
+  it('une baisse plus lourde que le palier d’avant ne se valide pas', async () => {
+    fakeServer();
+    const block = within(await startAndAddPecDeck());
+    fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    fireEvent.click(await block.findByRole('button', { name: 'Baisser la charge, sans pause' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Puis, sans pause' }));
+    fireEvent.change(sheet.getByLabelText('Poids (kg)'), { target: { value: '60' } });
+    fireEvent.change(sheet.getByLabelText('Répétitions'), { target: { value: '2' } });
+    expect(sheet.getByRole('button', { name: 'Valider la baisse' })).toBeDisabled();
+    expect(sheet.getByText('La baisse doit être plus légère que le palier d’avant.')).toBeInTheDocument();
+  });
+});
+
 describe('compte et données locales', () => {
   it('s’ouvre hors ligne avec le dernier compte connu', async () => {
     localStorage.setItem('sport-suivi:me', JSON.stringify(ME));

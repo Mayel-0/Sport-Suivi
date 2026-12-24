@@ -140,6 +140,14 @@ export interface SetValues {
   reps: number;
 }
 
+/**
+ * Série telle que faite : 1er palier (weightKg, reps), puis baisses sans repos (drop set).
+ * Seul le 1er palier compte pour le PR, le 1RM et la dernière fois (R10 du guide).
+ */
+export interface DoneSet extends SetValues {
+  drops?: SetValues[];
+}
+
 export interface BestSet extends SetValues {
   workoutId: string;
   date: string;
@@ -148,7 +156,7 @@ export interface BestSet extends SetValues {
 export interface WorkoutPerformance {
   workoutId: string;
   date: string;
-  sets: SetValues[];
+  sets: DoneSet[];
   best: SetValues;
 }
 
@@ -158,6 +166,8 @@ export interface ExerciseStats {
   pr: BestSet | null;
   e1rm: (BestSet & { valueKg: number }) | null;
   history: WorkoutPerformance[];
+  /** Cran de la machine (plus petit écart entre deux charges saisies) ; absent des stats gardées avant. */
+  stepKg?: number | null;
 }
 
 /** GET /api/workouts : séances du compte, la plus récente d'abord. */
@@ -188,7 +198,7 @@ export interface Workout {
     position: number;
     name: string;
     kind: ExerciseKind;
-    sets: (SetValues & { id: string; position: number; isWarmup: boolean; isValidated: boolean })[];
+    sets: (DoneSet & { id: string; position: number; isWarmup: boolean; isValidated: boolean })[];
   }[];
 }
 

@@ -5,6 +5,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
@@ -186,6 +187,14 @@ export const workoutExercises = pgTable(
   ],
 );
 
+/** Baisse sans repos (drop set) : palier ajouté à la série, après sa première partie. */
+export interface SetDrop {
+  weightKg: number | null;
+  reps: number;
+}
+/** Paliers par série au plus (le guide parle d'un ou deux, R10). */
+export const DROPS_MAX = 5;
+
 export const sets = pgTable(
   'sets',
   {
@@ -198,6 +207,9 @@ export const sets = pgTable(
     reps: integer('reps').notNull(),
     isWarmup: boolean('is_warmup').notNull().default(false),
     isValidated: boolean('is_validated').notNull().default(false),
+    // Drop set : paliers suivants, sans repos. weight_kg et reps restent le 1er palier, seul compté
+    // pour le PR, le 1RM et la dernière fois (R10 du guide). Une série au compte, paliers compris.
+    drops: jsonb('drops').$type<SetDrop[]>().notNull().default([]),
     // Heure de la série sur le téléphone (corrigée si dans le futur) : sert à clore une séance oubliée.
     performedAt: timestamp('performed_at', { withTimezone: true }).notNull().defaultNow(),
   },

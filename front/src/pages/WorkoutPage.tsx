@@ -13,7 +13,9 @@ import { AddExerciseSheet } from '../workout/AddExerciseSheet';
 import { ChoixMachine } from '../workout/ChoixMachine';
 import { ConfirmButton } from '../workout/ConfirmButton';
 import { FinishSheet } from '../workout/FinishSheet';
-import { formatDay, formatSet } from '../workout/format';
+import { BaisseSheet } from '../workout/BaisseSheet';
+import { peutBaisser } from '../workout/degressif';
+import { formatDay, formatSerie, formatSet, totalReps } from '../workout/format';
 import { latestRecord, prSetIds } from '../workout/records';
 import { SetForm } from '../workout/SetForm';
 import { SetSheet } from '../workout/SetSheet';
@@ -56,7 +58,7 @@ function pendingSetIds(state: LocalState): Set<string> {
 function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: LocalState }) {
   const navigate = useNavigate();
   const [index, setIndex] = useState(() => startIndex(workout));
-  const [sheet, setSheet] = useState<'add' | 'finish' | { setId: string } | null>(null);
+  const [sheet, setSheet] = useState<'add' | 'finish' | { setId: string; baisse?: boolean } | null>(null);
   // Suppression différée de 5 s : « Annuler » la rattrape ; quitter l'écran la confirme.
   const [deleting, setDeleting] = useState<{ weId: string; setId: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -134,6 +136,7 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
           exercise={{ ...current, sets: current.sets.filter((s) => s.id !== deleting?.setId) }}
           pending={pending}
           onEditSet={(setId) => setSheet({ setId })}
+          onBaisser={(setId) => setSheet({ setId, baisse: true })}
         >
           {next ? (
             <div className="apres">
@@ -211,15 +214,27 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
           }}
         />
       )}
-      {typeof sheet === 'object' && sheet && current && <EditSet exercise={current} setId={sheet.setId} onClose={() => setSheet(null)} onDelete={askDelete} />}
+      {typeof sheet === 'object' && sheet && current && (
+        <EditSet exercise={current} setId={sheet.setId} baisse={sheet.baisse} onClose={() => setSheet(null)} onDelete={askDelete} />
+      )}
     </div>
   );
 }
 
-function EditSet({ exercise, setId, onClose, onDelete }: { exercise: LocalExercise; setId: string; onClose: () => void; onDelete: (weId: string, setId: string) => void }) {
+interface EditSetProps {
+  exercise: LocalExercise;
+  setId: string;
+  /** « Baisser » : ajoute un palier sans pause au lieu de corriger la série. */
+  baisse?: boolean;
+  onClose: () => void;
+  onDelete: (weId: string, setId: string) => void;
+}
+
+function EditSet({ exercise, setId, baisse, onClose, onDelete }: EditSetProps) {
   const set = exercise.sets.find((s) => s.id === setId);
   if (!set) return null;
   const rank = exercise.sets.filter((s) => !s.isWarmup).findIndex((s) => s.id === setId) + 1;
+  if (baisse) return <BaisseSheet exercise={exercise} set={set} rank={rank} onClose={onClose} />;
   return <SetSheet exercise={exercise} set={set} rank={rank} onClose={onClose} onDelete={() => onDelete(exercise.id, setId)} />;
 }
 
@@ -227,10 +242,12 @@ interface ExerciseBlockProps {
   exercise: LocalExercise;
   pending: Set<string>;
   onEditSet: (setId: string) => void;
+  /** Drop set : ajouter une baisse sans pause à la dernière série. */
+  onBaisser: (setId: string) => void;
   children: React.ReactNode;
 }
 
-function ExerciseBlock({ exercise, pending, onEditSet, children }: ExerciseBlockProps) {
+function ExerciseBlock({ exercise, pending, onEditSet, onBaisser, children }: ExerciseBlockProps) {
   const stats = useExerciseStats(exercise.exerciseId);
 
   // Gardés avec la séance : la dernière fois et le PR restent là hors ligne et après fermeture.
@@ -244,6 +261,8 @@ function ExerciseBlock({ exercise, pending, onEditSet, children }: ExerciseBlock
   // Séries déjà là à l'ouverture (retour sur l'écran, reprise) : elles ne rejouent pas leur animation.
   const [initiales] = useState(() => new Set(exercise.sets.map((s) => s.id)));
   const neuve = (setId: string) => !initiales.has(setId);
+  const derniere = exercise.sets.at(-1);
+  const baissable = derniere && !derniere.isWarmup && peutBaisser(derniere) ? derniere : undefined;
   let rank = 0;
 
   return (
@@ -281,9 +300,9 @@ function ExerciseBlock({ exercise, pending, onEditSet, children }: ExerciseBlock
                     className={['serie', set.isWarmup && 'serie--echauffement', neuve(set.id) && 'serie-neuve'].filter(Boolean).join(' ')}
                     type="button"
                     onClick={() => onEditSet(set.id)}
-                    aria-label={`Corriger ${name}, ${formatSet(set, exercise.kind)}`}
+                    aria-label={`Corriger ${name}, ${formatSerie(set, exercise.kind)}${set.drops?.length ? `, ${totalReps(set)} répétitions en tout` : ''}`}
                   >
-                    <span>{formatSet(set, exercise.kind)}</span>
+                    <span>{formatSerie(set, exercise.kind)}</span>
                     {isPr ? (
                       <span className={neuve(set.id) ? 'marque-pr neuve' : 'marque-pr'}>PR</span>
                     ) : pending.has(set.id) ? (
@@ -293,6 +312,8 @@ function ExerciseBlock({ exercise, pending, onEditSet, children }: ExerciseBlock
                       </span>
                     ) : set.isWarmup ? (
                       <span className="tag">Échauffement</span>
+                    ) : set.drops?.length ? (
+                      <span className="tag">{totalReps(set)} reps</span>
                     ) : (
                       <Icon name="crayon" />
                     )}
@@ -301,6 +322,12 @@ function ExerciseBlock({ exercise, pending, onEditSet, children }: ExerciseBlock
               );
             })}
           </ol>
+          {baissable && (
+            <button className="btn ajout-baisse" type="button" onClick={() => onBaisser(baissable.id)}>
+              <Icon name="plus" />
+              Baisser la charge, sans pause
+            </button>
+          )}
         </section>
       )}
 

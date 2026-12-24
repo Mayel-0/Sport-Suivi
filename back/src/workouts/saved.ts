@@ -115,7 +115,7 @@ export async function ownSavedId(db: Executor, userId: string, id: string | unde
 }
 
 /** Cran par machine : plus petit écart entre deux charges différentes déjà saisies (une requête). */
-async function stepsOf(db: Executor, userId: string, ids: number[]): Promise<Map<number, number>> {
+export async function stepsOf(db: Executor, userId: string, ids: number[]): Promise<Map<number, number>> {
   if (!ids.length) return new Map();
   const rows = await db.execute<{ exercise_id: number; step: string }>(sql`
     with charges as (

@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
 import { addSet } from './actions';
-import { formatSet } from './format';
+import { formatSerie, formatSet } from './format';
 import { nextSetDefaults, sameSetLastTime } from './records';
 import { ecrireNombre, lireNombre, Reglage } from './Reglage';
 import type { LocalExercise } from './store';
@@ -104,7 +104,7 @@ export function SetForm({ exercise, children }: SetFormProps) {
         )}
         {lastTime && (
           <p className="saisie__avant" id={`${id}-avant`}>
-            {title} la dernière fois&nbsp;: <b>{formatSet(lastTime, exercise.kind)}</b>
+            {title} la dernière fois&nbsp;: <b>{formatSerie(lastTime, exercise.kind)}</b>
           </p>
         )}
         {saveFailed && (

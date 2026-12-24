@@ -11,7 +11,7 @@ function groupBy<T, K>(rows: T[], key: (row: T) => K): Map<K, T[]> {
 }
 
 /** Version du format d'export : à monter si sa forme change. */
-const EXPORT_VERSION = 2; // 2 : séances gardées (Mes séances)
+const EXPORT_VERSION = 3; // 2 : séances gardées (Mes séances) ; 3 : baisses des séries (drops)
 
 /**
  * Toutes les données d'un compte (RGPD, droit à la portabilité), en JSON lisible. Jamais le hash
@@ -55,6 +55,7 @@ export async function exportAccount(db: Db, userId: string) {
         reps: sets.reps,
         isWarmup: sets.isWarmup,
         isValidated: sets.isValidated,
+        drops: sets.drops,
         performedAt: sets.performedAt,
       })
       .from(sets)

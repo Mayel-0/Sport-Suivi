@@ -71,3 +71,13 @@ describe('dernière fois et historique', () => {
     expect(stats.pr).toMatchObject({ weightKg: 100 });
   });
 });
+
+describe('Drop set (R10)', () => {
+  it('PR, 1RM et dernière fois sur le 1er palier, baisses gardées pour l’affichage', () => {
+    const stats = computeStats('weighted', [{ ...row(18, 8), drops: [{ weightKg: 15, reps: 2 }] }], 20);
+    expect(stats.pr).toMatchObject({ weightKg: 18, reps: 8 });
+    expect(stats.e1rm?.valueKg).toBe(22.8);
+    expect(stats.last?.best).toEqual({ weightKg: 18, reps: 8 });
+    expect(stats.last?.sets).toEqual([{ weightKg: 18, reps: 8, drops: [{ weightKg: 15, reps: 2 }] }]);
+  });
+});

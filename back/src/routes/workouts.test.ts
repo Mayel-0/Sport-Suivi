@@ -62,7 +62,7 @@ describe.skipIf(!testDbUrl)('séances', () => {
     await mael.post(`/api/workouts/${workoutId}/exercises`, { id: pushups, exerciseId: pompes });
     expect((await addSet(mael, weId, { weightKg: 40, reps: 12, isWarmup: true })).status).toBe(201);
     const set = await addSet(mael, weId, { weightKg: 52.5, reps: 10 });
-    expect(set.body).toEqual({ id: expect.any(String), position: 2, weightKg: 52.5, reps: 10, isWarmup: false, isValidated: true });
+    expect(set.body).toEqual({ id: expect.any(String), position: 2, weightKg: 52.5, reps: 10, isWarmup: false, isValidated: true, drops: [] });
     await addSet(mael, pushups, { weightKg: null, reps: 20 });
 
     const detail = (await mael.get(`/api/workouts/${workoutId}`)).body;
@@ -240,6 +240,50 @@ describe.skipIf(!testDbUrl)('séances', () => {
     expect((await mael.delete(`/api/workouts/${workoutId}`)).status).toBe(404);
   });
 
+  describe('drop set (R10)', () => {
+    it('une série avec ses baisses ; PR sur le 1er palier, jamais 18 kg × 10', async () => {
+      const { workoutId, weId } = await startWorkout(mael, pecDeck);
+      const created = await addSet(mael, weId, { weightKg: 18, reps: 8 });
+      expect(created.body.drops).toEqual([]);
+      const patched = await mael.patch(`/api/sets/${created.body.id}`, { drops: [{ weightKg: 15, reps: 2 }] });
+      expect(patched.body).toMatchObject({ weightKg: 18, reps: 8, drops: [{ weightKg: 15, reps: 2 }] });
+      await mael.patch(`/api/workouts/${workoutId}`, { finishedAt: END1 });
+
+      const result = await stats(mael, pecDeck);
+      expect(result.pr).toMatchObject({ weightKg: 18, reps: 8 });
+      expect(result.last.sets).toEqual([{ weightKg: 18, reps: 8, drops: [{ weightKg: 15, reps: 2 }] }]);
+      const workout = (await mael.get(`/api/workouts/${workoutId}`)).body;
+      expect(workout.exercises[0].sets).toHaveLength(1);
+      const exported = (await mael.get('/api/me/export')).body;
+      expect(exported.workouts[0].exercises[0].sets[0]).toMatchObject({ weightKg: 18, reps: 8, drops: [{ weightKg: 15, reps: 2 }] });
+    });
+
+    it('baisses envoyées avec la série, corrigées puis annulées', async () => {
+      const { weId } = await startWorkout(mael, pecDeck);
+      const set = (await addSet(mael, weId, { weightKg: 40, reps: 10, drops: [{ weightKg: 32.5, reps: 4 }, { weightKg: 25, reps: 3 }] })).body;
+      expect(set.drops).toHaveLength(2);
+      expect((await mael.patch(`/api/sets/${set.id}`, { drops: [{ weightKg: 30, reps: 5 }] })).body.drops).toEqual([{ weightKg: 30, reps: 5 }]);
+      expect((await mael.patch(`/api/sets/${set.id}`, { drops: [] })).body.drops).toEqual([]);
+    });
+
+    it('ancienne version de l’app (sans drops) : la série passe, une correction garde les baisses', async () => {
+      const { weId } = await startWorkout(mael, pecDeck);
+      const set = (await addSet(mael, weId, { weightKg: 18, reps: 8, isWarmup: false, isValidated: true })).body;
+      expect(set.drops).toEqual([]);
+      await mael.patch(`/api/sets/${set.id}`, { drops: [{ weightKg: 15, reps: 2 }] });
+      const old = await mael.patch(`/api/sets/${set.id}`, { weightKg: 18, reps: 9, isWarmup: false });
+      expect(old.body).toMatchObject({ reps: 9, drops: [{ weightKg: 15, reps: 2 }] });
+    });
+
+    it('refuse des baisses invalides', async () => {
+      const { weId } = await startWorkout(mael, pecDeck);
+      const many = Array.from({ length: 6 }, () => ({ weightKg: 10, reps: 1 }));
+      for (const drops of [many, [{ weightKg: 10, reps: 0 }], [{ weightKg: 10, reps: 2, extra: 1 }], [{ weightKg: 10.001, reps: 2 }]]) {
+        expect((await addSet(mael, weId, { weightKg: 20, reps: 5, drops })).status).toBe(400);
+      }
+    });
+  });
+
   describe('dernière fois et PR', () => {
     it('hors échauffement, séries validées, séances terminées ; égalité aux répétitions', async () => {
       const s1 = await startWorkout(mael, pecDeck, DAY1);
@@ -307,7 +351,7 @@ describe.skipIf(!testDbUrl)('séances', () => {
     });
 
     it('exercice jamais fait : vide', async () => {
-      expect(await stats(mael, pecDeck)).toEqual({ last: null, pr: null, e1rm: null, history: [] });
+      expect(await stats(mael, pecDeck)).toEqual({ last: null, pr: null, e1rm: null, history: [], stepKg: null });
     });
   });
 });

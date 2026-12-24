@@ -109,11 +109,18 @@ export const addSet = (weId: string, values: SetValues & { isWarmup: boolean }) 
     };
   });
 
-/** Correction d'une série validée (poids, répétitions, échauffement). */
-export const updateSet = (weId: string, setId: string, values: SetValues & { isWarmup: boolean }) =>
+/** Correction d'une série validée (poids, répétitions, échauffement, baisses). */
+export const updateSet = (weId: string, setId: string, values: SetValues & { isWarmup: boolean; drops?: SetValues[] }) =>
   apply((w) => ({
     workout: mapExercise(w, weId, (e) => ({ ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, ...values } : s)) })),
     op: { method: 'PATCH', path: `/sets/${setId}`, body: values },
+  }));
+
+/** Baisses sans repos (drop set) de la série : ajout, correction ou annulation, toujours la liste entière. */
+export const setDrops = (weId: string, setId: string, drops: SetValues[]) =>
+  apply((w) => ({
+    workout: mapExercise(w, weId, (e) => ({ ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, drops } : s)) })),
+    op: { method: 'PATCH', path: `/sets/${setId}`, body: { drops } },
   }));
 
 export const removeSet = (weId: string, setId: string) =>
@@ -147,7 +154,9 @@ export async function resumeServerWorkout(workout: Workout): Promise<void> {
               exerciseId: e.exerciseId,
               name: e.name,
               kind: e.kind,
-              sets: e.sets.filter((set) => set.isValidated).map(({ id, weightKg, reps, isWarmup }) => ({ id, weightKg, reps, isWarmup })),
+              sets: e.sets
+                .filter((set) => set.isValidated)
+                .map(({ id, weightKg, reps, isWarmup, drops }) => ({ id, weightKg, reps, isWarmup, ...(drops?.length && { drops }) })),
             })),
           },
         },

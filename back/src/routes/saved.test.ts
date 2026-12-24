@@ -118,7 +118,7 @@ describe.skipIf(!testDbUrl)('mes séances', () => {
     const mine = (await create(mael, { isFavorite: true })).body;
     const theirs = (await create(autre, { name: 'À l’autre' })).body;
     const { body } = await mael.get('/api/me/export');
-    expect(body.version).toBe(2);
+    expect(body.version).toBe(3);
     expect(body.savedWorkouts).toEqual([
       expect.objectContaining({ id: mine.id, name: 'Pecs du jeudi', isFavorite: true, exercises: [expect.objectContaining({ position: 1, exerciseId: pecDeck }), expect.objectContaining({ position: 2, exerciseId: pompes })] }),
     ]);
