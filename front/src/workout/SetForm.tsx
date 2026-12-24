@@ -3,7 +3,8 @@ import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
 import { addSet } from './actions';
 import { formatSerie, formatSet } from './format';
-import { nextSetDefaults, sameSetLastTime } from './records';
+import { proposer } from './proposition';
+import { sameSetLastTime } from './records';
 import { ecrireNombre, lireNombre, Reglage } from './Reglage';
 import type { LocalExercise } from './store';
 import type { SetScheme } from '../api';
@@ -50,8 +51,9 @@ interface SetFormProps {
   exercise: LocalExercise;
   /** Contenu entre la saisie et le bouton du bas (exercice suivant, ajout). */
   children?: ReactNode;
-  /** Après la 1re série : type de séries en bascule à côté de « Série n » (undefined = pas de bascule). */
+  /** Type de séries choisi (null = aucun) : il règle la charge proposée. */
   scheme?: SetScheme | null;
+  /** Après la 1re série : le type en bascule à côté de « Série n », qui rouvre le choix. */
   onChangerType?: () => void;
 }
 
@@ -61,7 +63,9 @@ interface SetFormProps {
  */
 export function SetForm({ exercise, children, scheme, onChangerType }: SetFormProps) {
   const id = useId();
-  const defaults = nextSetDefaults(exercise);
+  // Proposition calculée une fois : le formulaire est remonté (key) après chaque série.
+  const [proposition] = useState(() => proposer(exercise, scheme ?? null));
+  const defaults = proposition.values;
   const bodyweight = exercise.kind === 'bodyweight';
   const [weight, setWeight] = useState(defaults?.weightKg != null ? ecrireNombre(defaults.weightKg) : '');
   const [reps, setReps] = useState(defaults ? String(defaults.reps) : '');
@@ -95,7 +99,7 @@ export function SetForm({ exercise, children, scheme, onChangerType }: SetFormPr
         <div className="saisie__tete">
           <h2 id={`${id}-titre`}>{title}</h2>
           <div className="saisie__bascules">
-            {scheme !== undefined && onChangerType && (
+            {onChangerType && (
               <button className="bascule" type="button" onClick={onChangerType} aria-label={`Type de séries : ${scheme ? TYPES[scheme] : 'aucun'}, changer`}>
                 {scheme ? (
                   <>
@@ -116,6 +120,18 @@ export function SetForm({ exercise, children, scheme, onChangerType }: SetFormPr
           <Reglage unite={bodyweight ? 'lest' : 'kg'} valeur={weight} onChange={setWeight} decritPar={lastTime ? `${id}-avant` : undefined} />
           <Reglage unite="reps" valeur={reps} onChange={setReps} decritPar={lastTime ? `${id}-avant` : undefined} />
         </div>
+        {proposition.portee && !isWarmup && (
+          <p className="portee">
+            <Icon name="etoile" />
+            <span>{proposition.portee}</span>
+          </p>
+        )}
+        {proposition.raison && !isWarmup && defaults && (
+          <p className="saisie__avant">
+            Proposé&nbsp;: <b>{formatSet(defaults, exercise.kind)}</b>, {proposition.raison}.
+          </p>
+        )}
+        {proposition.reglage && !isWarmup && <p className="saisie__avant">{proposition.reglage}</p>}
         {exercise.target && rank === 1 && !isWarmup && (
           <p className="saisie__avant">
             Visé&nbsp;: <b>{formatSet(exercise.target, exercise.kind)}</b>

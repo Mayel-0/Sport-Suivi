@@ -348,10 +348,10 @@ function ExerciseBlock({ exercise, pending, onEditSet, onBaisser, children }: Ex
 
       {/* key : le formulaire repart de la série qu'on vient de valider, ou de la dernière fois dès qu'elle arrive. */}
       <SetForm
-        key={`${exercise.sets.length}-${withPrevious.previous ? 'known' : 'unknown'}`}
+        key={`${exercise.sets.length}-${withPrevious.previous ? 'known' : 'unknown'}-${scheme ?? 'aucun'}`}
         exercise={withPrevious}
-        scheme={avantPremiere ? undefined : scheme}
-        onChangerType={() => setTypeOuvert(!typeOuvert)}
+        scheme={scheme}
+        onChangerType={avantPremiere ? undefined : () => setTypeOuvert(!typeOuvert)}
       >
         {children}
       </SetForm>

@@ -286,6 +286,23 @@ describe('type de séries', () => {
     expect(await block.findByRole('button', { name: 'Type de séries : Dégressif, changer' })).toBeInTheDocument();
   });
 
+  it('progressif : la série suivante est proposée un cran plus haut, préremplie, validée en un geste', async () => {
+    const server = fakeServer();
+    server.extra['/exercises/7/stats'] = { ...STATS, stepKg: 2.5 };
+    const block = within(await startAndAddPecDeck());
+    fireEvent.click(await block.findByRole('button', { name: 'Progressif' }));
+    fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    const next = await block.findByRole('button', { name: 'Valider 62,5 kg × 10' });
+    expect(block.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Proposé\u00a0: 62,5 kg × 10, un cran de plus, 2,5\u00a0kg (progressif).')).toBeInTheDocument();
+    fireEvent.click(next);
+    expect(await block.findByRole('button', { name: 'Valider 65 kg × 10' })).toBeInTheDocument();
+    // Rien choisi : on revient à la série d'avant, comme aujourd'hui.
+    fireEvent.click(block.getByRole('button', { name: 'Type de séries : Progressif, changer' }));
+    fireEvent.click(within(block.getByRole('group', { name: 'Tes séries' })).getByRole('button', { name: 'Progressif' }));
+    expect(await block.findByRole('button', { name: 'Valider 62,5 kg × 10' })).toBeInTheDocument();
+    expect(block.queryByText(/Proposé/)).toBeNull();
+  });
+
   it('reprend le dernier choix fait sur la machine et le garde pour cette séance', async () => {
     const server = fakeServer();
     server.extra['/exercises/7/stats'] = { ...STATS, setScheme: 'degressif' };
