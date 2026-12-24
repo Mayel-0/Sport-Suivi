@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { apiDelete, apiPatch, apiPost, loadErrorText, NetworkError, type BodyWeight } from '../api';
-import { formatJour, rememberWeights, sortWeights, today, useWeights, WEIGHTS_KEY } from '../account/poids';
+import { formatJour, pointsCourbe, rememberWeights, sortWeights, today, useWeights, WEIGHTS_KEY } from '../account/poids';
 import { formatPoids, lireNombre, WEIGHT_KG } from '../account/profil';
 import { Alerte } from '../ui/Alerte';
 import { Icon } from '../ui/Icon';
@@ -91,11 +91,8 @@ function AjoutPesee() {
 function Courbe({ items }: { items: BodyWeight[] }) {
   if (items.length < 2) return null;
   const points = items.toReversed();
-  const kgs = points.map((p) => p.weightKg);
-  const min = Math.min(...kgs);
-  const span = Math.max(Math.max(...kgs) - min, 1);
-  const [W, H, PAD] = [320, 120, 8];
-  const coords = points.map((p, i) => [PAD + (i * (W - 2 * PAD)) / (points.length - 1), PAD + ((Math.max(...kgs) - p.weightKg) * (H - 2 * PAD)) / span]);
+  const [W, H] = [320, 120];
+  const coords = pointsCourbe(items, { largeur: W, hauteur: H, marge: 8 });
   const first = points[0];
   const last = points.at(-1)!;
   return (

@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { onlineManager } from '@tanstack/react-query';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { today } from '../account/poids';
 import { loggedIn, ME, renderAt, type Reply } from '../test-utils';
@@ -18,7 +19,20 @@ const PESEES = [
 ];
 
 beforeEach(() => localStorage.clear());
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  onlineManager.setOnline(true);
+});
+
+/** Téléphone hors ligne (navigator.onLine à false) : l'écriture échoue tout de suite, rien n'est mis en pause. */
+const horsLigne = () => act(() => onlineManager.setOnline(false));
+/** Retour du réseau : une écriture mise en pause partirait maintenant. */
+const retourDuReseau = async () => {
+  await act(async () => {
+    onlineManager.setOnline(true);
+    await new Promise((r) => setTimeout(r, 50));
+  });
+};
 
 describe('/bienvenue, juste après l’inscription', () => {
   it('« Passer » mène à l’accueil sans rien envoyer', async () => {
@@ -83,6 +97,37 @@ describe('/bienvenue, juste après l’inscription', () => {
   });
 });
 
+describe('vrai hors ligne (navigator.onLine à false)', () => {
+  it('/bienvenue : message, saisie gardée, rien renvoyé tout seul au retour du réseau', async () => {
+    const fetchMock = loggedIn({ 'PATCH /api/me': 'network-error' });
+    const router = renderAt('/bienvenue');
+    fireEvent.change(await screen.findByLabelText('Taille'), { target: { value: '170' } });
+    horsLigne();
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Pas de connexion réseau');
+    expect(screen.getByRole('button', { name: 'Continuer' })).not.toHaveAttribute('aria-busy');
+    expect(screen.getByLabelText('Taille')).toHaveValue('170');
+    await retourDuReseau();
+    expect(calls(fetchMock, 'PATCH', '/api/me')).toHaveLength(1);
+    expect(router.state.location.pathname).toBe('/bienvenue');
+  });
+
+  it('Poids : message, saisie gardée, rien renvoyé tout seul au retour du réseau', async () => {
+    const fetchMock = loggedIn({ 'GET /api/me/weights': ok({ items: PESEES }), 'POST /api/me/weights': 'network-error' });
+    renderAt('/profil/poids');
+    await screen.findByText(kgText('81'));
+    const ajout = within(screen.getByRole('form', { name: 'Nouvelle pesée' }));
+    fireEvent.change(ajout.getByLabelText('Poids'), { target: { value: '78' } });
+    horsLigne();
+    fireEvent.click(ajout.getByRole('button', { name: 'Ajouter' }));
+    expect(await ajout.findByRole('alert')).toHaveTextContent('Pas de connexion réseau : pas enregistré');
+    expect(ajout.getByRole('button', { name: 'Ajouter' })).not.toHaveAttribute('aria-busy');
+    expect(ajout.getByLabelText('Poids')).toHaveValue('78');
+    await retourDuReseau();
+    expect(calls(fetchMock, 'POST', '/api/me/weights')).toHaveLength(1);
+  });
+});
+
 describe('profil, section « Toi »', () => {
   it('une ligne par réponse, « À remplir » si vide, dernière pesée, et la phrase fixe du guide', async () => {
     loggedIn({ 'GET /api/me': ok({ ...ME, goal: 'strength', heightCm: 178 }), 'GET /api/me/weights': ok({ items: PESEES }) });
@@ -119,6 +164,18 @@ describe('/profil/poids', () => {
     expect(within(liste).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['20 déc. 2026 79,5\u00a0kg', '1 déc. 2026 81\u00a0kg']);
     expect(screen.getByRole('img', { name: /Courbe du poids, 2 pesées : 81\u00a0kg le 1 déc. 2026, 79,5\u00a0kg le 20 déc. 2026/ })).toBeInTheDocument();
     expect(screen.queryByText(/IMC|objectif/i)).toBeNull();
+  });
+
+  it('courbe : les points suivent la date (1er, 10 et 24 décembre), pas le rang', async () => {
+    const trois = [
+      { id: 'c', measuredOn: '2026-12-24', weightKg: 80 },
+      { id: 'b', measuredOn: '2026-12-10', weightKg: 81 },
+      { id: 'a', measuredOn: '2026-12-01', weightKg: 82 },
+    ];
+    loggedIn({ 'GET /api/me/weights': ok({ items: trois }) });
+    renderAt('/profil/poids');
+    await screen.findByText(kgText('82'));
+    expect(document.querySelector('.courbe polyline')!.getAttribute('points')).toBe('8,8 127,60 312,112');
   });
 
   it('ajoute, corrige et supprime une pesée', async () => {

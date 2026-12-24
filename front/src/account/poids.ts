@@ -42,3 +42,27 @@ export function today(now = new Date()): string {
 /** « 24 déc. 2026 » */
 export const formatJour = (day: string): string =>
   new Date(`${day}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+
+const JOUR_MS = 86_400_000;
+const jourEnMs = (day: string) => Date.parse(`${day}T00:00:00Z`);
+
+/**
+ * Points de la courbe (de la plus ancienne pesée à la plus récente) dans une boîte largeur × hauteur.
+ * L'abscisse suit la date : 1er, 10 et 24 décembre ne sont pas à égale distance. Toutes du même jour :
+ * intervalles égaux. Ordonnée : plus lourd en haut, au moins 1 kg d'écart pour ne pas grossir un bruit.
+ */
+export function pointsCourbe(items: BodyWeight[], { largeur, hauteur, marge }: { largeur: number; hauteur: number; marge: number }): [number, number][] {
+  // Liste de l'API (plus récente d'abord) : retournée, puis triée par jour, l'ordre de saisie d'un même jour reste.
+  const points = items.toReversed().toSorted((a, b) => a.measuredOn.localeCompare(b.measuredOn));
+  const kgs = points.map((p) => p.weightKg);
+  const max = Math.max(...kgs);
+  const ecartKg = Math.max(max - Math.min(...kgs), 1);
+  const debut = jourEnMs(points[0].measuredOn);
+  const duree = (jourEnMs(points.at(-1)!.measuredOn) - debut) / JOUR_MS;
+  const [l, h] = [largeur - 2 * marge, hauteur - 2 * marge];
+  const arrondi = (n: number) => Math.round(n * 10) / 10;
+  return points.map((p, i) => {
+    const part = duree > 0 ? (jourEnMs(p.measuredOn) - debut) / JOUR_MS / duree : points.length > 1 ? i / (points.length - 1) : 0;
+    return [arrondi(marge + part * l), arrondi(marge + ((max - p.weightKg) * h) / ecartKg)];
+  });
+}

@@ -17,7 +17,12 @@ import { startSync } from './workout/sync';
 
 // Délai dépassé (serveur muet) : pas de nouvel essai automatique, l'erreur et « Réessayer » s'affichent.
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: (count, err) => !(err instanceof DelaiDepasse) && count < 3 } },
+  defaultOptions: {
+    queries: { retry: (count, err) => !(err instanceof DelaiDepasse) && count < 3 },
+    // Hors ligne, une écriture part quand même et échoue tout de suite : l'écran le dit et garde la saisie.
+    // Sinon TanStack Query la met en pause (« Enregistrement… » sans fin) et l'envoie seule au retour du réseau.
+    mutations: { networkMode: 'always' },
+  },
 });
 const router = createBrowserRouter(routes);
 surveillerLancement();
