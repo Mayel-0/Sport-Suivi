@@ -73,7 +73,7 @@
 
 - 2026-12-23 · Paul (MAEL-475) : PR poids du corps = lest le plus lourd puis reps ; 0 kg = sans lest ; traction assistée laissée en charge en attendant une règle ; source atlas UW (ExRx refuse la lecture automatique) ; middle back → trapèzes, groupe Cou (16 groupes), rowing = grand dorsal + trapèzes ; faisceaux pecs haut/milieu/bas (milieu/bas déduit), épaule avant/milieu/arrière, dos largeur/épaisseur, rien pour bras et jambes
 
-- 2026-12-24 · Paul (MAEL-477) : « Plus » = un cran si ≤ 10 % de la charge, sinon +1 rep ; cran = plus petit écart déjà saisi (pas encore `increment_kg`) ; « Moins » = l'inverse ; scores « dernière fois » = dernière séance terminée sur chaque machine ; « Garder dans Mes séances » dans la feuille Terminer (le bilan du ticket 14 le reprendra) ; pictos sur 27 exercices relus, haltère neutre ailleurs ; ordre polyarticulaires d'abord (R8) pas codé, faute de donnée poly/mono
+- 2026-12-24 · Paul (MAEL-477) : « Plus » = un cran si ≤ 10 % de la charge, sinon +1 rep ; cran = plus petit écart déjà saisi (pas encore `increment_kg`) ; « Moins » = l'inverse ; scores « dernière fois » = dernière séance terminée sur chaque machine ; « Garder dans Mes séances » dans la feuille Terminer (le bilan du ticket 14 le reprendra) ; pictos sur 25 exercices relus, haltère neutre ailleurs ; ordre polyarticulaires d'abord (R8) pas codé, faute de donnée poly/mono
 
 ## Prochaine étape
 Mise en ligne groupée (Claude construit le paquet, Maël l'installe) ; tickets 10 à 15 en attente du signal du pilote ; vraie séance en salle (réseau coupé) et revue sécurité (étape 9).
