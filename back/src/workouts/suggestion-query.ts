@@ -8,7 +8,6 @@ import {
   chooseExercises,
   chooseSplit,
   MAX_EXERCISES,
-  MIN_EXERCISES,
   type PastExercise,
   type PastWorkout,
   type SplitSlug,
@@ -18,7 +17,7 @@ import {
 /** Séances lues pour la proposition : environ six mois à quatre séances par semaine. */
 const HISTORY_WORKOUTS = 100;
 // Candidats du catalogue par muscle : de quoi compléter même si les premiers sont déjà faits.
-const CATALOG_PER_MUSCLE = MIN_EXERCISES + MAX_EXERCISES;
+const CATALOG_PER_MUSCLE = 2 * MAX_EXERCISES;
 
 export interface SuggestionOptions {
   restHours: number;

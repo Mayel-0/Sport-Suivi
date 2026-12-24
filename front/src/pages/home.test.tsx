@@ -48,7 +48,7 @@ describe('séance proposée sur l’accueil', () => {
     const sc = within(await scene());
     expect(sc.getByRole('heading', { level: 1, name: 'Dos / biceps' })).toBeInTheDocument();
     expect(sc.getByText(PULL.reason)).toBeInTheDocument();
-    expect(sc.getByText('2 exercices')).toBeInTheDocument();
+    expect(sc.getByText('2 machines')).toBeInTheDocument();
     const prog = programme();
     expect(prog.getByText('Tirage horizontal').closest('li')).toHaveTextContent('45 kg × 12');
     expect(prog.getByText('Curl haltères').closest('li')).toHaveTextContent('Première fois');
@@ -69,10 +69,33 @@ describe('séance proposée sur l’accueil', () => {
     await scene();
     fireEvent.click(programme().getByRole('button', { name: 'Retirer Curl haltères' }));
     expect(programme().queryByText('Curl haltères')).toBeNull();
-    expect(screen.getByText('1 exercice')).toBeInTheDocument();
+    expect(screen.getByText('1 machine')).toBeInTheDocument();
     fireEvent.click(startButton());
     await screen.findByRole('button', { name: 'Terminer' });
     expect((await readState()).active!.exercises.map((e) => e.exerciseId)).toEqual([3]);
+  });
+
+  it('« Combien de machines ? » coupe la liste tout de suite et le choix est retenu', async () => {
+    const six = Array.from({ length: 6 }, (_, i) => ({ id: 10 + i, name: `Machine ${i + 1}`, kind: 'weighted' as const, alreadyDone: false, last: null }));
+    home(ok({ ...PULL, exercises: six }));
+    await scene();
+    const nombre = within(screen.getByRole('radiogroup', { name: 'Combien de machines\u00a0?' }));
+    // Défaut : 5 (pas encore d'intensité dans le profil).
+    expect(nombre.getByRole('radio', { name: '5' })).toHaveAttribute('aria-checked', 'true');
+    expect(programme().getAllByRole('listitem')).toHaveLength(5);
+
+    fireEvent.click(nombre.getByRole('radio', { name: '3' }));
+    await waitFor(() => expect(programme().getAllByRole('listitem')).toHaveLength(3));
+    expect(screen.getByText('3 machines')).toBeInTheDocument();
+    expect((await readState()).machineCount).toBe(3);
+
+    fireEvent.click(nombre.getByRole('radio', { name: '6 ou plus' }));
+    await waitFor(() => expect(programme().getAllByRole('listitem')).toHaveLength(6));
+    expect(programme().getByText('Au-delà de 6, ajoute tes machines pendant la séance.')).toBeInTheDocument();
+
+    fireEvent.click(startButton());
+    await screen.findByRole('button', { name: 'Terminer' });
+    expect((await readState()).active!.exercises).toHaveLength(6);
   });
 
   it('« Changer » ouvre les autres groupes et la séance libre ; un groupe se choisit en un geste', async () => {

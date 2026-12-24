@@ -65,6 +65,11 @@ export async function rememberSuggestion(suggestion: Suggestion): Promise<void> 
   await transact((s) => ({ ...s, suggestion }));
 }
 
+/** Choix « Combien de machines ? » retenu pour la prochaine fois. */
+export async function rememberMachineCount(machineCount: number): Promise<void> {
+  await transact((s) => ({ ...s, machineCount }));
+}
+
 export const addExercise = (exercise: Pick<Exercise, 'id' | 'name' | 'kind'>) =>
   apply((w) => {
     const id = newId();

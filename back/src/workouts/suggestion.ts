@@ -28,7 +28,11 @@ export const SPLIT_SLUGS = SPLITS.map((s) => s.slug) as [SplitSlug, ...SplitSlug
 
 const COMPLEMENT: Record<SplitSlug, SplitSlug> = { push: 'pull', pull: 'legs', legs: 'shoulders_abs', shoulders_abs: 'push' };
 
-export const MIN_EXERCISES = 4;
+/**
+ * Machines proposées au plus. L'utilisateur choisit 3, 4, 5 ou 6+ sur l'accueil (R9 du guide) :
+ * le serveur en propose toujours jusqu'à 6, dans l'ordre, et l'écran garde les n premières.
+ * 6+ = 6, la suite s'ajoute pendant la séance.
+ */
 export const MAX_EXERCISES = 6;
 const HOUR_MS = 3_600_000;
 const HOURS_PER_DAY = 24;
@@ -143,7 +147,7 @@ export function chooseSplit(history: PastWorkout[], now: Date, restHours = REST_
 /**
  * Exercices proposés : d'abord ceux que l'utilisateur fait déjà pour ce groupe (les plus
  * fréquents, puis les plus récents), jusqu'à MAX_EXERCISES ; complétés par le catalogue jusqu'à
- * MIN_EXERCISES, en alternant les muscles du groupe et en prenant d'abord un exercice qui
+ * MAX_EXERCISES, en alternant les muscles du groupe et en prenant d'abord un exercice qui
  * travaille un faisceau pas encore couvert (épaule arrière après un développé…). `catalog` :
  * candidats par muscle, dans l'ordre du catalogue.
  */
@@ -166,9 +170,9 @@ export function chooseExercises(
   const covered = new Set(kept.flatMap(({ exercise }) => exercise.portions ?? []));
 
   const queues = split.muscles.map((m) => (catalog[m] ?? []).filter((c) => !picked.some((p) => p.id === c.exerciseId)));
-  while (picked.length < MIN_EXERCISES && queues.some((q) => q.length)) {
+  while (picked.length < MAX_EXERCISES && queues.some((q) => q.length)) {
     for (const queue of queues) {
-      if (picked.length >= MIN_EXERCISES) break;
+      if (picked.length >= MAX_EXERCISES) break;
       const fresh = queue.findIndex((c) => (c.portions ?? []).some((p) => !covered.has(p)));
       const next = queue[fresh === -1 ? 0 : fresh];
       if (!next) continue;

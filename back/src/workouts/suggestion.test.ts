@@ -115,17 +115,17 @@ describe('exercices proposés', () => {
     const history = [workout(daysAgo(1), dips, curl), workout(daysAgo(3), pecDeck, bench), workout(daysAgo(5), bench)];
     const catalog = { chest: [ex('chest', 'Pompes', 200)], triceps: [ex('triceps', 'Extension poulie', 201)] };
     const picked = chooseExercises(split('push'), history, catalog);
-    expect(picked.map((p) => p.name)).toEqual(['Développé couché', 'Dips', 'Pec deck', 'Pompes']);
-    expect(picked.map((p) => p.alreadyDone)).toEqual([true, true, true, false]);
+    expect(picked.map((p) => p.name)).toEqual(['Développé couché', 'Dips', 'Pec deck', 'Pompes', 'Extension poulie']);
+    expect(picked.map((p) => p.alreadyDone)).toEqual([true, true, true, false, false]);
   });
 
-  it('complète par le catalogue jusqu’à 4 en alternant les muscles, sans doublon', () => {
+  it('complète par le catalogue jusqu’à 6 en alternant les muscles, sans doublon', () => {
     const catalog = {
       chest: [pecDeck, ex('chest', 'Pompes', 200), ex('chest', 'Écarté', 202)],
       triceps: [dips, ex('triceps', 'Extension poulie', 201)],
     };
     const picked = chooseExercises(split('push'), [workout(daysAgo(4), pecDeck)], catalog);
-    expect(picked.map((p) => p.name)).toEqual(['Pec deck', 'Pompes', 'Dips', 'Écarté']);
+    expect(picked.map((p) => p.name)).toEqual(['Pec deck', 'Pompes', 'Dips', 'Écarté', 'Extension poulie']);
   });
 
   it('complète en variant les faisceaux : après un développé (épaule avant), épaule milieu puis arrière', () => {
@@ -140,7 +140,7 @@ describe('exercices proposés', () => {
       abs: [ex('abs', 'Crunch', 504), ex('abs', 'Gainage', 505)],
     };
     const picked = chooseExercises(split('shoulders_abs'), [workout(daysAgo(4), press)], catalog);
-    expect(picked.map((p) => p.name)).toEqual(['Développé épaules', 'Développé Arnold', 'Crunch', 'Oiseau']);
+    expect(picked.map((p) => p.name)).toEqual(['Développé épaules', 'Développé Arnold', 'Crunch', 'Oiseau', 'Gainage', 'Presse à épaules']);
   });
 
   it('au plus 6 exercices déjà faits', () => {

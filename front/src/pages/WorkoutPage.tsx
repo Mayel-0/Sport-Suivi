@@ -76,7 +76,8 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
   const count = workout.exercises.length;
   const current = count ? workout.exercises[Math.min(index, count - 1)] : undefined;
   const position = current ? workout.exercises.indexOf(current) : 0;
-  const next = count > 1 ? workout.exercises[(position + 1) % count] : undefined;
+  // Machine suivante, sinon une machine sautée plus haut (sans série) ; sinon fin de liste.
+  const next = workout.exercises[position + 1] ?? workout.exercises.slice(0, position).find((e) => e.sets.length === 0);
   const pending = pendingSetIds(local);
 
   const commitDelete = (target: { weId: string; setId: string }) => {
@@ -132,21 +133,30 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
           pending={pending}
           onEditSet={(setId) => setSheet({ setId })}
         >
-          <div className="apres">
-            {next ? (
+          {next ? (
+            <div className="apres">
               <button className="btn suivant" type="button" onClick={() => setIndex(workout.exercises.indexOf(next))}>
                 <span>
                   Ensuite&nbsp;: <b>{next.name}</b>
                 </span>
                 <Icon name="fleche" />
               </button>
-            ) : (
-              <p className="apres__seul">Seul exercice de la séance.</p>
-            )}
-            <button className="btn ajouter" type="button" onClick={() => setSheet('add')} aria-label="Ajouter un exercice à la séance">
-              <Icon name="plus" />
-            </button>
-          </div>
+              <button className="btn ajouter" type="button" onClick={() => setSheet('add')} aria-label="Ajouter une machine à la séance">
+                <Icon name="plus" />
+              </button>
+            </div>
+          ) : (
+            // Fin de liste (seance.html, « fin-liste ») : ajouter une machine ou terminer, pour tous les types de séance.
+            <div className="apres apres--fin">
+              <button className="btn btn--neutre" type="button" onClick={() => setSheet('add')}>
+                <Icon name="plus" />
+                Ajouter une machine
+              </button>
+              <button className="btn terminer" type="button" onClick={() => setSheet('finish')} aria-label="Terminer la séance">
+                Terminer
+              </button>
+            </div>
+          )}
           <div className="retirer">
             <ConfirmButton
               label={`Retirer ${current.name} de la séance`}

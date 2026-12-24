@@ -6,11 +6,17 @@ import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
 import { Icon } from '../ui/Icon';
 import { Sq, StatutChargement, useModeSquelette, ZoneSquelette } from '../ui/Squelette';
-import { rememberSuggestion } from './actions';
+import { Segments } from '../ui/Segments';
+import { rememberMachineCount, rememberSuggestion } from './actions';
 import { formatSet } from './format';
 import type { LocalState } from './store';
 
 type Split = NonNullable<Suggestion['split']>;
+
+/** « Combien de machines ? » : 6 = « 6+ », la suite s'ajoute en séance. Défaut de la maquette : 5. */
+export const MACHINE_COUNTS = [3, 4, 5, 6] as const;
+export const MACHINE_COUNT_DEFAULT = 5;
+const COUNT_OPTIONS = MACHINE_COUNTS.map((n) => (n === 6 ? { value: n, label: '6+', ariaLabel: '6 ou plus' } : { value: n, label: String(n) }));
 
 /** Gabarit du chargement (accueil.html, état « chargement ») : textes d'exemple de longueur plausible. */
 const SUGGESTION_FACTICE: Suggestion = {
@@ -122,7 +128,9 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
   const gabarit = local?.suggestion?.split ? local.suggestion : SUGGESTION_FACTICE;
   const suggestion = recue && !loading ? recue : gabarit;
   const { split } = suggestion;
-  const exercises = suggestion.exercises.filter((e) => !removed.includes(e.id));
+  const count = local?.machineCount ?? MACHINE_COUNT_DEFAULT;
+  // Le serveur en propose jusqu'à 6, dans l'ordre : la liste suit le choix sans rechargement.
+  const exercises = suggestion.exercises.filter((e) => !removed.includes(e.id)).slice(0, count);
   const choose = (slug: SplitSlug) => {
     setGroup(slug);
     setRemoved([]);
@@ -144,7 +152,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
         {first && <p className="scene__detail">Choisis, l’app proposera la suite.</p>}
         {split && (
           <p className="scene__detail">
-            <Sq>{plural(exercises.length, 'exercice')}</Sq>
+            <Sq>{plural(exercises.length, 'machine')}</Sq>
           </p>
         )}
         {split && (
@@ -188,6 +196,13 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
         </div>
       )}
 
+      {split && local && (
+        <section className="nombre" aria-labelledby="nombre-titre" inert={factice}>
+          <h2 id="nombre-titre">Combien de machines&nbsp;?</h2>
+          <Segments chiffres options={COUNT_OPTIONS} value={count} onChange={(n) => void rememberMachineCount(n)} labelledBy="nombre-titre" />
+        </section>
+      )}
+
       {/* Téléphone pas encore lu (quelques ms) : rien sous la scène, le programme se pose avec le bon gabarit. */}
       {split && local && (
         <section className="programme" aria-labelledby="programme-titre" inert={factice}>
@@ -218,6 +233,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
           ) : (
             <p className="nouveau">Aucun exercice&nbsp;: tu les ajoutes pendant la séance.</p>
           )}
+          {count === 6 && exercises.length > 0 && <p className="programme__note">Au-delà de 6, ajoute tes machines pendant la séance.</p>}
         </section>
       )}
       {/* Sans proposition gardée, le gabarit n'a pas le bon nombre de lignes : la dernière séance attend la vraie. */}

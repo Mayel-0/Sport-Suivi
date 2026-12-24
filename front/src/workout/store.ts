@@ -55,6 +55,8 @@ export interface LocalState {
   blocked: string | null;
   /** Dernière proposition de séance reçue : affichée sans réseau, effacée avec le reste. */
   suggestion?: Suggestion;
+  /** Nombre de machines choisi sur l'accueil (3 à 6, 6 = « 6+ ») : le dernier choix est retenu. */
+  machineCount?: number;
 }
 
 const KEY = 'state';

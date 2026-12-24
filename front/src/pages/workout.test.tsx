@@ -131,6 +131,17 @@ describe('séance en cours sans réseau', () => {
     expect(block.getByRole('button', { name: 'Corriger la série 3, 72,5 kg × 4' })).toHaveTextContent('PR');
   });
 
+  it('fin de liste : « Ajouter une machine » et « Terminer » à la place de « Ensuite »', async () => {
+    fakeServer();
+    const block = within(await startAndAddPecDeck());
+    expect(block.queryByRole('button', { name: /Ensuite/ })).toBeNull();
+    fireEvent.click(block.getByRole('button', { name: 'Terminer la séance' }));
+    expect(await screen.findByRole('button', { name: 'Terminer et enregistrer' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    fireEvent.click(block.getByRole('button', { name: 'Ajouter une machine' }));
+    expect(await screen.findByLabelText('Chercher')).toBeInTheDocument();
+  });
+
   it('une séance saisie réseau coupé arrive une seule fois, dans l’ordre, quand le réseau revient', async () => {
     const server = fakeServer();
     const block = within(await startAndAddPecDeck());

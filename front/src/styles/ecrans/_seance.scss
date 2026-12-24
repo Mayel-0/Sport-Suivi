@@ -50,7 +50,9 @@
   .saisie__avant b { color: var(--c-encre); font-weight: 600; }
 
   .apres { display: grid; grid-template-columns: 1fr 56px; gap: 8px; margin: 16px 16px 8px; }
-  .apres__seul { align-self: center; color: var(--c-encre-2); }
+  .apres--fin { grid-template-columns: 1fr 1fr; }
+  .apres--fin .btn { min-height: 56px; justify-content: center; gap: 6px; font-size: 1rem; }
+  .terminer { background: var(--c-rouge-fonce); color: var(--c-sur-rouge); font-weight: 600; }
   .suivant, .ajouter { justify-content: space-between; background: var(--c-surface-2); color: var(--c-encre); font-weight: 500; }
   .ajouter { padding: 0; justify-content: center; }
   .suivant { min-width: 0; }
