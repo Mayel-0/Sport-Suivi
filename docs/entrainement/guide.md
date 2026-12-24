@@ -97,9 +97,9 @@ Ne pas proposer de PR dans ces cas :
 | Après un drop set ou une série menée à l'échec | Fatigue mesurée plus forte juste après un drop set | Havers-2026 | Modérée |
 | Longue pause | Arrêter fait perdre de la force, d'autant plus que l'arrêt dure. La perte est plus forte après 65 ans et chez les personnes peu actives | Bosquet-2013 | Modérée |
 | Reprise après plusieurs années d'arrêt | L'ACSM classe ces personnes parmi les débutants | ACSM-2009 | Élevée |
-| Débutant | Il progresse vite et bat souvent ses PR sans les viser. Ses charges se règlent sur une fourchette de répétitions plutôt que sur le 1RM. Il reste dans les 8-12 RM | NSCA-2025, ACSM-2009 | Modérée |
+| Débutant (niveau déclaré, ticket 15) | Il progresse vite et bat souvent ses PR sans les viser. Ses charges se règlent sur une fourchette de répétitions plutôt que sur le 1RM. Il reste dans les 8-12 RM | NSCA-2025, ACSM-2009 | Modérée |
 
-Seuil de longue pause : aucune source lue ne donne de nombre de semaines à partir duquel ne plus viser le PR. Bosquet-2013 montre que la perte augmente avec la durée de l'arrêt. Yang-2022 a étudié des arrêts de 4 à 16 semaines, chez des adultes d'âge moyen et âgés seulement. **Choix produit proposé : 4 semaines sans séance sur ce groupe**, avec un réglage possible.
+Seuil de longue pause : aucune source lue ne donne de nombre de semaines à partir duquel ne plus viser le PR. Bosquet-2013 montre que la perte augmente avec la durée de l'arrêt. Yang-2022 a étudié des arrêts de 4 à 16 semaines, chez des adultes d'âge moyen et âgés seulement. **Choix produit, validé par Maël le 24 décembre 2026 : 4 semaines sans séance sur ce groupe.**
 
 Règle des maquettes v5 : « PR à portée à une rep ou 2,5 kg ». **Aucune source ne la soutient.** 2,5 kg pèsent 25 % de 10 kg mais 2 % de 125 kg. Elle est remplacée par la règle R4 : le PR est « à portée » quand la hausse prévue par la progression (R2) le dépasse, et seulement hors des cas du tableau ci-dessus.
 
@@ -155,6 +155,8 @@ exercices = arrondi_bas( durée_dispo / (séries_par_exercice × (repos + durée
 - `durée_série_mesurée` : médiane de l'écart entre deux séries validées dans l'historique de l'utilisateur, moins le repos. Tant qu'il n'y a pas d'historique, on ne compte que le repos, ce qui donne une borne haute.
 - Le résultat reste dans les 4 à 6 exercices déjà décidés pour la proposition (description du projet). Au-dessus, l'app n'ajoute pas d'exercice : la hausse de volume ralentit (ci-dessus).
 
+**Décision de Maël (24 décembre 2026)** : le nombre de machines choisi par l'utilisateur gagne toujours, de 3 à 6 et plus. La formule n'est pas codée pour l'instant : elle reste ici comme piste.
+
 ## 6. Quand augmenter la charge d'une séance à l'autre
 
 - ACSM-2009 : monter la charge de **2 à 10 %** quand on fait 1 à 2 répétitions de plus que le nombre visé (certitude élevée).
@@ -183,7 +185,7 @@ Règle des maquettes v5 : « + 2,5 kg par séance ». **Soutenue seulement quand
 
 Règle des maquettes v5 : « + 1 rep au poids du corps ». **Soutenue** par Plotkin-2022 (progression par répétitions) et par la règle actuelle du projet : au poids du corps, le PR est le nombre de répétitions. Le « + 1 » est le plus petit pas possible : ce n'est pas un chiffre inventé. Certitude faible (1 étude, pas sur des exercices au poids du corps).
 
-Arrondi aux charges disponibles. L'app ne connaît pas les crans des machines. Proposition (**choix produit**) : un champ `increment_kg` par exercice, rempli par l'utilisateur. S'il est vide, l'app prend le plus petit écart entre deux charges différentes déjà saisies sur cette machine. Sans historique, elle ne propose aucune hausse de charge. La charge proposée est **arrondie au cran inférieur**, l'arrondi le plus prudent.
+Arrondi aux charges disponibles. L'app ne connaît pas les crans des machines. **Choix produit, validé par Maël** : un champ `increment_kg` facultatif par exercice, réglable sur la fiche machine et jamais demandé pendant la séance. S'il est vide, l'app prend le plus petit écart entre deux charges différentes déjà saisies sur cette machine. Sans historique, elle ne propose aucune hausse de charge. La charge proposée est **arrondie au cran inférieur**, l'arrondi le plus prudent.
 
 Baisse : aucune source lue ne chiffre une baisse entre deux séances. **Choix produit** : rester à la même charge. Si la première série tombe sous le bas de la fourchette, proposer un cran de moins (Helms-2016 : baisser quand on n'atteint pas les répétitions prévues).
 
@@ -191,16 +193,16 @@ Baisse : aucune source lue ne chiffre une baisse entre deux séances. **Choix pr
 
 | Cas | Ce que fait l'app | Source |
 |---|---|---|
-| Moins de 18 ans | Aucune proposition de charge ni de PR. Message : la musculation des jeunes doit être encadrée par une personne qualifiée | Faigenbaum-2009 (bénéfices chez les jeunes quand le programme est adapté et encadré) ; ACSM-2026 ne couvre que les 18 ans et plus |
-| Maladie connue (cœur, métabolisme, reins) ou symptômes | L'app ne conseille rien. Message : en parler à un médecin avant d'augmenter l'intensité | Riebe-2015 (l'avis médical dépend du niveau d'activité actuel, des symptômes ou d'une maladie connue, et de l'intensité visée) |
-| Douleur pendant un exercice | Bouton « Douleur » sur la série : pas de hausse proposée sur cet exercice à la séance suivante. Message : arrêter l'exercice et demander l'avis d'un professionnel de santé si la douleur revient | Aucune source lue ne donne de règle sur la douleur. **Choix produit**, le plus prudent |
+| Moins de 18 ans | L'app ne demande pas l'âge. La phrase fixe (plus bas) dit que les conseils visent des adultes | Faigenbaum-2009 (bénéfices chez les jeunes quand le programme est adapté et encadré) ; ACSM-2026 ne couvre que les 18 ans et plus |
+| Maladie connue (cœur, métabolisme, reins) ou symptômes | L'app ne pose pas la question. La phrase fixe renvoie vers un avis médical | Riebe-2015 (l'avis médical dépend du niveau d'activité actuel, des symptômes ou d'une maladie connue, et de l'intensité visée) |
+| Douleur pendant un exercice | Pas de bouton ni de saisie. La phrase fixe dit de demander un avis médical en cas de douleur | Aucune source lue ne donne de règle sur la douleur. **Décision de Maël** : l'app ne collecte pas de donnée de santé |
 | Reprise après blessure ou opération | Hors du champ de l'app, même message | ACSM-2026 ne couvre que les adultes en bonne santé |
 | Essai de 1RM réel | Jamais proposé. Le 1RM reste une estimation | Choix produit (section 3) |
 | 1RM estimé au-delà de 10 répétitions | Pas affiché | Reynolds-2006 : pas plus de 10 répétitions dans les équations linéaires comme celle d'Epley |
 
-**Contradiction avec le code actuel** : `back/src/workouts/stats.ts` calcule le 1RM estimé jusqu'à 12 répétitions (`E1RM_MAX_REPS = 12`). Reynolds-2006 conseille de s'arrêter à 10. Valeur prudente : **10**. Ce changement est à valider par Maël (ticket 13 ou 14).
+**Contradiction avec le code actuel** : `back/src/workouts/stats.ts` calcule le 1RM estimé jusqu'à 12 répétitions (`E1RM_MAX_REPS = 12`). Reynolds-2006 conseille de s'arrêter à 10. Valeur prudente : **10**. **Validé par Maël le 24 décembre 2026** (à coder dans le ticket 13 ou 14).
 
-Phrase de bas de page proposée pour l'écran des conseils : « Ces conseils viennent de recommandations publiées pour des adultes en bonne santé. Ils ne remplacent pas l'avis d'un professionnel de santé. »
+**Décision de Maël** : l'app ne collecte ni âge, ni état de santé, ni douleur. Une phrase fixe, dans le profil et à l'inscription, suffit : « Les conseils de l'app s'adressent aux adultes en bonne santé. En cas de douleur ou de reprise après une blessure, demande l'avis d'un professionnel de santé. »
 
 ## Règles pour l'app
 
@@ -208,18 +210,18 @@ Les phrases sont au tutoiement, avec une espace insécable avant « ? » et « :
 
 | N° | Entrées | Calcul | Arrondi | Phrase affichée | Source |
 |---|---|---|---|---|---|
-| R1 Fourchette | Niveau (ancienneté de l'historique), objectif | Débutant : 8-12. Force : 1-6 pour un intermédiaire ou plus, sinon 8-12. Masse : 6-12. Endurance : 15 et plus | — | « Vise 8 à 12 répétitions. » | ACSM-2009 |
+| R1 Fourchette | Niveau déclaré par l'utilisateur (ticket 15), objectif | Débutant : 8-12. Force : 1-6 pour un intermédiaire ou plus, sinon 8-12. Masse : 6-12. Endurance : 15 et plus | — | « Vise 8 à 12 répétitions. » | ACSM-2009 |
 | R2 Hausse de charge | Séries de travail de la dernière séance sur cet exercice, fourchette, charge, `increment_kg` | Si toutes ≥ haut et une ≥ haut + 1 : charge + cran, si cran ≤ 10 % de la charge ; sinon + 1 répétition | Cran inférieur | « 12 reps sur toutes tes séries : essaie 42,5 kg. » / « Ajoute une rep avant de monter : vise 13. » | ACSM-2009, NSCA-2025, Plotkin-2022 |
-| R3 Réglage en séance | Répétitions de la série qu'on vient de valider, fourchette | Sous le bas : − 1 cran à la série suivante. Au-dessus du haut + 1 : + 1 cran. Sinon : même charge | Cran inférieur | « Moins de 8 reps : baisse à 37,5 kg pour la suivante. » | Helms-2016 (principe), ACSM-2009 (seuil) |
-| R4 PR à portée | Charge prévue par R2, PR, fatigue, jours depuis la dernière séance du groupe, niveau, drop set | Charge ou répétitions prévues > PR, et aucun cas d'exclusion (fatigue, après drop set, pause ≥ 4 semaines, débutant) | — | « Ton PR est à portée : 42,5 kg × 8. » | ACSM-2009, NSCA-2025, Bosquet-2013, Havers-2026 ; seuil de 4 semaines = choix produit |
-| R5 Reprise | Jours depuis la dernière séance du groupe | ≥ 4 semaines : pas de R2 ni de R4, charge préremplie = dernière charge, sans conseil de hausse | — | « Reprise après 5 semaines : reprends en douceur, sans viser ton PR. » | Bosquet-2013 ; seuil = choix produit |
+| R3 Réglage en séance | Répétitions de la série qu'on vient de valider, fourchette | Sous le bas : − 1 cran à la série suivante. Au-dessus du haut + 1 : + 1 cran. Sinon : même charge. Simple proposition : une ligne discrète, jamais bloquante, la charge préremplie ne change pas d'elle-même | Cran inférieur | « Moins de 8 reps : baisse à 37,5 kg pour la suivante. » | Helms-2016 (principe), ACSM-2009 (seuil) |
+| R4 PR à portée | Charge prévue par R2, PR, fatigue, jours depuis la dernière séance du groupe, niveau déclaré, drop set | Charge ou répétitions prévues > PR, et aucun cas d'exclusion (fatigue, après drop set, pause ≥ 4 semaines, niveau déclaré débutant). Niveau non déclaré : pas d'exclusion débutant. Simple proposition : une ligne discrète, jamais bloquante | — | « Ton PR est à portée : 42,5 kg × 8. » | ACSM-2009, NSCA-2025, Bosquet-2013, Havers-2026 ; seuil de 4 semaines validé par Maël |
+| R5 Reprise | Jours depuis la dernière séance du groupe | ≥ 4 semaines : pas de R2 ni de R4, charge préremplie = dernière charge, sans conseil de hausse | — | « Reprise après 5 semaines : reprends en douceur, sans viser ton PR. » | Bosquet-2013 ; seuil validé par Maël |
 | R6 Volume de la semaine | Séries validées hors échauffement, 7 derniers jours, rôle du muscle | Principal × 1 + secondaire × 0,5 ; drop set = 1 série | 0,5 près | « Dos : 8 séries cette semaine, l'objectif est d'au moins 10. » / au-delà de 20 : « Au-delà de 20, chaque série rapporte moins. » | ACSM-2026, Pelland-2026, Schoenfeld-2017v |
 | R7 Repos | Répétitions visées, exercice poly ou mono | 6 reps ou moins : 3 min. Polyarticulaire : 2 min. Sinon : 90 s | — | « Repos conseillé : 2 min. » | ACSM-2009, ACSM-2026, Singer-2024 |
 | R8 Ordre | Exercices de la séance proposée | Polyarticulaires d'abord, puis monoarticulaires | — | Pas de phrase. L'ordre suffit | ACSM-2009, Nunes-2021 |
-| R9 Nombre d'exercices | Durée dispo, séries, repos, durée de série mesurée | Formule de la section 5, bornée à 4-6 | Entier inférieur | « 45 min : 5 exercices. » | Calcul sur ACSM-2026 (séries) et R7 ; durée de série mesurée |
+| R9 Nombre d'exercices | Nombre de machines choisi par l'utilisateur | Le choix de l'utilisateur gagne toujours, de 3 à 6 et plus. La formule de la section 5 n'est pas codée pour l'instant | — | Pas de phrase | Décision de Maël ; formule (piste) : ACSM-2026 et R7 |
 | R10 Drop set | Paliers d'une série | Tonnage = somme des paliers ; PR, 1RM et préremplissage = 1er palier seulement | — | « Drop set : 174 kg soulevés, 1 série comptée. » | Choix produit (section 4) |
 | R11 1RM estimé | Charge, répétitions | Epley si 1 à 10 répétitions | 0,1 kg (actuel) | « 1RM estimé : 57 kg » | Reynolds-2006 (10 au lieu de 12) |
-| R12 Limites | Âge déclaré, case santé, bouton Douleur | Voir section 7 : aucune proposition de charge | — | « Pour une reprise après blessure ou une douleur qui revient, demande l'avis d'un professionnel de santé. » | Riebe-2015, Faigenbaum-2009, ACSM-2026 |
+| R12 Limites | Aucune : l'app ne collecte ni âge, ni état de santé, ni douleur | Aucun calcul. Phrase fixe dans le profil et à l'inscription | — | « Les conseils de l'app s'adressent aux adultes en bonne santé. En cas de douleur ou de reprise après une blessure, demande l'avis d'un professionnel de santé. » | Riebe-2015, Faigenbaum-2009, ACSM-2026 |
 
 ## Les trois règles provisoires des maquettes v5
 
@@ -228,12 +230,15 @@ Les phrases sont au tutoiement, avec une espace insécable avant « ? » et « :
 | + 2,5 kg par séance | Soutenue seulement entre 25 et 125 kg, et seulement quand les répétitions sont atteintes | R2 : + 1 cran si cran ≤ 10 % de la charge (ACSM-2009), sinon + 1 répétition |
 | + 2,5 kg par série | Non soutenue | R3 : la charge change d'une série à l'autre seulement si la série sort de la fourchette |
 | + 1 rep au poids du corps | Soutenue (Plotkin-2022, certitude faible) | Garder, dans le cadre de R2 |
-| PR à portée à une rep ou 2,5 kg | Non soutenue : 2,5 kg ne pèsent pas le même poids sur 10 kg et sur 150 kg | R4 : le PR est à portée quand la hausse de R2 le dépasse, sauf en cas de fatigue, de reprise, de drop set ou pour un débutant |
+| PR à portée à une rep ou 2,5 kg | Non soutenue : 2,5 kg ne pèsent pas le même poids sur 10 kg et sur 150 kg | R4 : le PR est à portée quand la hausse de R2 le dépasse, sauf en cas de fatigue, de reprise, de drop set ou pour un débutant déclaré |
 
-## À valider par Maël
+## Décisions de Maël (24 décembre 2026, via le pilote)
 
-1. Seuil de reprise : 4 semaines (R4, R5).
-2. Drop set compté comme 1 série, avec seulement le premier palier pour le PR (R10). Il faut aussi un champ en base pour marquer les paliers.
-3. Champ `increment_kg` par exercice, avec repli sur l'historique (R2, R3).
-4. 1RM estimé jusqu'à 10 répétitions au lieu de 12 (R11).
-5. Bouton « Douleur » et âge déclaré (R12) : ce sont deux saisies nouvelles. Ce n'est pas indispensable si l'app reste réservée à des adultes, mais ça demande une case à cocher à l'inscription.
+1. Reprise après 4 semaines sans séance sur le groupe : oui (R4, R5).
+2. Drop set = 1 série, PR sur le premier palier seulement (R10).
+3. `increment_kg` facultatif, réglable sur la fiche machine, jamais demandé pendant la séance ; sinon l'historique (R2, R3).
+4. 1RM estimé jusqu'à 10 répétitions (R11).
+5. Pas de bouton Douleur, pas de case santé, pas d'âge : l'app ne collecte pas ces données. Une phrase fixe dans le profil et à l'inscription (R12, section 7).
+6. Niveau déclaré par l'utilisateur (ticket 15), jamais déduit de l'historique de l'app : un historique neuf ferait passer une personne entraînée pour débutante. Tant qu'il n'est pas déclaré, R4 s'applique sans l'exclusion débutant (R1, R4).
+7. R9 : le nombre de machines choisi par l'utilisateur gagne toujours, de 3 à 6 et plus. La formule n'est pas codée pour l'instant.
+8. R3 et R4 sont des propositions : une ligne discrète, jamais bloquante.
