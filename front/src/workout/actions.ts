@@ -1,4 +1,4 @@
-import type { Exercise, ExerciseStats, SavedExercise, SavedWorkout, SetValues, Suggestion, Workout } from '../api';
+import type { Exercise, ExerciseStats, SavedExercise, SavedWorkout, SetScheme, SetValues, Suggestion, Workout } from '../api';
 import { insecables } from './format';
 import { cible, type RefaireChoix } from './refaire';
 import { flush } from './sync';
@@ -134,9 +134,28 @@ export const finishWorkout = () =>
 
 export const abandonWorkout = () => apply((w) => ({ workout: null, op: { method: 'DELETE', path: `/workouts/${w.id}` } }));
 
-/** Garde la dernière fois et le PR avec la séance : ils restent affichés hors ligne. */
+/** Type de séries choisi (ou retiré, null) pour cette machine : gardé pour la fois suivante. */
+export const chooseScheme = (weId: string, setScheme: SetScheme | null) =>
+  apply((w) => ({
+    workout: mapExercise(w, weId, (e) => ({ ...e, setScheme })),
+    op: { method: 'PATCH', path: `/workout-exercises/${weId}`, body: { setScheme } },
+  }));
+
+/**
+ * Garde la dernière fois et le PR avec la séance : ils restent affichés hors ligne. Le type de séries
+ * de la dernière fois est repris s'il n'a pas encore été choisi, et enregistré : il reste « le dernier choix ».
+ */
 export async function rememberStats(weId: string, stats: ExerciseStats): Promise<void> {
-  await transact((s) => (s.active ? { ...s, active: mapExercise(s.active, weId, (e) => ({ ...e, previous: stats })) } : s));
+  let reprend = false;
+  await transact((s) => {
+    const e = s.active?.exercises.find((x) => x.id === weId);
+    if (!s.active || !e) return s;
+    reprend = e.setScheme === undefined && !!stats.setScheme;
+    const active = mapExercise(s.active, weId, (x) => ({ ...x, previous: stats, ...(reprend && { setScheme: stats.setScheme }) }));
+    const op: Op = { id: newId(), method: 'PATCH', path: `/workout-exercises/${weId}`, body: { setScheme: stats.setScheme } };
+    return { ...s, active, outbox: reprend ? [...s.outbox, op] : s.outbox };
+  });
+  if (reprend) void flush();
 }
 
 /** Séance en cours trouvée sur le serveur (autre appareil, données locales effacées) : on la reprend ici. */
@@ -154,6 +173,7 @@ export async function resumeServerWorkout(workout: Workout): Promise<void> {
               exerciseId: e.exerciseId,
               name: e.name,
               kind: e.kind,
+              ...(e.setScheme !== undefined && { setScheme: e.setScheme }),
               sets: e.sets
                 .filter((set) => set.isValidated)
                 .map(({ id, weightKg, reps, isWarmup, drops }) => ({ id, weightKg, reps, isWarmup, ...(drops?.length && { drops }) })),

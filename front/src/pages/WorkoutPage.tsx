@@ -8,7 +8,7 @@ import { Icon } from '../ui/Icon';
 import { enChargement, Sq, StatutChargement, useModeSquelette, ZoneSquelette } from '../ui/Squelette';
 import { Trame } from '../ui/Trame';
 import type { TrameOptions } from '../ui/dessinTrame';
-import { abandonWorkout, addExercise, createSaved, finishWorkout, savedFromWorkout, removeExercise, removeSet, rememberStats, resumeServerWorkout } from '../workout/actions';
+import { abandonWorkout, addExercise, chooseScheme, createSaved, finishWorkout, savedFromWorkout, removeExercise, removeSet, rememberStats, resumeServerWorkout } from '../workout/actions';
 import { AddExerciseSheet } from '../workout/AddExerciseSheet';
 import { ChoixMachine } from '../workout/ChoixMachine';
 import { ConfirmButton } from '../workout/ConfirmButton';
@@ -21,6 +21,7 @@ import { SetForm } from '../workout/SetForm';
 import { SetSheet } from '../workout/SetSheet';
 import type { LocalExercise, LocalState, LocalWorkout } from '../workout/store';
 import { SyncStatus } from '../workout/SyncStatus';
+import { TypeSeries } from '../workout/TypeSeries';
 import { useLocalState } from '../workout/useLocalState';
 import { useNow } from '../workout/useNow';
 
@@ -261,6 +262,10 @@ function ExerciseBlock({ exercise, pending, onEditSet, onBaisser, children }: Ex
   // Séries déjà là à l'ouverture (retour sur l'écran, reprise) : elles ne rejouent pas leur animation.
   const [initiales] = useState(() => new Set(exercise.sets.map((s) => s.id)));
   const neuve = (setId: string) => !initiales.has(setId);
+  // Type de séries : celui de la séance, sinon le dernier choix sur la machine. Ouvert avant la 1re série.
+  const scheme = exercise.setScheme !== undefined ? exercise.setScheme : (withPrevious.previous?.setScheme ?? null);
+  const [typeOuvert, setTypeOuvert] = useState(false);
+  const avantPremiere = !exercise.sets.some((s) => !s.isWarmup);
   const derniere = exercise.sets.at(-1);
   const baissable = derniere && !derniere.isWarmup && peutBaisser(derniere) ? derniere : undefined;
   let rank = 0;
@@ -287,6 +292,16 @@ function ExerciseBlock({ exercise, pending, onEditSet, onBaisser, children }: Ex
       <p role="status" className="visuellement-cache">
         {record ? `Nouveau PR : ${formatSet(record.set, exercise.kind)}` : ''}
       </p>
+
+      {(avantPremiere || typeOuvert) && (
+        <TypeSeries
+          value={scheme}
+          onChange={(t) => {
+            setTypeOuvert(false);
+            void chooseScheme(exercise.id, t);
+          }}
+        />
+      )}
 
       {exercise.sets.length > 0 && (
         <section className="series" aria-label="Séries faites">
@@ -332,7 +347,12 @@ function ExerciseBlock({ exercise, pending, onEditSet, onBaisser, children }: Ex
       )}
 
       {/* key : le formulaire repart de la série qu'on vient de valider, ou de la dernière fois dès qu'elle arrive. */}
-      <SetForm key={`${exercise.sets.length}-${withPrevious.previous ? 'known' : 'unknown'}`} exercise={withPrevious}>
+      <SetForm
+        key={`${exercise.sets.length}-${withPrevious.previous ? 'known' : 'unknown'}`}
+        exercise={withPrevious}
+        scheme={avantPremiere ? undefined : scheme}
+        onChangerType={() => setTypeOuvert(!typeOuvert)}
+      >
         {children}
       </SetForm>
     </section>

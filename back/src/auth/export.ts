@@ -11,7 +11,7 @@ function groupBy<T, K>(rows: T[], key: (row: T) => K): Map<K, T[]> {
 }
 
 /** Version du format d'export : à monter si sa forme change. */
-const EXPORT_VERSION = 3; // 2 : séances gardées (Mes séances) ; 3 : baisses des séries (drops)
+const EXPORT_VERSION = 3; // 2 : séances gardées (Mes séances) ; 3 : baisses des séries (drops), type de séries (setScheme)
 
 /**
  * Toutes les données d'un compte (RGPD, droit à la portabilité), en JSON lisible. Jamais le hash
@@ -41,7 +41,7 @@ export async function exportAccount(db: Db, userId: string) {
       .where(eq(workouts.userId, userId))
       .orderBy(asc(workouts.startedAt)),
     db
-      .select({ id: workoutExercises.id, workoutId: workoutExercises.workoutId, position: workoutExercises.position, exerciseId: exercises.id, name: exercises.name, nameFr: exercises.nameFr })
+      .select({ id: workoutExercises.id, workoutId: workoutExercises.workoutId, position: workoutExercises.position, setScheme: workoutExercises.setScheme, exerciseId: exercises.id, name: exercises.name, nameFr: exercises.nameFr })
       .from(workoutExercises)
       .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
       .innerJoin(exercises, eq(exercises.id, workoutExercises.exerciseId))
@@ -83,6 +83,7 @@ export async function exportAccount(db: Db, userId: string) {
           exerciseId: i.exerciseId,
           name: i.nameFr ?? i.name,
           position: i.position,
+          setScheme: i.setScheme,
           sets: (setsByItem.get(i.id) ?? []).map(({ workoutExerciseId: _, ...s }) => s),
       })),
     })),

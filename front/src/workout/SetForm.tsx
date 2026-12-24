@@ -6,6 +6,9 @@ import { formatSerie, formatSet } from './format';
 import { nextSetDefaults, sameSetLastTime } from './records';
 import { ecrireNombre, lireNombre, Reglage } from './Reglage';
 import type { LocalExercise } from './store';
+import type { SetScheme } from '../api';
+import { Icon } from '../ui/Icon';
+import { TYPES } from './TypeSeries';
 
 const REPS_MAX = 1000;
 const WEIGHT_MAX_KG = 1000;
@@ -47,13 +50,16 @@ interface SetFormProps {
   exercise: LocalExercise;
   /** Contenu entre la saisie et le bouton du bas (exercice suivant, ajout). */
   children?: ReactNode;
+  /** Après la 1re série : type de séries en bascule à côté de « Série n » (undefined = pas de bascule). */
+  scheme?: SetScheme | null;
+  onChangerType?: () => void;
 }
 
 /**
  * Saisie d'une série, préremplie (série précédente, sinon la dernière fois) : une série
  * identique se valide en un seul geste. Le bouton du bas affiche ce qu'il enregistre.
  */
-export function SetForm({ exercise, children }: SetFormProps) {
+export function SetForm({ exercise, children, scheme, onChangerType }: SetFormProps) {
   const id = useId();
   const defaults = nextSetDefaults(exercise);
   const bodyweight = exercise.kind === 'bodyweight';
@@ -88,9 +94,23 @@ export function SetForm({ exercise, children }: SetFormProps) {
       <section className="saisie" aria-labelledby={`${id}-titre`}>
         <div className="saisie__tete">
           <h2 id={`${id}-titre`}>{title}</h2>
-          <button className="bascule" type="button" aria-pressed={isWarmup} onClick={() => setIsWarmup(!isWarmup)}>
-            Échauffement
-          </button>
+          <div className="saisie__bascules">
+            {scheme !== undefined && onChangerType && (
+              <button className="bascule" type="button" onClick={onChangerType} aria-label={`Type de séries : ${scheme ? TYPES[scheme] : 'aucun'}, changer`}>
+                {scheme ? (
+                  <>
+                    <Icon name={scheme} />
+                    {TYPES[scheme]}
+                  </>
+                ) : (
+                  'Type'
+                )}
+              </button>
+            )}
+            <button className="bascule" type="button" aria-pressed={isWarmup} onClick={() => setIsWarmup(!isWarmup)}>
+              Échauffement
+            </button>
+          </div>
         </div>
         <div className="saisie__champs">
           <Reglage unite={bodyweight ? 'lest' : 'kg'} valeur={weight} onChange={setWeight} decritPar={lastTime ? `${id}-avant` : undefined} />

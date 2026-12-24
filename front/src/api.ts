@@ -135,6 +135,9 @@ export interface ExercisePage {
 }
 
 /** Une série : poids null pour un exercice au poids du corps. */
+/** Type de séries choisi au début d'une machine ; facultatif (null = rien choisi). */
+export type SetScheme = 'progressif' | 'constant' | 'degressif';
+
 export interface SetValues {
   weightKg: number | null;
   reps: number;
@@ -168,6 +171,8 @@ export interface ExerciseStats {
   history: WorkoutPerformance[];
   /** Cran de la machine (plus petit écart entre deux charges saisies) ; absent des stats gardées avant. */
   stepKg?: number | null;
+  /** Type de séries de la dernière fois sur la machine (null = rien choisi). */
+  setScheme?: SetScheme | null;
 }
 
 /** GET /api/workouts : séances du compte, la plus récente d'abord. */
@@ -198,6 +203,7 @@ export interface Workout {
     position: number;
     name: string;
     kind: ExerciseKind;
+    setScheme?: SetScheme | null;
     sets: (DoneSet & { id: string; position: number; isWarmup: boolean; isValidated: boolean })[];
   }[];
 }

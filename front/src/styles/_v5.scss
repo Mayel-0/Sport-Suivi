@@ -6,7 +6,7 @@
 // ── Choix segmenté (nombre de machines, Moins / Pareil / Plus) ──
 .segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 10px; background: var(--c-surface-2); }
 .segments button { min-height: 48px; padding: 0 6px; border: 0; border-radius: 7px; background: none; color: var(--c-encre); font: 500 1rem/1.1 var(--f-texte); }
-.segments button[aria-checked="true"] { background: var(--c-encre); color: var(--c-fond); font-weight: 600; }
+.segments button[aria-checked="true"], .segments button[aria-pressed="true"] { background: var(--c-encre); color: var(--c-fond); font-weight: 600; }
 .segments--chiffres button { font: 700 1.5rem/1 var(--f-chiffres); }
 
 // ── Pictogrammes de machine (pictos.js) : machine en traits fins, corps épais, muscle visé en rouge ──

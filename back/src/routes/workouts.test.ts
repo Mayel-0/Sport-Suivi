@@ -240,6 +240,32 @@ describe.skipIf(!testDbUrl)('séances', () => {
     expect((await mael.delete(`/api/workouts/${workoutId}`)).status).toBe(404);
   });
 
+  describe('type de séries', () => {
+    it('facultatif, gardé sur la machine et repris la fois suivante ; null le retire', async () => {
+      const s1 = await startWorkout(mael, pecDeck, DAY1);
+      expect((await mael.patch(`/api/workout-exercises/${s1.weId}`, { setScheme: 'progressif' })).body).toEqual({ id: s1.weId, setScheme: 'progressif' });
+      expect((await mael.get(`/api/workouts/${s1.workoutId}`)).body.exercises[0].setScheme).toBe('progressif');
+      // Séance pas terminée : pas encore repris.
+      expect((await stats(mael, pecDeck)).setScheme).toBeNull();
+      await mael.patch(`/api/workouts/${s1.workoutId}`, { finishedAt: END1 });
+      expect((await stats(mael, pecDeck)).setScheme).toBe('progressif');
+
+      const s2 = await startWorkout(mael, pecDeck, DAY2);
+      await mael.patch(`/api/workout-exercises/${s2.weId}`, { setScheme: null });
+      await mael.patch(`/api/workouts/${s2.workoutId}`, { finishedAt: END2 });
+      expect((await stats(mael, pecDeck)).setScheme).toBeNull();
+      const exported = (await mael.get('/api/me/export')).body;
+      expect(exported.workouts.map((w: { exercises: { setScheme: string | null }[] }) => w.exercises[0].setScheme)).toEqual(['progressif', null]);
+    });
+
+    it('refuse un type inconnu et la machine d’un autre compte', async () => {
+      const { weId } = await startWorkout(mael, pecDeck);
+      expect((await mael.patch(`/api/workout-exercises/${weId}`, { setScheme: 'pyramide' })).status).toBe(400);
+      expect((await mael.patch(`/api/workout-exercises/${weId}`, {})).status).toBe(400);
+      expect((await autre.patch(`/api/workout-exercises/${weId}`, { setScheme: 'constant' })).status).toBe(404);
+    });
+  });
+
   describe('drop set (R10)', () => {
     it('une série avec ses baisses ; PR sur le 1er palier, jamais 18 kg × 10', async () => {
       const { workoutId, weId } = await startWorkout(mael, pecDeck);
@@ -351,7 +377,7 @@ describe.skipIf(!testDbUrl)('séances', () => {
     });
 
     it('exercice jamais fait : vide', async () => {
-      expect(await stats(mael, pecDeck)).toEqual({ last: null, pr: null, e1rm: null, history: [], stepKg: null });
+      expect(await stats(mael, pecDeck)).toEqual({ last: null, pr: null, e1rm: null, history: [], stepKg: null, setScheme: null });
     });
   });
 });

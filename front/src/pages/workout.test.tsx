@@ -48,7 +48,7 @@ function fakeServer() {
       if (path === '/me') return server.loggedIn ? json(200, ME) : json(401, { error: 'Non connecté' });
       if (path === '/health') return json(200, { status: 'ok', db: 'ok' });
       if (path.startsWith('/exercises?')) return json(200, { items: [PEC_DECK], total: 1 });
-      if (path === '/exercises/7/stats') return json(200, STATS);
+      if (path === '/exercises/7/stats') return json(200, server.extra[path] ?? STATS);
       if (method === 'GET' && path in server.extra) return json(200, server.extra[path]);
       if (method === 'GET' && path === '/workouts?active=true&limit=1') return json(200, { items: [], total: 0 });
       // Proposition indisponible : l'accueil offre la séance libre (sans historique, il ne propose que les groupes).
@@ -259,6 +259,39 @@ describe('séance en cours sans réseau', () => {
     const { outbox, active } = await readState();
     expect(active!.exercises[0].sets[0]).toMatchObject({ weightKg: 35, reps: 10, isWarmup: false });
     expect(outbox.at(-1)).toMatchObject({ method: 'PATCH', body: { weightKg: 35, reps: 10, isWarmup: false } });
+  });
+});
+
+describe('type de séries', () => {
+  it('facultatif : se choisit, se retire en touchant à nouveau, et ne bloque jamais la saisie', async () => {
+    fakeServer();
+    const block = within(await startAndAddPecDeck());
+    await block.findByRole('button', { name: 'Valider 60 kg × 10' });
+    const types = within(block.getByRole('group', { name: 'Tes séries' }));
+    expect(types.getByRole('button', { name: 'Progressif', pressed: false })).toBeInTheDocument();
+    fireEvent.click(types.getByRole('button', { name: 'Progressif' }));
+    await types.findByRole('button', { name: 'Progressif', pressed: true });
+    expect((await readState()).outbox.at(-1)).toMatchObject({ method: 'PATCH', body: { setScheme: 'progressif' } });
+    fireEvent.click(types.getByRole('button', { name: 'Progressif' }));
+    await types.findByRole('button', { name: 'Progressif', pressed: false });
+    expect((await readState()).outbox.at(-1)).toMatchObject({ method: 'PATCH', body: { setScheme: null } });
+
+    // Après la 1re série : le choix passe en bascule à côté de « Série 2 ».
+    fireEvent.click(block.getByRole('button', { name: 'Constant' }));
+    fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 10' }));
+    const bascule = await block.findByRole('button', { name: 'Type de séries : Constant, changer' });
+    expect(block.queryByRole('group', { name: 'Tes séries' })).toBeNull();
+    fireEvent.click(bascule);
+    fireEvent.click(within(block.getByRole('group', { name: 'Tes séries' })).getByRole('button', { name: 'Dégressif' }));
+    expect(await block.findByRole('button', { name: 'Type de séries : Dégressif, changer' })).toBeInTheDocument();
+  });
+
+  it('reprend le dernier choix fait sur la machine et le garde pour cette séance', async () => {
+    const server = fakeServer();
+    server.extra['/exercises/7/stats'] = { ...STATS, setScheme: 'degressif' };
+    const block = within(await startAndAddPecDeck());
+    expect(await block.findByRole('button', { name: 'Dégressif', pressed: true })).toBeInTheDocument();
+    await waitFor(async () => expect((await readState()).outbox.at(-1)).toMatchObject({ method: 'PATCH', body: { setScheme: 'degressif' } }));
   });
 });
 

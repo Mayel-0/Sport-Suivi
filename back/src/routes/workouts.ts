@@ -4,7 +4,7 @@ import { currentUser } from '../auth/middleware.js';
 import type { Db } from '../db/client.js';
 import { HttpError } from '../errors.js';
 import { workoutSuggestion } from '../workouts/suggestion-query.js';
-import { DROPS_MAX, REST_HOURS_MAX } from '../db/schema.js';
+import { DROPS_MAX, REST_HOURS_MAX, SET_SCHEMES } from '../db/schema.js';
 import { SPLIT_SLUGS } from '../workouts/suggestion.js';
 import * as w from '../workouts/workouts.js';
 
@@ -46,6 +46,8 @@ const workoutChanges = z
   .strictObject({ note: note.optional(), finishedAt: timestamp.optional() })
   .refine((c) => Object.keys(c).length > 0, 'Rien à modifier');
 const newWorkoutExercise = z.strictObject({ id: uuid, exerciseId });
+// Type de séries : null = rien choisi (le choix est facultatif).
+const workoutExerciseChanges = z.strictObject({ setScheme: z.enum(SET_SCHEMES).nullable() });
 const newSet = z.strictObject({
   id: uuid,
   performedAt: timestamp.optional(),
@@ -117,6 +119,10 @@ export function workoutsRouter(db: Db): Router {
   router.post('/workouts/:id/exercises', async (req, res) => {
     const id = idParam(req.params.id, 'Séance');
     sendCreated(res, await w.addWorkoutExercise(db, user(res), id, parse(newWorkoutExercise, req.body)));
+  });
+  router.patch('/workout-exercises/:id', async (req, res) => {
+    const id = idParam(req.params.id, 'Exercice de séance');
+    res.json(await w.updateWorkoutExercise(db, user(res), id, parse(workoutExerciseChanges, req.body)));
   });
   router.delete('/workout-exercises/:id', async (req, res) => {
     await w.deleteWorkoutExercise(db, user(res), idParam(req.params.id, 'Exercice de séance'));

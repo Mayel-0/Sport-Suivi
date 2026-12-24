@@ -1,5 +1,5 @@
 import { createStore, get, set, update } from 'idb-keyval';
-import type { ExerciseKind, ExerciseStats, PictoId, SavedWorkout, SetValues, Suggestion } from '../api';
+import type { ExerciseKind, ExerciseStats, PictoId, SavedWorkout, SetScheme, SetValues, Suggestion } from '../api';
 
 /**
  * Données locales du téléphone (IndexedDB) : la séance en cours et la file des envois.
@@ -27,6 +27,11 @@ export interface LocalExercise {
   sets: LocalSet[];
   /** Dernière fois et PR au moment de la séance ; undefined tant que pas chargés (hors ligne). */
   previous?: ExerciseStats;
+  /**
+   * Type de séries de cette machine dans la séance. undefined : pas encore décidé (le dernier choix,
+   * reçu avec la dernière fois, est alors repris) ; null : rien choisi.
+   */
+  setScheme?: SetScheme | null;
   /** Séance refaite (Mes séances) : la cible choisie (Plus, Pareil, Moins) et ce qui change. */
   target?: SetValues & { change: string };
 }

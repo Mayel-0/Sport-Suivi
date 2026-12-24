@@ -19,6 +19,9 @@ import {
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 
 export const exerciseKind = pgEnum('exercise_kind', ['weighted', 'bodyweight']);
+/** Type de séries choisi au début d'une machine (facultatif) : il règle la charge proposée (ticket 14). */
+export const SET_SCHEMES = ['progressif', 'constant', 'degressif'] as const;
+export const setScheme = pgEnum('set_scheme', SET_SCHEMES);
 export const muscleRole = pgEnum('muscle_role', ['primary', 'secondary']);
 export const musclePortion = pgEnum('muscle_portion', PORTION_SLUGS);
 export const THEMES = ['system', 'light', 'dark'] as const;
@@ -180,6 +183,8 @@ export const workoutExercises = pgTable(
       .notNull()
       .references(() => exercises.id, { onDelete: 'restrict' }),
     position: integer('position').notNull(),
+    // null = rien choisi : la charge proposée reste celle de la dernière fois.
+    setScheme: setScheme('set_scheme'),
   },
   (t) => [
     uniqueIndex('workout_exercises_position_idx').on(t.workoutId, t.position),

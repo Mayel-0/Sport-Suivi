@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { getExercise } from '../catalog/exercises.js';
 import type { Db } from '../db/client.js';
-import { exercises, sets, workoutExercises, workouts, type SetDrop } from '../db/schema.js';
+import { exercises, sets, workoutExercises, workouts, type SET_SCHEMES, type SetDrop } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { computeStats, type ExerciseKind, type ExerciseStats } from './stats.js';
 import { ownSavedId, stepsOf } from './saved.js';
@@ -28,6 +28,8 @@ export interface WorkoutChanges {
   note?: string | null;
   finishedAt?: Date;
 }
+export type SetScheme = (typeof SET_SCHEMES)[number];
+
 export interface NewWorkoutExercise {
   id: string;
   exerciseId: number;
@@ -177,6 +179,7 @@ export async function getWorkout(db: Db, userId: string, id: string) {
       position: workoutExercises.position,
       name: sql<string>`coalesce(${exercises.nameFr}, ${exercises.name})`,
       kind: exercises.kind,
+      setScheme: workoutExercises.setScheme,
     })
     .from(workoutExercises)
     .innerJoin(exercises, eq(exercises.id, workoutExercises.exerciseId))
@@ -241,6 +244,16 @@ export async function addWorkoutExercise(db: Db, userId: string, workoutId: stri
   return { created: false, item: item(existing.position) };
 }
 
+export async function updateWorkoutExercise(db: Db, userId: string, id: string, changes: { setScheme: SetScheme | null }) {
+  if (!(await ownWorkoutExercise(db, userId, id))) throw notFound('Exercice de séance');
+  const [row] = await db
+    .update(workoutExercises)
+    .set(changes)
+    .where(eq(workoutExercises.id, id))
+    .returning({ id: workoutExercises.id, setScheme: workoutExercises.setScheme });
+  return row;
+}
+
 export async function deleteWorkoutExercise(db: Db, userId: string, id: string) {
   if (!(await ownWorkoutExercise(db, userId, id))) throw notFound('Exercice de séance');
   await db.delete(workoutExercises).where(eq(workoutExercises.id, id));
@@ -288,8 +301,11 @@ export async function deleteSet(db: Db, userId: string, id: string) {
 }
 
 /** Dernière fois, PR et historique, sur les séries validées hors échauffement des séances terminées. */
-/** `stepKg` : cran de la machine (plus petit écart entre deux charges saisies), null sans historique. */
-export async function exerciseStats(db: Db, userId: string, exerciseId: number): Promise<ExerciseStats & { stepKg: number | null }> {
+/**
+ * `stepKg` : cran de la machine (plus petit écart entre deux charges saisies), null sans historique.
+ * `setScheme` : type de séries de la dernière fois sur la machine, null si rien n'avait été choisi.
+ */
+export async function exerciseStats(db: Db, userId: string, exerciseId: number): Promise<ExerciseStats & { stepKg: number | null; setScheme: SetScheme | null }> {
   const exercise = await getExercise(db, userId, exerciseId);
   if (!exercise) throw notFound('Exercice');
   const rows = await db
@@ -307,6 +323,16 @@ export async function exerciseStats(db: Db, userId: string, exerciseId: number):
       ),
     )
     .orderBy(asc(workouts.startedAt), asc(workoutExercises.position), asc(sets.position));
-  const steps = await stepsOf(db, userId, [exerciseId]);
-  return { ...computeStats(exercise.kind, rows, HISTORY_LIMIT), stepKg: steps.get(exerciseId) ?? null };
+  const [steps, [lastScheme]] = await Promise.all([
+    stepsOf(db, userId, [exerciseId]),
+    // Type de séries de la dernière séance terminée sur la machine : le dernier choix est repris (null = aucun).
+    db
+      .select({ setScheme: workoutExercises.setScheme })
+      .from(workoutExercises)
+      .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+      .where(and(eq(workouts.userId, userId), eq(workoutExercises.exerciseId, exerciseId), isNotNull(workouts.finishedAt)))
+      .orderBy(desc(workouts.startedAt), asc(workoutExercises.position))
+      .limit(1),
+  ]);
+  return { ...computeStats(exercise.kind, rows, HISTORY_LIMIT), stepKg: steps.get(exerciseId) ?? null, setScheme: lastScheme?.setScheme ?? null };
 }
