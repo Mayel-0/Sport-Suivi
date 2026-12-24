@@ -16,9 +16,9 @@ describe('1RM estimé (Epley)', () => {
     expect(estimateOneRepMax({ weightKg: 60, reps: 10 })).toBe(80);
     expect(estimateOneRepMax({ weightKg: 70, reps: 5 })).toBe(81.7);
   });
-  it('pas d’estimation au-delà de 12 répétitions ni sans charge', () => {
-    expect(estimateOneRepMax({ weightKg: 40, reps: 12 })).toBe(56);
-    expect(estimateOneRepMax({ weightKg: 40, reps: 13 })).toBeNull();
+  it('pas d’estimation au-delà de 10 répétitions (R11) ni sans charge', () => {
+    expect(estimateOneRepMax({ weightKg: 60, reps: 10 })).toBe(80);
+    expect(estimateOneRepMax({ weightKg: 40, reps: 11 })).toBeNull();
     expect(estimateOneRepMax({ weightKg: null, reps: 5 })).toBeNull();
   });
 });
