@@ -1,0 +1,76 @@
+@use 'tokens' as *;
+
+// Ajouts v5 de Léa (docs/design/v5.css et depart.html, branche design/direction-visuelle, MAEL-474) :
+// choix segmentés, lignes de machine avec pictogramme, onglets de départ, Mes séances.
+
+// ── Choix segmenté (nombre de machines, Moins / Pareil / Plus) ──
+.segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 10px; background: var(--c-surface-2); }
+.segments button { min-height: 48px; padding: 0 6px; border: 0; border-radius: 7px; background: none; color: var(--c-encre); font: 500 1rem/1.1 var(--f-texte); }
+.segments button[aria-checked="true"] { background: var(--c-encre); color: var(--c-fond); font-weight: 600; }
+.segments--chiffres button { font: 700 1.5rem/1 var(--f-chiffres); }
+
+// ── Pictogrammes de machine (pictos.js) : machine en traits fins, corps épais, muscle visé en rouge ──
+.picto { flex: none; width: 56px; height: 56px; border-radius: 8px; background: var(--c-surface-2); display: grid; place-items: center; }
+.picto svg { width: 46px; height: 46px; }
+.pm { fill: none; stroke: var(--c-encre-2); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pf { fill: none; stroke: var(--c-encre); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.pf-tete { fill: var(--c-encre); stroke: none; }
+.pv { fill: var(--c-muscle-principal); stroke: none; }
+[data-theme="clair"] .pv { fill: var(--c-rouge); }
+// Repli neutre (machine sans pictogramme) : un haltère, jamais un dessin faux.
+.picto--neutre .ico { width: 28px; height: 28px; color: var(--c-encre-2); }
+
+// ── Ligne de machine : pictogramme, nom, muscle, dernière fois ──
+.machine { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 8px 0; border-top: 1px solid var(--c-filet); }
+.machine__nom { flex: 1; min-width: 0; font-weight: 600; line-height: 1.25; overflow-wrap: break-word; hyphens: auto; }
+.machine__nom small { display: block; font-weight: 400; font-size: .9375rem; color: var(--c-encre-2); }
+.machine__perf { font: 600 1.25rem/1 var(--f-chiffres); white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+.machine__perf small { display: block; font: 500 .875rem/1.2 var(--f-texte); color: var(--c-encre-2); }
+.machine__perf--neuf { font: 500 .9375rem/1.2 var(--f-texte); color: var(--c-encre-2); }
+.machine .btn-ico { color: var(--c-encre-2); }
+button.machine { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; background: none; color: inherit; text-align: left; font: inherit; }
+
+// ── Onglets de départ (Proposée, Perso, Mes séances), dans l'aplat rouge, au pouce ──
+.modes { position: relative; z-index: 4; margin: 4px 16px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 10px; background: var(--c-rouge-fonce); }
+.modes button { min-height: 48px; padding: 0 4px; border: 0; border-radius: 7px; background: none; color: var(--c-sur-rouge); font: 600 1rem/1.1 var(--f-texte); }
+.modes button[aria-selected="true"] { background: var(--c-sur-rouge); color: var(--c-rouge-fonce); }
+@media (max-width: 370px) { .modes button { font-size: .9375rem; } }
+
+// Bloc vide (séance perso, aucune séance gardée)
+.vide { margin: 16px; padding: 18px 16px; border-radius: 10px; background: var(--c-surface-2); display: grid; gap: 6px; }
+.vide strong { font: 600 1.25rem/1.2 var(--f-chiffres); }
+.vide p { color: var(--c-encre-2); }
+
+// ── Mes séances : favorites en haut, étoile pleine ──
+.mes { padding: 12px 16px 16px; }
+.mes h2 { font: 600 1.25rem/1.2 var(--f-chiffres); margin-bottom: 4px; }
+.mes h2.sous-titre { margin-top: 14px; font: 600 1.0625rem/1.2 var(--f-texte); color: var(--c-encre-2); }
+.mes__note { padding: 12px 16px 0; color: var(--c-encre-2); }
+.seance-gardee { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; min-height: 76px; padding: 8px 0; border-top: 1px solid var(--c-filet); }
+.seance-gardee__nom { font-weight: 600; line-height: 1.25; overflow-wrap: break-word; }
+.seance-gardee__nom small { display: block; font-weight: 400; color: var(--c-encre-2); font-size: .9375rem; }
+.seance-gardee__actions { display: flex; align-items: center; gap: 4px; }
+.fav { color: var(--c-encre-2); }
+.fav[aria-pressed="true"] { color: var(--c-encre); }
+.fav[aria-pressed="true"] svg { fill: currentColor; }
+.refaire { min-height: 48px; padding: 0 14px; background: var(--c-surface-2); color: var(--c-encre); font-weight: 600; }
+.feuille__note { color: var(--c-encre-2); }
+
+// Nombre de machines (accueil, séance proposée)
+.nombre { padding: 14px 16px 4px; }
+.nombre h2 { font: 600 1.25rem/1.2 var(--f-chiffres); margin-bottom: 8px; }
+.programme__note { margin-top: 8px; color: var(--c-encre-2); }
+
+// Choix de la première machine (séance perso vide) et feuille d'ajout
+.choisir { padding: 14px 16px 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+// Recherche, filtres, listes : espacés comme dans la feuille de la maquette (gap 12 px, titres + 4 px).
+.choix-machine { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.choisir h2 { font: 600 1.375rem/1.2 var(--f-chiffres); }
+.choisir > p { color: var(--c-encre-2); }
+.choix-machine h3 { margin-top: 4px; font: 600 1.0625rem/1.2 var(--f-texte); color: var(--c-encre-2); }
+.choix-machine h3 + ul { margin-top: 4px; }
+.choix-machine ul + h3 { margin-top: 16px; }
+.filtres { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: none; }
+.filtres button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: var(--c-surface-2); color: var(--c-encre); font: 500 .9375rem var(--f-texte); }
+.filtres button[aria-pressed="true"] { background: var(--c-rouge); color: var(--c-sur-rouge); font-weight: 600; }
+.feuille__garder { justify-self: start; }

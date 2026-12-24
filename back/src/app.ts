@@ -9,6 +9,7 @@ import { loginRouter, sessionRouter } from './routes/auth.js';
 import { registerRouter } from './routes/register.js';
 import { catalogRouter } from './routes/exercises.js';
 import { healthRouter, type DbCheck } from './routes/health.js';
+import { savedWorkoutsRouter } from './routes/saved.js';
 import { workoutsRouter } from './routes/workouts.js';
 
 const JSON_BODY_LIMIT = '100kb';
@@ -38,6 +39,7 @@ export function createApp({ db, checkDb, config }: AppDeps) {
   app.use('/api', accountRouter(db, { secureCookie }));
   app.use('/api', catalogRouter(db));
   app.use('/api', workoutsRouter(db));
+  app.use('/api', savedWorkoutsRouter(db));
 
   app.use('/api', notFound);
   app.use(errorHandler);

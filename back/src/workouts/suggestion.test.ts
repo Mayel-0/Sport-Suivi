@@ -105,51 +105,117 @@ describe('texte de repos', () => {
   });
 });
 
-describe('exercices proposés', () => {
-  const pecDeck = ex('chest', 'Pec deck', 100);
-  const dips = ex('triceps', 'Dips', 101);
-  const curl = ex('biceps', 'Curl', 102);
+/** Catalogue courant, mêmes muscles et faisceaux que l'import revu (ticket 11). */
+type Row = [source: string, name: string, muscles: MuscleSlug[], portions?: PortionSlug[]];
+const CATALOGUE: Row[] = [
+  ['Wide-Grip_Lat_Pulldown', 'Tirage vertical prise large', ['lats'], ['back_width']],
+  ['Close-Grip_Front_Lat_Pulldown', 'Tirage vertical prise serrée', ['lats'], ['back_width']],
+  ['Seated_Cable_Rows', 'Tirage horizontal à la poulie', ['lats', 'traps'], ['back_thickness']],
+  ['Leverage_Iso_Row', 'Rowing machine', ['lats', 'traps'], ['back_thickness']],
+  ['Machine_Bicep_Curl', 'Machine à biceps', ['biceps']],
+  ['Cable_Hammer_Curls_-_Rope_Attachment', 'Curl marteau à la poulie', ['biceps']],
+  ['Hammer_Curls', 'Curl marteau', ['biceps']],
+  ['Face_Pull', 'Face pull', ['shoulders', 'traps'], ['shoulders_rear', 'back_thickness']],
+  ['Reverse_Machine_Flyes', 'Pec deck inversé', ['shoulders'], ['shoulders_rear']],
+  ['Machine_Bench_Press', 'Presse à pectoraux', ['chest'], ['chest_middle']],
+  ['Incline_Dumbbell_Press', 'Développé incliné aux haltères', ['chest'], ['chest_upper']],
+  ['Triceps_Pushdown', 'Extension triceps poulie haute', ['triceps']],
+  ['Cable_Rope_Overhead_Triceps_Extension', 'Extension triceps au-dessus de la tête', ['triceps']],
+  ['Butterfly', 'Pec deck', ['chest'], ['chest_middle']],
+  ['Cable_Chest_Press', 'Développé à la poulie', ['chest'], ['chest_middle']],
+  ['Leg_Press', 'Presse à cuisses', ['quads']],
+  ['Seated_Leg_Curl', 'Leg curl assis', ['hamstrings']],
+  ['Barbell_Hip_Thrust', 'Hip thrust', ['glutes']],
+  ['Seated_Calf_Raise', 'Mollets assis', ['calves']],
+  ['Leg_Extensions', 'Leg extension', ['quads']],
+  ['Thigh_Adductor', 'Machine à adducteurs', ['adductors']],
+  ['Machine_Shoulder_Military_Press', 'Presse à épaules', ['shoulders'], ['shoulders_front']],
+  ['Arnold_Dumbbell_Press', 'Développé Arnold', ['shoulders'], ['shoulders_front', 'shoulders_side']],
+  ['Cable_Seated_Lateral_Raise', 'Élévations latérales poulie', ['shoulders'], ['shoulders_side']],
+  ['Side_Lateral_Raise', 'Élévations latérales haltères', ['shoulders'], ['shoulders_side']],
+  ['Cable_Crunch', 'Crunch poulie', ['abs']],
+  ['Crunches', 'Crunch', ['abs']],
+  ['Palms-Down_Wrist_Curl_Over_A_Bench', 'Extension des poignets', ['forearms']],
+  ['Hyperextensions_Back_Extensions', 'Extensions lombaires', ['lower_back']],
+];
+const BY_SOURCE = new Map<string, PastExercise>(
+  CATALOGUE.map(([sourceId, name, primaryMuscles, portions = []], i) => [sourceId, { exerciseId: 1000 + i, sourceId, name, kind: 'weighted', primaryMuscles, portions }]),
+);
+const cat = (name: string) => [...BY_SOURCE.values()].find((e) => e.name === name)!;
+const names = (picked: { name: string }[]) => picked.map((p) => p.name);
 
-  it('commence par les exercices déjà faits, les plus fréquents puis les plus récents', () => {
-    const bench = ex('chest', 'Développé couché', 103);
-    const history = [workout(daysAgo(1), dips, curl), workout(daysAgo(3), pecDeck, bench), workout(daysAgo(5), bench)];
-    const catalog = { chest: [ex('chest', 'Pompes', 200)], triceps: [ex('triceps', 'Extension poulie', 201)] };
-    const picked = chooseExercises(split('push'), history, catalog);
-    expect(picked.map((p) => p.name)).toEqual(['Développé couché', 'Dips', 'Pec deck', 'Pompes']);
-    expect(picked.map((p) => p.alreadyDone)).toEqual([true, true, true, false]);
+describe('exercices proposés : une place après l’autre (places.ts)', () => {
+  const NEUF: Record<string, string[]> = {
+    pull: ['Tirage vertical prise large', 'Tirage horizontal à la poulie', 'Machine à biceps', 'Tirage vertical prise serrée', 'Face pull', 'Curl marteau à la poulie'],
+    push: ['Presse à pectoraux', 'Développé incliné aux haltères', 'Extension triceps poulie haute', 'Pec deck', 'Extension triceps au-dessus de la tête', 'Développé à la poulie'],
+    legs: ['Presse à cuisses', 'Leg curl assis', 'Hip thrust', 'Mollets assis', 'Leg extension', 'Machine à adducteurs'],
+    shoulders_abs: ['Presse à épaules', 'Élévations latérales poulie', 'Crunch poulie', 'Pec deck inversé', 'Crunch', 'Élévations latérales haltères'],
+  };
+
+  for (const [slug, expected] of Object.entries(NEUF)) {
+    it(`compte neuf, ${split(slug).name} : 3, 4, 5 et 6 machines`, () => {
+      const picked = chooseExercises(split(slug), [], BY_SOURCE);
+      // L'accueil garde les n premières : chaque début de liste doit déjà être une séance complète.
+      for (const n of [3, 4, 5, 6]) expect(names(picked.slice(0, n))).toEqual(expected.slice(0, n));
+      expect(picked.every((p) => !p.alreadyDone)).toBe(true);
+    });
+  }
+
+  it('compte neuf : jamais d’avant-bras ni de lombaires, épaule milieu dès 3 machines en Épaules / abdos', () => {
+    const all = Object.keys(NEUF).flatMap((slug) => names(chooseExercises(split(slug), [], BY_SOURCE)));
+    expect(all).not.toContain('Extension des poignets');
+    expect(all).not.toContain('Extensions lombaires');
+    expect(chooseExercises(split('shoulders_abs'), [], BY_SOURCE).slice(0, 3).map((p) => p.why)).toEqual(['Développé épaules', 'Épaule milieu', 'Abdominaux']);
   });
 
-  it('complète par le catalogue jusqu’à 4 en alternant les muscles, sans doublon', () => {
-    const catalog = {
-      chest: [pecDeck, ex('chest', 'Pompes', 200), ex('chest', 'Écarté', 202)],
-      triceps: [dips, ex('triceps', 'Extension poulie', 201)],
-    };
-    const picked = chooseExercises(split('push'), [workout(daysAgo(4), pecDeck)], catalog);
-    expect(picked.map((p) => p.name)).toEqual(['Pec deck', 'Pompes', 'Dips', 'Écarté']);
+  it('avec historique, Dos / biceps : chaque place prend d’abord ce qu’il fait déjà ; avant-bras seulement s’il en fait', () => {
+    const tirage: PastExercise = { exerciseId: 1, name: 'Tirage Bordeaux', kind: 'weighted', sourceId: null, primaryMuscles: ['lats'] }; // machine perso
+    const rowing = cat('Rowing machine');
+    const curl = cat('Curl marteau');
+    const poignets = cat('Extension des poignets');
+    const history = [workout(daysAgo(3), tirage, rowing, curl, poignets), workout(daysAgo(10), tirage, rowing, curl), workout(daysAgo(17), rowing)];
+    const picked = chooseExercises(split('pull'), history, BY_SOURCE);
+    const expected = ['Tirage Bordeaux', 'Rowing machine', 'Curl marteau', 'Tirage vertical prise serrée', 'Face pull', 'Extension des poignets'];
+    for (const n of [3, 4, 5, 6]) expect(names(picked.slice(0, n))).toEqual(expected.slice(0, n));
+    expect(picked.map((p) => p.why)).toEqual([
+      'Dos en largeur · faite 2 fois',
+      'Dos en épaisseur · faite 3 fois',
+      'Biceps · faite 2 fois',
+      'Dos, autre prise',
+      'Épaule arrière ou trapèzes',
+      'Déjà dans tes séances · faite 1 fois',
+    ]);
+    expect(picked.map((p) => p.alreadyDone)).toEqual([true, true, true, false, false, true]);
   });
 
-  it('complète en variant les faisceaux : après un développé (épaule avant), épaule milieu puis arrière', () => {
-    const withPortions = (e: PastExercise, ...portions: PortionSlug[]): PastExercise => ({ ...e, portions });
-    const press = withPortions(ex('shoulders', 'Développé épaules', 500), 'shoulders_front');
-    const catalog = {
-      shoulders: [
-        withPortions(ex('shoulders', 'Développé Arnold', 501), 'shoulders_front', 'shoulders_side'),
-        withPortions(ex('shoulders', 'Presse à épaules', 502), 'shoulders_front'),
-        withPortions(ex('shoulders', 'Oiseau', 503), 'shoulders_rear'),
-      ],
-      abs: [ex('abs', 'Crunch', 504), ex('abs', 'Gainage', 505)],
-    };
-    const picked = chooseExercises(split('shoulders_abs'), [workout(daysAgo(4), press)], catalog);
-    expect(picked.map((p) => p.name)).toEqual(['Développé épaules', 'Développé Arnold', 'Crunch', 'Oiseau']);
+  it('avec historique, Pecs / triceps : le développé fait passe en premier, l’écarté fait prend sa place', () => {
+    const history = [workout(daysAgo(4), cat('Pec deck'), cat('Développé à la poulie')), workout(daysAgo(9), cat('Développé à la poulie'))];
+    const picked = chooseExercises(split('push'), history, BY_SOURCE);
+    for (const n of [3, 4, 5, 6]) {
+      expect(names(picked.slice(0, n))).toEqual(['Développé à la poulie', 'Développé incliné aux haltères', 'Extension triceps poulie haute', 'Pec deck', 'Extension triceps au-dessus de la tête', 'Presse à pectoraux'].slice(0, n));
+    }
   });
 
-  it('au plus 6 exercices déjà faits', () => {
-    const many = Array.from({ length: 8 }, (_, i) => ex('quads', `Q${i}`, 300 + i));
-    expect(chooseExercises(split('legs'), [workout(daysAgo(3), ...many)], {})).toHaveLength(6);
+  it('avec historique, Jambes : leg extension faite ne remplace pas la presse (polyarticulaire d’abord)', () => {
+    const history = [workout(daysAgo(5), cat('Leg extension'), cat('Leg curl assis')), workout(daysAgo(12), cat('Leg extension'))];
+    const picked = chooseExercises(split('legs'), history, BY_SOURCE);
+    for (const n of [3, 4, 5, 6]) expect(names(picked.slice(0, n))).toEqual(['Presse à cuisses', 'Leg curl assis', 'Hip thrust', 'Mollets assis', 'Leg extension', 'Machine à adducteurs'].slice(0, n));
+    expect(picked[1].why).toBe('Ischios · faite 1 fois');
+    expect(picked[4].why).toBe('Quadriceps · faite 2 fois');
   });
 
-  it('catalogue trop court : propose ce qui existe, sans boucler', () => {
-    expect(chooseExercises(split('shoulders_abs'), [], { abs: [ex('abs', 'Crunch', 400)] }).map((p) => p.name)).toEqual(['Crunch']);
-    expect(chooseExercises(split('shoulders_abs'), [], {})).toEqual([]);
+  it('avec historique, Épaules / abdos : deux développés faits, l’épaule milieu garde sa place', () => {
+    const history = [workout(daysAgo(4), cat('Presse à épaules'), cat('Développé Arnold'), cat('Crunch')), workout(daysAgo(11), cat('Presse à épaules'), cat('Développé Arnold'))];
+    const picked = chooseExercises(split('shoulders_abs'), history, BY_SOURCE);
+    for (const n of [3, 4, 5, 6]) expect(names(picked.slice(0, n))).toEqual(['Presse à épaules', 'Élévations latérales poulie', 'Crunch', 'Pec deck inversé', 'Crunch poulie', 'Élévations latérales haltères'].slice(0, n));
+    // Le second développé fait n'est pas reproposé d'office : 6 places, 6 machines.
+    expect(names(picked)).not.toContain('Développé Arnold');
+  });
+
+  it('catalogue incomplet : les places sans candidat sont sautées, puis les exercices faits complètent', () => {
+    const extra = ex('quads', 'Squat perso');
+    const picked = chooseExercises(split('legs'), [workout(daysAgo(3), extra)], new Map());
+    expect(names(picked)).toEqual(['Squat perso']);
+    expect(chooseExercises(split('legs'), [], new Map())).toEqual([]);
   });
 });

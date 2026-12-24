@@ -43,8 +43,9 @@ async function send(op: Op): Promise<Outcome> {
   if (res.ok) return 'sent';
   if (res.status === 401) return 'unauthorized';
   if (res.status >= 500 || res.status === 429) return 'retry';
-  // Déjà supprimé côté serveur : le but est atteint.
-  if (res.status === 404 && op.method === 'DELETE') return 'sent';
+  // Déjà supprimé côté serveur : le but est atteint. Séance gardée supprimée ailleurs : la modifier n'a
+  // plus d'objet, et bloquer la file retiendrait les séries derrière.
+  if (res.status === 404 && (op.method === 'DELETE' || op.path.startsWith('/saved-workouts/'))) return 'sent';
   return { blocked: typeof body.error === 'string' ? body.error : `Erreur ${res.status}` };
 }
 

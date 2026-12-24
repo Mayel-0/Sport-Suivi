@@ -8,8 +8,9 @@ import { Icon } from '../ui/Icon';
 import { enChargement, Sq, StatutChargement, useModeSquelette, ZoneSquelette } from '../ui/Squelette';
 import { Trame } from '../ui/Trame';
 import type { TrameOptions } from '../ui/dessinTrame';
-import { abandonWorkout, addExercise, finishWorkout, removeExercise, removeSet, rememberStats, resumeServerWorkout } from '../workout/actions';
+import { abandonWorkout, addExercise, createSaved, finishWorkout, savedFromWorkout, removeExercise, removeSet, rememberStats, resumeServerWorkout } from '../workout/actions';
 import { AddExerciseSheet } from '../workout/AddExerciseSheet';
+import { ChoixMachine } from '../workout/ChoixMachine';
 import { ConfirmButton } from '../workout/ConfirmButton';
 import { FinishSheet } from '../workout/FinishSheet';
 import { formatDay, formatSet } from '../workout/format';
@@ -76,7 +77,8 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
   const count = workout.exercises.length;
   const current = count ? workout.exercises[Math.min(index, count - 1)] : undefined;
   const position = current ? workout.exercises.indexOf(current) : 0;
-  const next = count > 1 ? workout.exercises[(position + 1) % count] : undefined;
+  // Machine suivante, sinon une machine sautée plus haut (sans série) ; sinon fin de liste.
+  const next = workout.exercises[position + 1] ?? workout.exercises.slice(0, position).find((e) => e.sets.length === 0);
   const pending = pendingSetIds(local);
 
   const commitDelete = (target: { weId: string; setId: string }) => {
@@ -114,7 +116,8 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
           </button>
         </div>
         <div className="entete__exo">
-          <h1>{current?.name ?? 'Séance en cours'}</h1>
+          <h1>{current?.name ?? 'Liste vide'}</h1>
+          {count === 0 && <p>0 machine</p>}
           {count > 1 && (
             <p>
               {position + 1} sur {count}
@@ -132,21 +135,30 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
           pending={pending}
           onEditSet={(setId) => setSheet({ setId })}
         >
-          <div className="apres">
-            {next ? (
+          {next ? (
+            <div className="apres">
               <button className="btn suivant" type="button" onClick={() => setIndex(workout.exercises.indexOf(next))}>
                 <span>
                   Ensuite&nbsp;: <b>{next.name}</b>
                 </span>
                 <Icon name="fleche" />
               </button>
-            ) : (
-              <p className="apres__seul">Seul exercice de la séance.</p>
-            )}
-            <button className="btn ajouter" type="button" onClick={() => setSheet('add')} aria-label="Ajouter un exercice à la séance">
-              <Icon name="plus" />
-            </button>
-          </div>
+              <button className="btn ajouter" type="button" onClick={() => setSheet('add')} aria-label="Ajouter une machine à la séance">
+                <Icon name="plus" />
+              </button>
+            </div>
+          ) : (
+            // Fin de liste (seance.html, « fin-liste ») : ajouter une machine ou terminer, pour tous les types de séance.
+            <div className="apres apres--fin">
+              <button className="btn btn--neutre" type="button" onClick={() => setSheet('add')}>
+                <Icon name="plus" />
+                Ajouter une machine
+              </button>
+              <button className="btn terminer" type="button" onClick={() => setSheet('finish')} aria-label="Terminer la séance">
+                Terminer
+              </button>
+            </div>
+          )}
           <div className="retirer">
             <ConfirmButton
               label={`Retirer ${current.name} de la séance`}
@@ -160,17 +172,12 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
           </div>
         </ExerciseBlock>
       ) : (
-        <>
-          <p className="etat">Ajoute un premier exercice pour commencer.</p>
-          <Bas
-            nav={false}
-            action={
-              <button className="btn btn--action" type="button" onClick={() => setSheet('add')}>
-                Ajouter un exercice
-              </button>
-            }
-          />
-        </>
+        // Séance perso vide (seance.html, « perso-vide ») : rien n'est proposé, le choix de la première machine est la page.
+        <section className="choisir" aria-labelledby="choisir-titre">
+          <h2 id="choisir-titre">Première machine</h2>
+          <p>Choisis-la, fais tes séries. À la fin, tu ajoutes la suivante ou tu termines.</p>
+          <ChoixMachine excludeIds={[]} onAdd={(e) => void add(e)} />
+        </section>
       )}
 
       {deleting && (
@@ -181,13 +188,19 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
           </button>
         </div>
       )}
-      {sheet === 'add' && <AddExerciseSheet currentExerciseId={current?.exerciseId} onAdd={(e) => void add(e)} onClose={() => setSheet(null)} />}
+      {sheet === 'add' && <AddExerciseSheet excludeIds={workout.exercises.map((e) => e.exerciseId)} onAdd={(e) => void add(e)} onClose={() => setSheet(null)} />}
       {sheet === 'finish' && (
         <FinishSheet
           onClose={() => setSheet(null)}
-          onFinish={async () => {
+          keepName={workout.savedWorkoutId ? undefined : (workout.title ?? `Séance du ${formatDay(workout.startedAt)}`)}
+          onFinish={async (keepAs) => {
             if (deleting) commitDelete(deleting);
+            const kept = keepAs
+              ? savedFromWorkout({ ...workout, exercises: workout.exercises.map((e) => ({ ...e, sets: e.sets.filter((x) => x.id !== deleting?.setId) })) })
+              : null;
             await finishWorkout();
+            // Après la fin, dans la file : le serveur relie la séance terminée à la séance gardée.
+            if (keepAs && kept) await createSaved({ name: keepAs, exercises: kept, fromWorkoutId: workout.id });
             navigate('/', { replace: true });
           }}
           onAbandon={async () => {

@@ -4,6 +4,7 @@ import type { Db } from '../db/client.js';
 import { exercises, sets, workoutExercises, workouts } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { computeStats, type ExerciseKind, type ExerciseStats } from './stats.js';
+import { ownSavedId } from './saved.js';
 import { summarizeWorkouts } from './summary.js';
 
 /**
@@ -20,6 +21,8 @@ export interface NewWorkout {
   id: string;
   startedAt: Date;
   note?: string | null;
+  /** Refaite depuis Mes séances. */
+  savedWorkoutId?: string;
 }
 export interface WorkoutChanges {
   note?: string | null;
@@ -124,7 +127,7 @@ export async function createWorkout(db: Db, userId: string, input: NewWorkout) {
         .where(and(eq(workouts.userId, userId), isNull(workouts.finishedAt)));
       const inserted = await tx
         .insert(workouts)
-        .values({ id: input.id, userId, startedAt: input.startedAt, note: input.note ?? null })
+        .values({ id: input.id, userId, startedAt: input.startedAt, note: input.note ?? null, savedWorkoutId: await ownSavedId(tx, userId, input.savedWorkoutId) })
         .onConflictDoNothing({ target: workouts.id })
         .returning(workoutColumns);
       // Conflit d'id sans séance à nous : l'id appartient à un autre compte.

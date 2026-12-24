@@ -4,8 +4,8 @@
  * Le front a une copie de `isBetter` (front/src/workout/records.ts) pour signaler un PR hors ligne.
  */
 
-/** Au-delà, l'estimation du 1RM est trop imprécise : on ne l'affiche pas. */
-export const E1RM_MAX_REPS = 12;
+/** Au-delà, l'estimation du 1RM est trop imprécise : on ne l'affiche pas (R11, Reynolds-2006, validé par Maël). */
+export const E1RM_MAX_REPS = 10;
 
 export type ExerciseKind = 'weighted' | 'bodyweight';
 
@@ -41,7 +41,7 @@ export interface ExerciseStats {
   last: WorkoutPerformance | null;
   /** Le plus lourd (charge, ou lest au poids du corps), à poids égal le plus de répétitions. */
   pr: BestSet | null;
-  /** 1RM estimé (Epley), charge seulement, séries de 1 à 12 répétitions. */
+  /** 1RM estimé (Epley), charge seulement, séries de 1 à 10 répétitions. */
   e1rm: E1rm | null;
   /** Séances les plus récentes d'abord. */
   history: WorkoutPerformance[];

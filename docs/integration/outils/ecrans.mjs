@@ -37,12 +37,13 @@ async function compte(email) {
 }
 
 let fautes = 0;
-async function controler(ctx, chemin, nom) {
+async function controler(ctx, chemin, nom, action) {
   const page = await ctx.newPage();
   for (const v of VARIANTES) {
     await page.setViewportSize({ width: v.w, height: v.h });
     await page.goto(APP + chemin);
     await page.locator('h1').first().waitFor();
+    if (action) await action(page);
     if (v.texte !== 100) await page.addStyleTag({ content: `html { font-size: ${v.texte}% !important; }` });
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(300); // trame et requêtes
@@ -86,6 +87,56 @@ try {
   await controler(plein, '/historique', 'historique-en-cours'); // ligne « … en cours »
 } finally {
   await plein.request.delete(`${APP}/api/workouts/${seance}`);
+}
+
+// ── MAEL-477 : onglets de départ, séance perso, Mes séances, refaire, fin de liste, ajout, garder ──
+const plein2 = await compte(process.env.CAPTURES_EMAIL); // téléphone neuf : pas de séance reprise
+const onglet = (nom) => async (page) => { await page.getByRole('tab', { name: nom }).click(); await page.waitForTimeout(200); };
+await controler(plein2, '/', 'depart-proposee', onglet('Proposée'));
+await controler(plein2, '/', 'depart-perso', onglet('Perso'));
+await controler(vide, '/', 'depart-mes-vide', onglet('Mes séances'));
+const LONG = 'Séance du jeudi soir avec les machines du fond de la salle !';
+const deja = (await (await plein2.request.get(`${APP}/api/saved-workouts`)).json()).items.length;
+if (!deja) for (const [name, exerciseIds, isFavorite] of [[LONG, [386, 293, 41], true], ['Dos lourd', [41], false]]) {
+  await plein2.request.post(`${APP}/api/saved-workouts`, { data: { id: randomUUID(), name, exerciseIds, isFavorite } });
+}
+await controler(plein2, '/', 'depart-mes', onglet('Mes séances'));
+await controler(plein2, '/', 'depart-refaire', async (page) => {
+  await onglet('Mes séances')(page);
+  await page.getByRole('button', { name: `Refaire ${LONG}` }).first().click();
+  await page.getByRole('dialog').waitFor();
+});
+await controler(plein2, '/', 'depart-preparer', async (page) => {
+  await onglet('Mes séances')(page);
+  await page.getByRole('button', { name: 'Préparer une séance' }).click();
+  await page.getByRole('dialog').waitFor();
+  await page.waitForTimeout(400);
+});
+await controler(plein2, '/', 'depart-retour-proposee', onglet('Proposée'));
+
+const perso = randomUUID();
+await plein2.request.post(`${APP}/api/workouts`, { data: { id: perso, startedAt: new Date().toISOString() } });
+try {
+  await controler(plein2, `/seance/${perso}`, 'seance-perso-vide', (page) => page.waitForTimeout(400));
+} finally {
+  await plein2.request.delete(`${APP}/api/workouts/${perso}`);
+}
+const plein3 = await compte(process.env.CAPTURES_EMAIL);
+const fin = randomUUID();
+await plein3.request.post(`${APP}/api/workouts`, { data: { id: fin, startedAt: new Date().toISOString() } });
+await plein3.request.post(`${APP}/api/workouts/${fin}/exercises`, { data: { id: randomUUID(), exerciseId: SEANCE_EXO } });
+try {
+  await controler(plein3, `/seance/${fin}`, 'seance-ajouter', async (page) => {
+    await page.getByRole('button', { name: 'Ajouter une machine' }).click();
+    await page.getByRole('dialog').waitFor();
+    await page.waitForTimeout(400);
+  });
+  await controler(plein3, `/seance/${fin}`, 'seance-garder', async (page) => {
+    await page.getByRole('button', { name: 'Terminer la séance' }).click();
+    await page.getByRole('button', { name: 'Garder dans Mes séances' }).click();
+  });
+} finally {
+  await plein3.request.delete(`${APP}/api/workouts/${fin}`);
 }
 
 await browser.close();

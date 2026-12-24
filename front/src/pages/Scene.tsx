@@ -15,15 +15,23 @@ interface SceneProps {
   children: ReactNode;
   /** Gabarit de chargement : rien à toucher. */
   inert?: boolean;
+  /** Onglets de départ (depart.html), en haut de l'aplat rouge, hors de la zone inerte. */
+  onglets?: ReactNode;
+  /** Séance perso, Mes séances : pas de corps à montrer, la scène se réduit. */
+  courte?: boolean;
 }
 
-export function Scene({ muscles, children, inert }: SceneProps) {
+export function Scene({ muscles, children, inert, onglets, courte }: SceneProps) {
+  const classes = ['scene', 'zone-rouge', onglets && 'scene--onglets', courte && 'scene--courte'].filter(Boolean).join(' ');
   return (
-    <section className="scene zone-rouge" aria-labelledby="accueil-titre" inert={inert}>
+    <section className={classes} aria-labelledby="accueil-titre">
       <div className="zone-rouge__aplat" />
       <Trame reglage={TRAME_ACCUEIL} />
-      <Corps2D principal={muscles} enBas />
-      <div className="scene__texte">{children}</div>
+      {onglets && <div className="scene__onglets">{onglets}</div>}
+      <div className="scene__inerte" inert={inert}>
+        {!courte && <Corps2D principal={muscles} enBas />}
+        <div className="scene__texte">{children}</div>
+      </div>
     </section>
   );
 }

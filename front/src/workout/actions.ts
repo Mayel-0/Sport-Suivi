@@ -1,4 +1,6 @@
-import type { Exercise, ExerciseStats, SetValues, Suggestion, Workout } from '../api';
+import type { Exercise, ExerciseStats, SavedExercise, SavedWorkout, SetValues, Suggestion, Workout } from '../api';
+import { insecables } from './format';
+import { cible, type RefaireChoix } from './refaire';
 import { flush } from './sync';
 import { transact, type LocalState, type LocalWorkout, type Op } from './store';
 
@@ -33,12 +35,13 @@ const mapExercise = (workout: LocalWorkout, weId: string, fn: (e: LocalWorkout['
 type WorkoutSplit = { name: string; muscles: readonly string[] };
 
 /** Démarre une séance, sauf s'il y en a déjà une en cours (on la renvoie). */
-export async function startWorkout(split?: WorkoutSplit): Promise<LocalWorkout> {
+export async function startWorkout(split?: WorkoutSplit, savedWorkoutId?: string): Promise<LocalWorkout> {
   const workout: LocalWorkout = {
     id: newId(),
     startedAt: new Date().toISOString(),
     exercises: [],
     ...(split && { title: split.name, muscles: [...split.muscles] }),
+    ...(savedWorkoutId && { savedWorkoutId }),
   };
   const state = await transact((s) =>
     s.active
@@ -46,7 +49,10 @@ export async function startWorkout(split?: WorkoutSplit): Promise<LocalWorkout> 
       : {
           ...s,
           active: workout,
-          outbox: [...s.outbox, { id: newId(), method: 'POST', path: '/workouts', body: { id: workout.id, startedAt: workout.startedAt } }],
+          outbox: [
+            ...s.outbox,
+            { id: newId(), method: 'POST', path: '/workouts', body: { id: workout.id, startedAt: workout.startedAt, ...(savedWorkoutId && { savedWorkoutId }) } },
+          ],
         },
   );
   void flush();
@@ -54,7 +60,7 @@ export async function startWorkout(split?: WorkoutSplit): Promise<LocalWorkout> 
 }
 
 /** Séance proposée acceptée : une séance avec ses exercices, enregistrée sur le téléphone d'abord. */
-export async function startSuggestedWorkout(exercises: Pick<Exercise, 'id' | 'name' | 'kind'>[], split?: WorkoutSplit): Promise<LocalWorkout> {
+export async function startSuggestedWorkout(exercises: NewExercise[], split?: WorkoutSplit): Promise<LocalWorkout> {
   const workout = await startWorkout(split);
   for (const exercise of exercises) await addExercise(exercise);
   return workout;
@@ -65,11 +71,24 @@ export async function rememberSuggestion(suggestion: Suggestion): Promise<void> 
   await transact((s) => ({ ...s, suggestion }));
 }
 
-export const addExercise = (exercise: Pick<Exercise, 'id' | 'name' | 'kind'>) =>
+/** Choix « Combien de machines ? » retenu pour la prochaine fois. */
+export async function rememberMachineCount(machineCount: number): Promise<void> {
+  await transact((s) => ({ ...s, machineCount }));
+}
+
+/** Onglet de départ retenu pour la prochaine ouverture. */
+export async function rememberDepartMode(departMode: NonNullable<LocalState['departMode']>): Promise<void> {
+  await transact((s) => ({ ...s, departMode }));
+}
+
+type NewExercise = Pick<Exercise, 'id' | 'name' | 'kind' | 'picto'>;
+
+export const addExercise = (exercise: NewExercise, target?: LocalWorkout['exercises'][number]['target']) =>
   apply((w) => {
     const id = newId();
+    const added = { id, exerciseId: exercise.id, name: exercise.name, kind: exercise.kind, picto: exercise.picto ?? null, sets: [], ...(target && { target }) };
     return {
-      workout: { ...w, exercises: [...w.exercises, { id, exerciseId: exercise.id, name: exercise.name, kind: exercise.kind, sets: [] }] },
+      workout: { ...w, exercises: [...w.exercises, added] },
       op: { method: 'POST', path: `/workouts/${w.id}/exercises`, body: { id, exerciseId: exercise.id } },
     };
   });
@@ -133,4 +152,71 @@ export async function resumeServerWorkout(workout: Workout): Promise<void> {
           },
         },
   );
+}
+
+// ── Mes séances : chaque changement est écrit sur le téléphone avec son envoi, comme une série ──
+
+const SAVED_PATH = '/saved-workouts';
+const savedPending = (state: LocalState) => state.outbox.some((o) => o.path.startsWith(SAVED_PATH));
+
+async function changeSaved(change: (list: SavedWorkout[]) => SavedWorkout[], op: Omit<Op, 'id'>) {
+  await transact((s) => ({ ...s, saved: change(s.saved ?? []), outbox: [...s.outbox, { id: newId(), ...op }] }));
+  void flush();
+}
+
+/** Liste reçue du serveur. Ignorée si des changements attendent encore leur envoi : ils seraient effacés. */
+export async function rememberSaved(saved: SavedWorkout[]): Promise<void> {
+  await transact((s) => (savedPending(s) ? s : { ...s, saved }));
+}
+
+export interface SavedInput {
+  name: string;
+  exercises: SavedExercise[];
+  isFavorite?: boolean;
+  /** Séance du jour gardée : elle devient « la dernière fois ». */
+  fromWorkoutId?: string;
+}
+
+export function createSaved({ name, exercises, isFavorite = false, fromWorkoutId }: SavedInput): Promise<void> {
+  const id = newId();
+  const now = new Date().toISOString();
+  const item: SavedWorkout = { id, name, isFavorite, createdAt: now, lastDoneAt: fromWorkoutId ? now : null, exercises };
+  return changeSaved((list) => [item, ...list], {
+    method: 'POST',
+    path: SAVED_PATH,
+    body: { id, name, isFavorite, exerciseIds: exercises.map((e) => e.exerciseId), ...(fromWorkoutId && { fromWorkoutId }) },
+  });
+}
+
+export function updateSaved(id: string, changes: Partial<Pick<SavedWorkout, 'name' | 'isFavorite' | 'exercises'>>): Promise<void> {
+  const { exercises, ...fields } = changes;
+  return changeSaved((list) => list.map((s) => (s.id === id ? { ...s, ...changes } : s)), {
+    method: 'PATCH',
+    path: `${SAVED_PATH}/${id}`,
+    body: { ...fields, ...(exercises && { exerciseIds: exercises.map((e) => e.exerciseId) }) },
+  });
+}
+
+export const deleteSaved = (id: string): Promise<void> =>
+  changeSaved((list) => list.filter((s) => s.id !== id), { method: 'DELETE', path: `${SAVED_PATH}/${id}` });
+
+/** Refaire une séance gardée : ses machines dans l'ordre, chacune avec sa cible (Plus, Pareil, Moins). */
+export async function startSavedWorkout(saved: SavedWorkout, choix: RefaireChoix): Promise<LocalWorkout> {
+  const workout = await startWorkout({ name: insecables(saved.name), muscles: [] }, saved.id);
+  for (const e of saved.exercises) {
+    await addExercise({ id: e.exerciseId, name: e.name, kind: e.kind, picto: e.picto }, cible(e, choix) ?? undefined);
+  }
+  return workout;
+}
+
+/** Séance du jour, telle que la garder : ses machines, avec la meilleure série faite aujourd'hui. */
+export function savedFromWorkout(workout: LocalWorkout): SavedExercise[] {
+  return workout.exercises.map((e) => {
+    const work = e.sets.filter((s) => !s.isWarmup);
+    const best = work.reduce<(typeof work)[number] | undefined>(
+      (a, b) => (!a || (b.weightKg ?? 0) > (a.weightKg ?? 0) || ((b.weightKg ?? 0) === (a.weightKg ?? 0) && b.reps > a.reps) ? b : a),
+      undefined,
+    );
+    return { exerciseId: e.exerciseId, name: e.name, kind: e.kind, picto: e.picto ?? null, last: best ? { weightKg: best.weightKg, reps: best.reps } : null, stepKg: null };
+  });
 }

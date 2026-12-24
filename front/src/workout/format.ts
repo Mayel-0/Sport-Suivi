@@ -14,3 +14,6 @@ export function formatSet({ weightKg, reps }: SetValues, kind: ExerciseKind): st
 }
 
 export const formatDay = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+
+/** Texte saisi par l'utilisateur (nom de séance) : espace insécable avant « ? », « ! », « : », « ; », comme le reste de l'app. */
+export const insecables = (text: string) => text.replace(/ ([?!:;])/g, '\u00a0$1');

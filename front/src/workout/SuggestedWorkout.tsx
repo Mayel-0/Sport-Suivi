@@ -2,15 +2,23 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { ApiError, apiGet, loadErrorText, NetworkError, type SplitSlug, type Suggestion } from '../api';
 import { Scene } from '../pages/Scene';
+import { DepartPanneau } from './Depart';
 import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
 import { Icon } from '../ui/Icon';
+import { Picto } from '../ui/Picto';
 import { Sq, StatutChargement, useModeSquelette, ZoneSquelette } from '../ui/Squelette';
-import { rememberSuggestion } from './actions';
+import { Segments } from '../ui/Segments';
+import { rememberMachineCount, rememberSuggestion } from './actions';
 import { formatSet } from './format';
 import type { LocalState } from './store';
 
 type Split = NonNullable<Suggestion['split']>;
+
+/** « Combien de machines ? » : 6 = « 6+ », la suite s'ajoute en séance. Défaut de la maquette : 5. */
+export const MACHINE_COUNTS = [3, 4, 5, 6] as const;
+export const MACHINE_COUNT_DEFAULT = 5;
+const COUNT_OPTIONS = MACHINE_COUNTS.map((n) => (n === 6 ? { value: n, label: '6+', ariaLabel: '6 ou plus' } : { value: n, label: String(n) }));
 
 /** Gabarit du chargement (accueil.html, état « chargement ») : textes d'exemple de longueur plausible. */
 const SUGGESTION_FACTICE: Suggestion = {
@@ -30,6 +38,7 @@ const SUGGESTION_FACTICE: Suggestion = {
     name: String(name),
     kind: 'weighted' as const,
     alreadyDone: weightKg !== null,
+    why: weightKg !== null ? 'Faite 4 fois' : 'Épaule arrière',
     last: weightKg === null ? null : { weightKg: Number(weightKg), reps: Number(reps) },
   })),
   splits: [],
@@ -50,6 +59,8 @@ interface SuggestedWorkoutProps {
   after?: ReactNode;
   /** Ce qui arrive sous la scène (children) se charge encore : gabarit jusque-là, rien ne pousse le programme après coup. */
   attendre?: boolean;
+  /** Onglets de départ, dans l'aplat rouge. */
+  onglets: ReactNode;
 }
 
 /** Proposition reçue du serveur ; sans réseau, la dernière reçue (groupe proposé seulement). */
@@ -75,7 +86,7 @@ function useSuggestion(group: SplitSlug | undefined, local: LocalState | null | 
  * Prochaine séance proposée, en scène sur l'accueil. Chaque choix tient en un geste : l'accepter,
  * changer de groupe, retirer un exercice, ou partir en séance libre.
  */
-export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting, children, after, attendre = false }: SuggestedWorkoutProps) {
+export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting, children, after, attendre = false, onglets }: SuggestedWorkoutProps) {
   const [group, setGroup] = useState<SplitSlug>();
   const [removed, setRemoved] = useState<number[]>([]);
   const [changing, setChanging] = useState(false);
@@ -92,9 +103,10 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
   if (!loading && !recue) {
     return (
       <>
-        <Scene muscles={[]}>
+        <Scene muscles={[]} onglets={onglets}>
           <h1 id="accueil-titre">Proposition indisponible</h1>
         </Scene>
+        <DepartPanneau mode="proposee">
         {children}
         <div className="accueil__alerte">
             <Alerte
@@ -111,6 +123,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
             </Alerte>
           </div>
         {after}
+        </DepartPanneau>
         <Bas action={free} />
       </>
     );
@@ -122,7 +135,9 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
   const gabarit = local?.suggestion?.split ? local.suggestion : SUGGESTION_FACTICE;
   const suggestion = recue && !loading ? recue : gabarit;
   const { split } = suggestion;
-  const exercises = suggestion.exercises.filter((e) => !removed.includes(e.id));
+  const count = local?.machineCount ?? MACHINE_COUNT_DEFAULT;
+  // Le serveur en propose jusqu'à 6, dans l'ordre : la liste suit le choix sans rechargement.
+  const exercises = suggestion.exercises.filter((e) => !removed.includes(e.id)).slice(0, count);
   const choose = (slug: SplitSlug) => {
     setGroup(slug);
     setRemoved([]);
@@ -134,7 +149,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
 
   return (
     <ZoneSquelette value={mode}>
-      <Scene muscles={factice ? [] : (split?.muscles ?? [])} inert={factice}>
+      <Scene muscles={factice ? [] : (split?.muscles ?? [])} inert={factice} onglets={onglets}>
         <h1 id="accueil-titre">
           <Sq rouge>{split ? split.name : 'Quel groupe\u00a0?'}</Sq>
         </h1>
@@ -144,7 +159,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
         {first && <p className="scene__detail">Choisis, l’app proposera la suite.</p>}
         {split && (
           <p className="scene__detail">
-            <Sq>{plural(exercises.length, 'exercice')}</Sq>
+            <Sq>{plural(exercises.length, 'machine')}</Sq>
           </p>
         )}
         {split && (
@@ -153,6 +168,7 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
           </button>
         )}
       </Scene>
+      <DepartPanneau mode="proposee">
       <StatutChargement mode={mode} libelle="Chargement de la séance proposée" />
       {offline && (
         <p className="info" role="status">
@@ -182,10 +198,14 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
               </button>
             ))}
           </div>
-          <button className="lien" type="button" onClick={onFree} disabled={starting}>
-            Séance libre, sans proposition
-          </button>
         </div>
+      )}
+
+      {split && local && (
+        <section className="nombre" aria-labelledby="nombre-titre" inert={factice}>
+          <h2 id="nombre-titre">Combien de machines&nbsp;?</h2>
+          <Segments chiffres options={COUNT_OPTIONS} value={count} onChange={(n) => void rememberMachineCount(n)} labelledBy="nombre-titre" />
+        </section>
       )}
 
       {/* Téléphone pas encore lu (quelques ms) : rien sous la scène, le programme se pose avec le bon gabarit. */}
@@ -197,8 +217,15 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
             <ol key={factice ? 'gabarit' : 'liste'}>
               {exercises.map((e) => (
                 <li key={e.id}>
+                  <Picto id={factice ? null : e.picto} />
                   <span>
                     <Sq>{e.name}</Sq>
+                    {e.why && ' '}
+                    {e.why && (
+                      <small>
+                        <Sq>{e.why}</Sq>
+                      </small>
+                    )}
                   </span>{' '}
                   {e.last ? (
                     <b>
@@ -218,10 +245,12 @@ export function SuggestedWorkout({ local, onAccept, onFree, freeLabel, starting,
           ) : (
             <p className="nouveau">Aucun exercice&nbsp;: tu les ajoutes pendant la séance.</p>
           )}
+          {count === 6 && exercises.length > 0 && <p className="programme__note">Au-delà de 6, ajoute tes machines pendant la séance.</p>}
         </section>
       )}
       {/* Sans proposition gardée, le gabarit n'a pas le bon nombre de lignes : la dernière séance attend la vraie. */}
       {local && (!factice || gabarit !== SUGGESTION_FACTICE) && after}
+      </DepartPanneau>
       <Bas
         action={
           split && (

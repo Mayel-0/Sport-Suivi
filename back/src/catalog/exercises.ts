@@ -3,6 +3,8 @@ import type { Db } from '../db/client.js';
 import { exerciseMuscles, exercisePortions, exercises, muscleGroups, sets, workoutExercises, workouts } from '../db/schema.js';
 import { isBetter, type StatSet } from '../workouts/stats.js';
 import { equipmentName, PORTIONS, type EquipmentCode, type MuscleSlug, type PortionSlug } from './reference.js';
+import { COMMON_SOURCES } from '../workouts/places.js';
+import { pictoOf, type PictoId } from './pictos.js';
 import { searchText, searchWords } from './search.js';
 
 export interface Muscle {
@@ -23,6 +25,8 @@ export interface Exercise {
   secondaryMuscles: Muscle[];
   /** Faisceaux (épaule avant…), seulement pour les exercices revus ; vide sinon. */
   portions: Portion[];
+  /** Pictogramme de Léa (catalog/pictos.ts), null = repli neutre. */
+  picto: PictoId | null;
 }
 
 export interface Portion {
@@ -38,7 +42,8 @@ export interface ExerciseListItem extends Exercise {
 
 export interface ExerciseFilters {
   q?: string;
-  muscle?: MuscleSlug;
+  /** Un ou plusieurs muscles principaux (l'un d'eux suffit). */
+  muscle?: MuscleSlug | MuscleSlug[];
   equipment?: EquipmentCode;
   limit: number;
   offset: number;
@@ -63,6 +68,7 @@ const exerciseColumns = {
   equipment: exercises.equipment,
   kind: exercises.kind,
   ownerId: exercises.ownerId,
+  sourceId: exercises.sourceId,
 };
 interface ExerciseRow {
   id: number;
@@ -72,6 +78,7 @@ interface ExerciseRow {
   equipment: string | null;
   kind: 'weighted' | 'bodyweight';
   ownerId: string | null;
+  sourceId: string | null;
 }
 
 /** Muscles de plusieurs exercices en une requête (pas de N+1). */
@@ -120,10 +127,12 @@ async function withMuscles(db: Db, rows: ExerciseRow[]): Promise<Exercise[]> {
     primaryMuscles: muscles.get(r.id)!.primary,
     secondaryMuscles: muscles.get(r.id)!.secondary,
     portions: portions.get(r.id)!,
+    picto: pictoOf(r.sourceId),
   }));
 }
 
-const hasPrimaryMuscle = (db: Db, slug: MuscleSlug) =>
+/** Au moins un de ces muscles en principal (filtre « Dos » = grand dorsal, trapèzes, lombaires). */
+const hasPrimaryMuscle = (db: Db, slugs: MuscleSlug[]) =>
   exists(
     db
       .select({ one: sql`1` })
@@ -133,7 +142,7 @@ const hasPrimaryMuscle = (db: Db, slug: MuscleSlug) =>
         and(
           eq(exerciseMuscles.exerciseId, exercises.id),
           eq(exerciseMuscles.role, 'primary'),
-          eq(muscleGroups.slug, slug),
+          inArray(muscleGroups.slug, slugs),
         ),
       ),
   );
@@ -183,13 +192,13 @@ export async function lastPerformances(db: Db, userId: string, rows: { id: numbe
 
 /**
  * Recherche paginée. Ordre : exercices déjà faits par le compte, puis machines perso, puis
- * exercices traduits, puis noms anglais ; alphabétique dans chaque bloc. Le filtre muscle porte
+ * exercices courants (workouts/places.ts), puis exercices traduits, puis noms anglais ; alphabétique dans chaque bloc. Le filtre muscle porte
  * sur le muscle principal.
  */
 export async function listExercises(db: Db, userId: string, filters: ExerciseFilters): Promise<{ items: ExerciseListItem[]; total: number }> {
   const conditions: (SQL | undefined)[] = [
     visibleTo(userId),
-    filters.muscle && hasPrimaryMuscle(db, filters.muscle),
+    filters.muscle && hasPrimaryMuscle(db, [filters.muscle].flat()),
     filters.equipment && eq(exercises.equipment, filters.equipment),
     ...searchWords(filters.q ?? '').map((word) => like(exercises.search, `%${word}%`)),
   ];
@@ -202,6 +211,8 @@ export async function listExercises(db: Db, userId: string, filters: ExerciseFil
       .orderBy(
         desc(countedSetOf(userId)),
         asc(sql`${exercises.ownerId} is null`),
+        // Exercices courants (places de la proposition) avant le reste du catalogue.
+        sql`array_position(array[${sql.join(COMMON_SOURCES.map((id) => sql`${id}`), sql`, `)}]::text[], ${exercises.sourceId}) asc nulls last`,
         asc(sql`${exercises.nameFr} is null`),
         asc(displayName),
         asc(exercises.id),

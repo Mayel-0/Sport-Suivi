@@ -96,6 +96,12 @@ export function SetForm({ exercise, children }: SetFormProps) {
           <Reglage unite={bodyweight ? 'lest' : 'kg'} valeur={weight} onChange={setWeight} decritPar={lastTime ? `${id}-avant` : undefined} />
           <Reglage unite="reps" valeur={reps} onChange={setReps} decritPar={lastTime ? `${id}-avant` : undefined} />
         </div>
+        {exercise.target && rank === 1 && !isWarmup && (
+          <p className="saisie__avant">
+            Visé&nbsp;: <b>{formatSet(exercise.target, exercise.kind)}</b>
+            {exercise.target.change === 'pareil' ? ', comme la dernière fois' : `, ${exercise.target.change}`}
+          </p>
+        )}
         {lastTime && (
           <p className="saisie__avant" id={`${id}-avant`}>
             {title} la dernière fois&nbsp;: <b>{formatSet(lastTime, exercise.kind)}</b>

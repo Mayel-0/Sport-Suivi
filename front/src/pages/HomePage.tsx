@@ -5,7 +5,11 @@ import { apiGet, type Suggestion, type WorkoutPage } from '../api';
 import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
 import { Sq, useModeSquelette, ZoneSquelette } from '../ui/Squelette';
-import { finishWorkout, startSuggestedWorkout, startWorkout } from '../workout/actions';
+import { finishWorkout, rememberDepartMode, startSavedWorkout, startSuggestedWorkout, startWorkout } from '../workout/actions';
+import { MesSeances } from '../workout/MesSeances';
+import type { RefaireChoix } from '../workout/refaire';
+import type { SavedWorkout } from '../api';
+import { DepartOnglets, PersoDepart, type DepartMode } from '../workout/Depart';
 import { formatDay, formatSet } from '../workout/format';
 import type { LocalWorkout } from '../workout/store';
 import { SuggestedWorkout } from '../workout/SuggestedWorkout';
@@ -107,13 +111,15 @@ function SuggestionHome({ local }: { local: ReturnType<typeof useLocalState> }) 
   const [starting, setStarting] = useState(false);
   const startingNow = useRef(false); // un double appui arrive avant le nouveau rendu
   const [startFailed, setStartFailed] = useState(false);
-  const start = async (exercises?: Suggestion['exercises'], split?: NonNullable<Suggestion['split']>) => {
+  const start = (exercises?: Suggestion['exercises'], split?: { name: string; muscles: readonly string[] }) =>
+    launch(() => (exercises ? startSuggestedWorkout(exercises, split) : startWorkout(split)));
+  const launch = async (begin: () => Promise<{ id: string }>) => {
     if (startingNow.current) return; // double appui : une seule séance
     startingNow.current = true;
     setStarting(true);
     setStartFailed(false);
     try {
-      const workout = exercises ? await startSuggestedWorkout(exercises, split) : await startWorkout();
+      const workout = await begin();
       navigate(`/seance/${workout.id}`);
     } catch {
       setStartFailed(true); // écriture sur le téléphone refusée : rien n'a démarré
@@ -123,34 +129,62 @@ function SuggestionHome({ local }: { local: ReturnType<typeof useLocalState> }) 
     }
   };
 
+  const mode: DepartMode = local?.departMode ?? 'proposee';
+  const onglets = <DepartOnglets value={mode} onChange={(m) => void rememberDepartMode(m)} />;
+  const avant = (
+    <>
+      {serverActive && (
+        <div className="pause">
+          <p>Séance du {startTime(serverActive.startedAt)} pas terminée.</p>
+          <Link className="btn" to={`/seance/${serverActive.id}`}>
+            Reprendre cette séance
+          </Link>
+        </div>
+      )}
+      {startFailed && (
+        <div className="accueil__alerte">
+          <Alerte bloc>Séance non démarrée&nbsp;: le téléphone n’a pas pu l’enregistrer. Réessaie.</Alerte>
+        </div>
+      )}
+    </>
+  );
+
   return (
     <div className="ecran-accueil">
-      <SuggestedWorkout
-        local={local}
-        starting={starting}
-        freeLabel={serverActive ? 'Commencer une nouvelle séance' : 'Commencer une séance'}
-        onAccept={(exercises, split) => void start(exercises, split)}
-        onFree={() => void start()}
-        after={<LastWorkout />}
-        attendre={active.isLoading} // hors ligne la requête est en pause : isLoading reste faux
-      >
-        {serverActive && (
-          <div className="pause">
-            <p>Séance du {startTime(serverActive.startedAt)} pas terminée.</p>
-            <Link className="btn" to={`/seance/${serverActive.id}`}>
-              Reprendre cette séance
-            </Link>
-          </div>
-        )}
-        {startFailed && (
-          <div className="accueil__alerte">
-            <Alerte bloc>Séance non démarrée&nbsp;: le téléphone n’a pas pu l’enregistrer. Réessaie.</Alerte>
-          </div>
-        )}
-      </SuggestedWorkout>
+      {mode === 'mes' && local ? (
+        <MesSeances
+          local={local}
+          onglets={onglets}
+          mode={mode}
+          starting={starting}
+          onStart={(saved: SavedWorkout, choix: RefaireChoix) => void launch(() => startSavedWorkout(saved, choix))}
+        >
+          {avant}
+        </MesSeances>
+      ) : mode === 'perso' ? (
+        <PersoDepart onglets={onglets} mode={mode} starting={starting} onStart={() => void start([], PERSO)} after={<LastWorkout />}>
+          {avant}
+        </PersoDepart>
+      ) : (
+        <SuggestedWorkout
+          local={local}
+          starting={starting}
+          freeLabel={serverActive ? 'Commencer une nouvelle séance' : 'Commencer une séance'}
+          onAccept={(exercises, split) => void start(exercises, split)}
+          onFree={() => void start()}
+          after={<LastWorkout />}
+          attendre={active.isLoading} // hors ligne la requête est en pause : isLoading reste faux
+          onglets={onglets}
+        >
+          {avant}
+        </SuggestedWorkout>
+      )}
     </div>
   );
 }
+
+/** Séance perso : nommée, sans muscle à colorer, aucune machine insérée. */
+const PERSO = { name: 'Séance perso', muscles: [] };
 
 /** Dernière séance terminée. Rien d'affiché hors ligne : pas de chiffre inventé. */
 function LastWorkout() {

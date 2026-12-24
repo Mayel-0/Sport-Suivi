@@ -60,7 +60,7 @@ describe.skipIf(!testDbUrl)('proposition de séance', () => {
 
     const legs = await suggestion(mael, '?group=legs');
     expect(legs).toMatchObject({ status: 'suggested', split: { slug: 'legs', name: 'Jambes', muscles: expect.arrayContaining(['quads', 'glutes']) } });
-    expect(legs.exercises).toEqual([{ id: ids.presse, name: expect.any(String), kind: 'weighted', alreadyDone: false, last: null }]);
+    expect(legs.exercises).toEqual([{ id: ids.presse, name: expect.any(String), kind: 'weighted', alreadyDone: false, last: null, picto: 'presse-cuisses', why: 'Quadriceps' }]);
   });
 
   it('après une séance pecs, propose un autre groupe et dit pourquoi', async () => {
