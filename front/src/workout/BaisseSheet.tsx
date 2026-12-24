@@ -4,6 +4,7 @@ import { Feuille } from '../ui/Feuille';
 import { setDrops } from './actions';
 import { dernierPalier, proposerBaisse } from './degressif';
 import { formatSerie } from './format';
+import { cranDe } from './proposition';
 import { sameSetLastTime } from './records';
 import { ecrireNombre, Reglage } from './Reglage';
 import { validSet } from './SetForm';
@@ -26,7 +27,7 @@ export function BaisseSheet({ exercise, set, rank, onClose }: BaisseSheetProps) 
   const bodyweight = exercise.kind === 'bodyweight';
   const drops = set.drops ?? [];
   const avant = sameSetLastTime(exercise, rank)?.drops?.[drops.length];
-  const propose = proposerBaisse(set, exercise.kind, exercise.previous?.stepKg, avant);
+  const propose = proposerBaisse(set, exercise.kind, cranDe(exercise), avant);
   const [weight, setWeight] = useState(propose.weightKg != null ? ecrireNombre(propose.weightKg) : '');
   const [reps, setReps] = useState(propose.reps != null ? String(propose.reps) : '');
   const [failed, setFailed] = useState(false);

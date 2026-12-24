@@ -12,6 +12,7 @@ import { Trame } from '../ui/Trame';
 import { addExercise, startWorkout } from '../workout/actions';
 import { formatDay, formatKg, formatSet } from '../workout/format';
 import { MarqueOr } from '../ui/Etoiles';
+import { CranMachine } from './CranMachine';
 import { isBetter } from '../workout/records';
 import { useLocalState } from '../workout/useLocalState';
 import { NOM_COURT } from '../muscles';
@@ -184,6 +185,7 @@ function Fiche({ exercise, enAttente = false }: { exercise: Exercise; enAttente?
           <Sq>{[exercise.equipmentName, exercise.isCustom && 'ma machine'].filter(Boolean).join(' · ')}</Sq>
         </ZoneSquelette>
       </p>
+      {!perfEnAttente && stats.data && exercise.kind === 'weighted' && <CranMachine exerciseId={exercise.id} stats={stats.data} />}
       {perfEnAttente ? (
         <Historique key="historique-gabarit" stats={STATS_FACTICES} exercise={exercise} mode={modePerf} />
       ) : (

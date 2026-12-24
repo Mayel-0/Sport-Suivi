@@ -64,7 +64,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 
 export const apiGet = <T>(path: string) => apiFetch<T>(path);
 
-const withBody = (method: 'POST' | 'PATCH' | 'DELETE', body?: unknown): RequestInit => ({
+const withBody = (method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', body?: unknown): RequestInit => ({
   method,
   headers: { 'Content-Type': 'application/json' },
   body: body === undefined ? undefined : JSON.stringify(body),
@@ -72,6 +72,7 @@ const withBody = (method: 'POST' | 'PATCH' | 'DELETE', body?: unknown): RequestI
 
 export const apiPost = <T>(path: string, body?: unknown) => apiFetch<T>(path, withBody('POST', body));
 export const apiPatch = <T>(path: string, body: unknown) => apiFetch<T>(path, withBody('PATCH', body));
+export const apiPut = <T>(path: string, body: unknown) => apiFetch<T>(path, withBody('PUT', body));
 export const apiDelete = <T>(path: string, body?: unknown) => apiFetch<T>(path, withBody('DELETE', body));
 
 export interface Health {
@@ -171,6 +172,8 @@ export interface ExerciseStats {
   history: WorkoutPerformance[];
   /** Cran de la machine (plus petit écart entre deux charges saisies) ; absent des stats gardées avant. */
   stepKg?: number | null;
+  /** Cran réglé sur la fiche (null = pas réglé) ; stepKg le reprend, sinon l'historique. */
+  incrementKg?: number | null;
   /** Type de séries de la dernière fois sur la machine (null = rien choisi). */
   setScheme?: SetScheme | null;
   /** Muscles de la machine (codes) : le bilan les colore, même hors ligne. */

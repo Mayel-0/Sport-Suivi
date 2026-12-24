@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
 import { addSet } from './actions';
@@ -129,6 +130,12 @@ export function SetForm({ exercise, children, scheme, onChangerType }: SetFormPr
         {proposition.raison && !isWarmup && defaults && (
           <p className="saisie__avant">
             Proposé&nbsp;: <b>{formatSet(defaults, exercise.kind)}</b>, {proposition.raison}.
+            {proposition.cranInconnu && (
+              <>
+                {' '}
+                <Link to={`/exercices/${exercise.exerciseId}`}>Régler le cran sur la fiche</Link>
+              </>
+            )}
           </p>
         )}
         {proposition.reglage && !isWarmup && <p className="saisie__avant">{proposition.reglage}</p>}

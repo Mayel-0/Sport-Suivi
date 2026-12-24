@@ -189,6 +189,25 @@ describe('fiche machine', () => {
     expect(past.getByRole('link', { name: '15 déc.' })).toHaveAttribute('href', '/historique/w-2026-12-15');
   });
 
+  it('« Cran de la machine » : facultatif, appris de l’historique tant qu’il n’est pas réglé, puis enregistré', async () => {
+    const stats = { last: null, pr: null, e1rm: null, history: [], stepKg: 5, incrementKg: null };
+    const fetchMock = loggedIn({
+      'GET /api/exercises/7': { status: 200, body: PRESSE },
+      'GET /api/exercises/7/stats': { status: 200, body: stats },
+      'PUT /api/exercises/7/increment': { status: 200, body: { exerciseId: 7, incrementKg: 2.5 } },
+    });
+    renderAt('/exercices/7');
+    const cran = within(await screen.findByRole('form', { name: 'Cran de la machine' }));
+    expect(cran.getByText(/Appris de tes séances\s: 5 kg\./)).toBeInTheDocument();
+    fireEvent.change(cran.getByLabelText('kg'), { target: { value: '0' } });
+    expect(cran.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    fireEvent.change(cran.getByLabelText('kg'), { target: { value: '2,5' } });
+    fireEvent.click(cran.getByRole('button', { name: 'Enregistrer' }));
+    expect(await cran.findByText('Cran enregistré.')).toBeInTheDocument();
+    const put = fetchMock.mock.calls.find(([url, init]) => url === '/api/exercises/7/increment' && init?.method === 'PUT');
+    expect(JSON.parse(String(put![1]!.body))).toEqual({ incrementKg: 2.5 });
+  });
+
   it('« Ajouter à la séance » commence une séance avec l’exercice, puis le retrouve', async () => {
     loggedIn({ 'GET /api/exercises/7': { status: 200, body: PRESSE } });
     const router = renderAt('/exercices/7');

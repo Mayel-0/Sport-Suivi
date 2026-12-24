@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { ApiError, apiGet, loadErrorText, type Workout } from '../api';
 import { useExerciseStats } from '../catalog';
 import { Bas } from '../ui/Bas';
@@ -20,7 +20,7 @@ import { formatDay, formatSerie, formatSet, totalReps } from '../workout/format'
 import { latestRecord, objectifAtteint, prSetIds } from '../workout/records';
 import { SetForm } from '../workout/SetForm';
 import { SetSheet } from '../workout/SetSheet';
-import type { LocalExercise, LocalState, LocalWorkout } from '../workout/store';
+import type { LocalExercise, LocalSet, LocalState, LocalWorkout } from '../workout/store';
 import { SyncStatus } from '../workout/SyncStatus';
 import { TypeSeries } from '../workout/TypeSeries';
 import { useLocalState } from '../workout/useLocalState';
@@ -40,8 +40,14 @@ export function WorkoutPage() {
 
   if (!local) return <ChargementSeance />;
   if (local.active && local.active.id === id) return <ActiveWorkout workout={local.active} local={local} />;
-  return <OtherWorkout id={id!} hasActive={local.active !== null} />;
+  // Terminée ou supprimée sur ce téléphone, envoi peut-être encore en file : jamais reprise depuis le serveur.
+  if (local.bilan?.workout.id === id) return <Navigate to={`/seance/${id}/bilan`} replace />;
+  return <OtherWorkout id={id!} hasActive={local.active !== null} closing={closingHere(local, id!)} />;
 }
+
+/** Fin ou suppression de cette séance encore en file d'envoi : le serveur la croit ouverte. */
+const closingHere = (state: LocalState, id: string) =>
+  state.outbox.some((o) => o.path === `/workouts/${id}` && (o.method === 'DELETE' || (o.method === 'PATCH' && 'finishedAt' in ((o.body as object) ?? {}))));
 
 /** Exercice ouvert par défaut : le dernier où une série a été faite, sinon le premier. */
 const startIndex = (workout: LocalWorkout) => Math.max(0, workout.exercises.findLastIndex((e) => e.sets.length > 0));
@@ -259,6 +265,8 @@ function ExerciseBlock({ exercise, pending, onEditSet, onBaisser, children }: Ex
   const withPrevious = { ...exercise, previous: exercise.previous ?? stats.data };
   const prs = prSetIds(withPrevious);
   const record = latestRecord(withPrevious);
+  // PR battu plus tôt dans la séance : la case PR du haut le montre (en doré) ; corrigé ou supprimé, elle revient.
+  const recordDuJour = exercise.sets.filter((s) => prs.has(s.id)).at(-1);
   // Cible de « Refaire » atteinte : doré aussi, tant qu'aucun PR ne tombe sur la machine.
   const objectif = record || prs.size ? null : objectifAtteint(withPrevious);
   // Séries déjà là à l'ouverture (retour sur l'écran, reprise) : elles ne rejouent pas leur animation.
@@ -303,7 +311,7 @@ function ExerciseBlock({ exercise, pending, onEditSet, onBaisser, children }: Ex
           {neuve(objectif.id) && <Etoiles />}
         </section>
       ) : (
-        <Reperes exercise={withPrevious} loading={stats.isPending} />
+        <Reperes exercise={withPrevious} loading={stats.isPending} record={recordDuJour} />
       )}
       <p role="status" className="visuellement-cache">
         {record ? `Nouveau PR : ${formatSet(record.set, exercise.kind)}` : objectif ? `Objectif atteint : ${formatSet(objectif, exercise.kind)}` : ''}
@@ -334,7 +342,7 @@ function ExerciseBlock({ exercise, pending, onEditSet, onBaisser, children }: Ex
                     onClick={() => onEditSet(set.id)}
                     aria-label={`Corriger ${name}, ${formatSerie(set, exercise.kind)}${set.drops?.length ? `, ${totalReps(set)} répétitions en tout` : ''}`}
                   >
-                    <span>{formatSerie(set, exercise.kind)}</span>
+                    <span>{formatSerie(set, exercise.kind)}</span>{' '}
                     {isPr ? (
                       <MarqueOr neuve={neuve(set.id)}>PR</MarqueOr>
                     ) : isObjectif ? (
@@ -378,8 +386,8 @@ function ExerciseBlock({ exercise, pending, onEditSet, onBaisser, children }: Ex
   );
 }
 
-/** Dernière fois et PR en deux blocs, comme la fiche. */
-function Reperes({ exercise, loading }: { exercise: LocalExercise; loading: boolean }) {
+/** Dernière fois et PR en deux blocs, comme la fiche. `record` : PR battu pendant la séance. */
+function Reperes({ exercise, loading, record }: { exercise: LocalExercise; loading: boolean; record?: LocalSet }) {
   const { previous } = exercise;
   const mode = useModeSquelette(!previous && loading);
   // Pendant la lecture : une barre à la taille d'une série, annoncée une fois pour les deux blocs.
@@ -392,10 +400,19 @@ function Reperes({ exercise, loading }: { exercise: LocalExercise; loading: bool
         <h2>Dernière fois</h2>
         <p className={previous?.last ? undefined : 'repere__vide'}>{previous?.last ? formatSet(previous.last.best, exercise.kind) : empty}</p>
       </div>
-      <div className="repere repere--pr">
-        <h2>PR</h2>
-        <p className={previous?.pr ? undefined : 'repere__vide'}>{previous?.pr ? formatSet(previous.pr, exercise.kind) : empty}</p>
-      </div>
+      {record ? (
+        <div className="repere repere--pr or">
+          <h2>
+            PR<span className="visuellement-cache">, battu pendant la séance</span>
+          </h2>
+          <p>{formatSet(record, exercise.kind)}</p>
+        </div>
+      ) : (
+        <div className="repere repere--pr">
+          <h2>PR</h2>
+          <p className={previous?.pr ? undefined : 'repere__vide'}>{previous?.pr ? formatSet(previous.pr, exercise.kind) : empty}</p>
+        </div>
+      )}
     </section>
     </ZoneSquelette>
   );
@@ -433,14 +450,14 @@ function SimpleScreen({ title, text, status = false, children }: { title: string
 }
 
 /** Lien vers une séance qui n'est pas celle en cours sur ce téléphone. */
-function OtherWorkout({ id, hasActive }: { id: string; hasActive: boolean }) {
+function OtherWorkout({ id, hasActive, closing }: { id: string; hasActive: boolean; closing: boolean }) {
   const query = useQuery({
     queryKey: ['workout', id],
     queryFn: () => apiGet<Workout>(`/workouts/${id}`),
     retry: (count, err) => !(err instanceof ApiError && err.status === 404) && count < 1,
   });
 
-  const canResume = !hasActive && query.data && !query.data.finishedAt;
+  const canResume = !hasActive && !closing && query.data && !query.data.finishedAt;
   // Sans effet si une séance est déjà en cours sur le téléphone : rejouer est sans danger.
   useEffect(() => {
     if (canResume) void resumeServerWorkout(query.data);
@@ -466,7 +483,7 @@ function OtherWorkout({ id, hasActive }: { id: string; hasActive: boolean }) {
     );
   }
   return (
-    <SimpleScreen title="Séance" text={query.data.finishedAt ? 'Cette séance est terminée.' : 'Une autre séance est déjà en cours sur ce téléphone.'}>
+    <SimpleScreen title="Séance" text={query.data.finishedAt || closing ? 'Cette séance est terminée.' : 'Une autre séance est déjà en cours sur ce téléphone.'}>
       {back}
     </SimpleScreen>
   );

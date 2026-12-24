@@ -86,7 +86,7 @@ function BilanSeance({ workout, finishedAt, savedId }: { workout: LocalWorkout; 
                 <span>
                   {t.machine}
                   {t.type === 'objectif' && <small> objectif atteint</small>}
-                </span>
+                </span>{' '}
                 <b>{t.valeur}</b>
               </li>
             ))}
@@ -130,9 +130,8 @@ function Muscles({ bilan }: { bilan: Bilan }) {
             <li key={m.slug}>
               <i className={`teinte teinte--${m.niveau}`} />
               <span>
-                {m.nom}
-                <small>{detailMuscle(m)}</small>
-              </span>
+                {m.nom} <small>{detailMuscle(m)}</small>
+              </span>{' '}
               <b>{String(m.score).replace('.', ',')}</b>
             </li>
           ))}
@@ -140,9 +139,8 @@ function Muscles({ bilan }: { bilan: Bilan }) {
             <li className="oublie">
               <i className="teinte teinte--0" />
               <span>
-                Pas travaillés
-                <small>{bilan.oublies.join(', ')}</small>
-              </span>
+                Pas travaillés <small>{bilan.oublies.join(', ')}</small>
+              </span>{' '}
               <b>0</b>
             </li>
           )}

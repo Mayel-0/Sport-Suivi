@@ -145,17 +145,19 @@ function Mois({ vide }: { vide: boolean }) {
     queryKey: ['workouts', 'month', debut.toISOString()],
     queryFn: () => apiGet<WorkoutPage>(`/workouts?from=${encodeURIComponent(debut.toISOString())}&limit=${MONTH_MAX}`),
   });
+  // Points par jour, mais le compte est celui des séances : deux séances le même jour font 2.
+  const duMois = (data?.items ?? []).filter((w) => new Date(w.startedAt).getMonth() === debut.getMonth());
   const parJour = new Map<number, boolean>();
-  for (const w of data?.items ?? []) {
-    const d = new Date(w.startedAt);
-    if (d.getMonth() === debut.getMonth()) parJour.set(d.getDate(), (parJour.get(d.getDate()) ?? false) || w.hasPr);
+  for (const w of duMois) {
+    const jour = new Date(w.startedAt).getDate();
+    parJour.set(jour, (parJour.get(jour) ?? false) || w.hasPr);
   }
   const jours = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const avant = (debut.getDay() + 6) % 7; // lundi en premier
   const nom = debut.toLocaleDateString('fr-FR', { month: 'long' });
   const titre = nom.charAt(0).toUpperCase() + nom.slice(1);
-  const n = parJour.size;
-  const prs = [...parJour.values()].filter(Boolean).length;
+  const n = duMois.length;
+  const prs = duMois.filter((w) => w.hasPr).length;
   const derniere = n ? Math.max(...parJour.keys()) : null;
   const mode = useModeSquelette(isPending);
   const resume = !data

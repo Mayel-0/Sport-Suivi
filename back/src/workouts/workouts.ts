@@ -4,6 +4,7 @@ import type { Db } from '../db/client.js';
 import { exercises, sets, workoutExercises, workouts, type SET_SCHEMES, type SetDrop } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { computeStats, type ExerciseKind, type ExerciseStats } from './stats.js';
+import { incrementsOf } from './increments.js';
 import { ownSavedId, stepsOf } from './saved.js';
 import { summarizeWorkouts } from './summary.js';
 
@@ -302,10 +303,11 @@ export async function deleteSet(db: Db, userId: string, id: string) {
 
 /** Dernière fois, PR et historique, sur les séries validées hors échauffement des séances terminées. */
 /**
- * `stepKg` : cran de la machine (plus petit écart entre deux charges saisies), null sans historique.
+ * `stepKg` : cran de la machine (réglé sur la fiche, sinon plus petit écart entre deux charges saisies), null sinon.
+ * `incrementKg` : cran réglé sur la fiche seulement.
  * `setScheme` : type de séries de la dernière fois sur la machine, null si rien n'avait été choisi.
  */
-export async function exerciseStats(db: Db, userId: string, exerciseId: number): Promise<ExerciseStats & { stepKg: number | null; setScheme: SetScheme | null; muscles: { primary: string[]; secondary: string[] } }> {
+export async function exerciseStats(db: Db, userId: string, exerciseId: number): Promise<ExerciseStats & { stepKg: number | null; incrementKg: number | null; setScheme: SetScheme | null; muscles: { primary: string[]; secondary: string[] } }> {
   const exercise = await getExercise(db, userId, exerciseId);
   if (!exercise) throw notFound('Exercice');
   const rows = await db
@@ -323,8 +325,9 @@ export async function exerciseStats(db: Db, userId: string, exerciseId: number):
       ),
     )
     .orderBy(asc(workouts.startedAt), asc(workoutExercises.position), asc(sets.position));
-  const [steps, [lastScheme]] = await Promise.all([
+  const [steps, increments, [lastScheme]] = await Promise.all([
     stepsOf(db, userId, [exerciseId]),
+    incrementsOf(db, userId, [exerciseId]),
     // Type de séries de la dernière séance terminée sur la machine : le dernier choix est repris (null = aucun).
     db
       .select({ setScheme: workoutExercises.setScheme })
@@ -337,6 +340,8 @@ export async function exerciseStats(db: Db, userId: string, exerciseId: number):
   return {
     ...computeStats(exercise.kind, rows, HISTORY_LIMIT),
     stepKg: steps.get(exerciseId) ?? null,
+    // Cran réglé sur la fiche (null = pas réglé) : il passe avant celui appris pendant la séance.
+    incrementKg: increments.get(exerciseId) ?? null,
     setScheme: lastScheme?.setScheme ?? null,
     // Gardés avec la séance sur le téléphone : le bilan colore le corps même sans réseau.
     muscles: { primary: exercise.primaryMuscles.map((m) => m.slug), secondary: exercise.secondaryMuscles.map((m) => m.slug) },

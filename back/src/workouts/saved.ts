@@ -4,6 +4,7 @@ import { pictoOf, type PictoId } from '../catalog/pictos.js';
 import type { Db } from '../db/client.js';
 import { exercises, savedWorkoutExercises, savedWorkouts, sets, workoutExercises, workouts } from '../db/schema.js';
 import { HttpError } from '../errors.js';
+import { incrementsOf } from './increments.js';
 import type { StatSet } from './stats.js';
 
 /**
@@ -28,7 +29,7 @@ export interface SavedExercise {
   picto: PictoId | null;
   /** Meilleure série de la dernière séance terminée sur cette machine. */
   last: StatSet | null;
-  /** Plus petit écart entre deux charges saisies sur cette machine (cran, R2 du guide) ; null sans historique. */
+  /** Cran réglé sur la fiche, sinon plus petit écart entre deux charges saisies (R2 du guide) ; null sans les deux. */
   stepKg: number | null;
 }
 export interface SavedWorkout {
@@ -114,8 +115,16 @@ export async function ownSavedId(db: Executor, userId: string, id: string | unde
   return id && (await ownSaved(db, userId, id)) ? id : null;
 }
 
-/** Cran par machine : plus petit écart entre deux charges différentes déjà saisies (une requête). */
+/**
+ * Cran par machine : celui réglé sur la fiche, sinon le plus petit écart entre deux charges
+ * différentes déjà saisies (deux requêtes).
+ */
 export async function stepsOf(db: Executor, userId: string, ids: number[]): Promise<Map<number, number>> {
+  const [history, settings] = await Promise.all([historySteps(db, userId, ids), incrementsOf(db, userId, ids)]);
+  return new Map([...history, ...settings]);
+}
+
+async function historySteps(db: Executor, userId: string, ids: number[]): Promise<Map<number, number>> {
   if (!ids.length) return new Map();
   const rows = await db.execute<{ exercise_id: number; step: string }>(sql`
     with charges as (

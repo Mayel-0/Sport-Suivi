@@ -77,3 +77,12 @@
     .touche { margin-bottom: 12px; }
   }
 }
+
+// Cran de la machine (MAEL-478) : réglage facultatif, discret, sous les performances.
+.ecran-fiche .cran { padding: 16px 16px 0; display: grid; gap: 6px; }
+.ecran-fiche .cran h2 { font: 600 1.25rem/1.2 var(--f-chiffres); }
+.ecran-fiche .cran__aide { color: var(--c-encre-2); }
+.ecran-fiche .cran__ligne { display: grid; grid-template-columns: auto minmax(0, 7rem) auto; align-items: center; gap: 10px; }
+.ecran-fiche .cran__ligne label { color: var(--c-encre-2); font-weight: 500; }
+.ecran-fiche .cran__ligne input { min-height: 48px; padding: 0 10px; border: 1px solid var(--c-filet); border-radius: 8px; background: var(--c-surface); color: var(--c-encre); font: 600 1.25rem/1 var(--f-chiffres); text-align: center; }
+.ecran-fiche .cran__ligne .btn { width: auto; min-height: 48px; padding: 0 16px; }

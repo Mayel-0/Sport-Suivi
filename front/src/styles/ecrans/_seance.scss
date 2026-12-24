@@ -24,6 +24,9 @@
   .repere p.repere__vide { font: 500 1.0625rem/1.6 var(--f-texte); }
   .repere--derniere { background: var(--c-surface-2); }
   .repere--pr { background: var(--c-rouge-fonce); color: var(--c-sur-rouge); }
+  // PR battu pendant la séance : la case PR montre le nouveau record, en doré.
+  .repere--pr.or { background: var(--c-or-fond); color: var(--c-or-texte); }
+  .repere--pr.or p { color: var(--c-or); }
 
   // PR battu : aplat rouge pleine largeur qui se dissout en trame, à la place des repères.
   // PR battu (maquette v5, « pr ») : bloc sombre, chiffres dorés, étoiles. Remplace les repères.
@@ -31,7 +34,8 @@
   .record h2 { display: flex; align-items: center; gap: 6px; font: 600 1.0625rem/1.2 var(--f-texte); color: var(--c-or); }
   .record h2 .ico { width: 16px; height: 16px; fill: currentColor; stroke: none; }
   .record__ancien { margin-top: 2px; font-weight: 500; }
-  .serie--or { margin: 4px -8px; padding: 0 8px; width: calc(100% + 16px); border-radius: 6px; background: var(--c-or-fond); color: var(--c-or); }
+  // Série PR : même bord gauche que les autres lignes, le fond doré reste dans la colonne (jamais collé au bord).
+  .serie--or { margin: 4px 0; padding: 0 8px; border-radius: 6px; background: var(--c-or-fond); color: var(--c-or); }
   .serie--or .tag { color: var(--c-or-texte); }
 
   .series { padding: 14px 16px 0; }

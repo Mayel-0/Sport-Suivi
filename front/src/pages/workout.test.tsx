@@ -293,6 +293,8 @@ describe('type de séries', () => {
     server.extra['/exercises/7/stats'] = { ...STATS, stepKg: 2.5 };
     const block = within(await startAndAddPecDeck());
     fireEvent.click(await block.findByRole('button', { name: 'Progressif' }));
+    await block.findByRole('button', { name: 'Progressif', pressed: true });
+    await waitFor(async () => expect((await readState()).active!.exercises[0].previous?.stepKg).toBe(2.5));
     fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
     const next = await block.findByRole('button', { name: 'Valider 62,5 kg × 10' });
     expect(block.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Proposé\u00a0: 62,5 kg × 10, un cran de plus, 2,5\u00a0kg (progressif).')).toBeInTheDocument();
@@ -311,6 +313,58 @@ describe('type de séries', () => {
     const block = within(await startAndAddPecDeck());
     expect(await block.findByRole('button', { name: 'Dégressif', pressed: true })).toBeInTheDocument();
     await waitFor(async () => expect((await readState()).outbox.at(-1)).toMatchObject({ method: 'PATCH', body: { setScheme: 'degressif' } }));
+  });
+});
+
+describe('PR battu pendant la séance', () => {
+  it('la case PR du haut montre le nouveau record en doré, et revient si la série est supprimée', async () => {
+    fakeServer();
+    const block = within(await startAndAddPecDeck());
+    await block.findByRole('button', { name: 'Valider 60 kg × 10' });
+    fireEvent.change(block.getByLabelText('Poids (kg)'), { target: { value: '75' } });
+    fireEvent.change(block.getByLabelText('Répétitions'), { target: { value: '4' } });
+    fireEvent.click(block.getByRole('button', { name: 'Valider 75 kg × 4' }));
+    await block.findByRole('heading', { name: 'Nouveau PR' });
+    // Série suivante : le bandeau doré part, la case PR garde le nouveau record.
+    fireEvent.change(block.getByLabelText('Poids (kg)'), { target: { value: '60' } });
+    fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 4' }));
+    const pr = await block.findByRole('heading', { name: 'PR, battu pendant la séance' });
+    expect(pr.parentElement).toHaveClass('or');
+    expect(pr.parentElement).toHaveTextContent('75 kg × 4');
+
+    fireEvent.click(block.getByRole('button', { name: 'Corriger la série 1, 75 kg × 4' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer la série' }));
+    const avant = await block.findByRole('heading', { name: 'PR' });
+    expect(avant.parentElement).not.toHaveClass('or');
+    expect(avant.parentElement).toHaveTextContent('70 kg × 4');
+  });
+});
+
+describe('cran de la machine', () => {
+  it('inconnu : la phrase renvoie vers la fiche ; deux charges différentes dans la séance suffisent à l’apprendre', async () => {
+    fakeServer();
+    const block = within(await startAndAddPecDeck());
+    fireEvent.click(await block.findByRole('button', { name: 'Progressif' }));
+    await block.findByRole('button', { name: 'Progressif', pressed: true });
+    fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    expect(await block.findByRole('link', { name: 'Régler le cran sur la fiche' })).toHaveAttribute('href', '/exercices/7');
+    expect(block.getByRole('button', { name: 'Valider 60 kg × 10' })).toBeInTheDocument(); // rien n'est bloqué
+    fireEvent.change(block.getByLabelText('Poids (kg)'), { target: { value: '62,5' } });
+    fireEvent.click(block.getByRole('button', { name: 'Valider 62,5 kg × 10' }));
+    // Cran appris : 2,5 kg.
+    expect(await block.findByRole('button', { name: 'Valider 65 kg × 10' })).toBeInTheDocument();
+    expect(block.queryByRole('link', { name: 'Régler le cran sur la fiche' })).toBeNull();
+  });
+
+  it('réglé sur la fiche : il passe avant l’historique', async () => {
+    const server = fakeServer();
+    server.extra['/exercises/7/stats'] = { ...STATS, stepKg: 5, incrementKg: 1 };
+    const block = within(await startAndAddPecDeck());
+    fireEvent.click(await block.findByRole('button', { name: 'Progressif' }));
+    await block.findByRole('button', { name: 'Progressif', pressed: true });
+    await waitFor(async () => expect((await readState()).active!.exercises[0].previous?.incrementKg).toBe(1));
+    fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    expect(await block.findByRole('button', { name: 'Valider 61 kg × 10' })).toBeInTheDocument();
   });
 });
 
@@ -383,6 +437,21 @@ describe('bilan de séance', () => {
     expect(screen.getByRole('list', { name: /Nombre de machines/ }).textContent).toContain('3,5 et +');
     // Proposition indisponible : pas de complément, rien n'est imposé.
     expect(screen.queryByRole('button', { name: /complément/ })).toBeNull();
+  });
+
+  it('terminée sur le téléphone, fin encore en file : jamais reprise depuis le serveur', async () => {
+    const server = fakeServer();
+    server.extra['/exercises/7/stats'] = MUSCLES;
+    const block = within(await startAndAddPecDeck());
+    const { id } = (await readState()).active!;
+    // Le serveur n'a pas encore reçu la fin : il la croit ouverte.
+    server.extra[`/workouts/${id}`] = { id, startedAt: new Date().toISOString(), finishedAt: null, note: null, exercises: [] };
+    fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Terminer et enregistrer' }));
+    await screen.findByRole('heading', { level: 1, name: 'Séance finie' });
+    await new Promise((r) => setTimeout(r, 50));
+    expect((await readState()).active).toBeNull();
   });
 
   it('« Garder » range la séance dans Mes séances, un second appui la retire', async () => {

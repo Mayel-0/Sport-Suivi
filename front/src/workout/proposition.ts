@@ -25,14 +25,35 @@ export interface Proposition {
   values: SetValues | null;
   /** D'où vient la valeur (type de séries choisi). */
   raison?: string;
+  /** Le type demandait un cran, inconnu : la phrase renvoie vers la fiche (rien n'est bloqué). */
+  cranInconnu?: boolean;
   /** R3 : réglage conseillé, jamais appliqué tout seul. */
   reglage?: string;
   /** R4 : PR à portée, ligne discrète. */
   portee?: string;
 }
 
+/** Plus petit écart entre deux charges différentes de la séance en cours (paliers de drop set compris). */
+function ecartDuJour(sets: LocalExercise['sets']): number | null {
+  const charges = [...new Set(sets.flatMap((s) => [s.weightKg, ...(s.drops ?? []).map((d) => d.weightKg)]).filter((w): w is number => !!w && w > 0))].toSorted((a, b) => a - b);
+  const ecarts = charges.slice(1).map((w, i) => Math.round((w - charges[i]) * 100) / 100);
+  return ecarts.length ? Math.min(...ecarts) : null;
+}
+
+/**
+ * Cran de la machine : celui réglé sur la fiche, sinon le plus petit écart connu, entre l'historique
+ * et la séance en cours (deux charges différentes suffisent). null : inconnu.
+ */
+export function cranDe({ previous, sets }: LocalExercise): number | null {
+  if (previous?.incrementKg) return previous.incrementKg;
+  const connus = [previous?.stepKg, ecartDuJour(sets)].filter((c): c is number => !!c && c > 0);
+  return connus.length ? Math.min(...connus) : null;
+}
+
 const kg = (n: number) => formatKg(Math.round(n * 100) / 100).replace(' ', '\u00a0');
 const arrondi = (n: number) => Math.round(n * 100) / 100;
+
+const CRAN_INCONNU = (type: string) => `même charge, cran de la machine pas encore connu (${type})`;
 
 /** Série suivante selon le type choisi, à partir de la dernière série de travail (1er palier seulement). */
 function selonType(scheme: SetScheme, last: SetValues, kind: LocalExercise['kind'], cran: number | null): { values: SetValues; raison: string } {
@@ -41,13 +62,13 @@ function selonType(scheme: SetScheme, last: SetValues, kind: LocalExercise['kind
   if (scheme === 'constant') return { values: last, raison: 'même charge que la série d’avant (constant)' };
   if (scheme === 'progressif') {
     if (lest || w <= 0) return { values: { ...last, reps: last.reps + 1 }, raison: 'une répétition de plus (progressif)' };
-    if (!cran) return { values: last, raison: 'même charge, cran de la machine pas encore connu (progressif)' };
+    if (!cran) return { values: last, raison: CRAN_INCONNU('progressif') };
     if (cran <= w * CRAN_MAX_PART) return { values: { ...last, weightKg: arrondi(w + cran) }, raison: `un cran de plus, ${kg(cran)} (progressif)` };
     return { values: { ...last, reps: last.reps + 1 }, raison: `même charge et une répétition de plus : un cran de ${kg(cran)} dépasse 10\u00a0% de la charge (progressif)` };
   }
   // Dégressif avec repos : un cran de moins.
   if (w <= 0) return { values: last, raison: 'rien à baisser (dégressif)' };
-  if (!cran) return { values: last, raison: 'même charge, cran de la machine pas encore connu (dégressif)' };
+  if (!cran) return { values: last, raison: CRAN_INCONNU('dégressif') };
   const moins = Math.max(0, arrondi(w - cran));
   return { values: { ...last, weightKg: lest && moins === 0 ? null : moins }, raison: `un cran de moins, ${kg(cran)} (dégressif)` };
 }
@@ -84,7 +105,7 @@ function porteeR4(exercise: LocalExercise, values: SetValues, now: number): stri
 
 export function proposer(exercise: LocalExercise, scheme: SetScheme | null, now = Date.now()): Proposition {
   const last = exercise.sets.filter((s) => !s.isWarmup).at(-1);
-  const cran = exercise.previous?.stepKg ?? null;
+  const cran = cranDe(exercise);
   let values = nextSetDefaults(exercise);
   let raison: string | undefined;
   let reglage: string | undefined;
@@ -94,5 +115,6 @@ export function proposer(exercise: LocalExercise, scheme: SetScheme | null, now 
     ({ values, raison } = selonType(scheme, base, exercise.kind, cran));
     if (scheme === 'constant') reglage = reglageR3(base, cran);
   }
-  return { values, raison, reglage, portee: values ? porteeR4(exercise, values, now) : undefined };
+  const cranInconnu = !!raison && raison.startsWith('même charge, cran');
+  return { values, raison, cranInconnu, reglage, portee: values ? porteeR4(exercise, values, now) : undefined };
 }

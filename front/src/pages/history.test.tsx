@@ -90,6 +90,17 @@ describe('historique', () => {
     vi.useRealTimers();
   });
 
+  it('compte les séances, pas les jours : deux séances le même jour font 2', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T12:00:00') });
+    const from = encodeURIComponent(new Date(2026, 11, 1).toISOString());
+    const meme = { items: [summary(W2, '2026-12-20T17:00:00.000Z', '2026-12-20T18:05:00.000Z', 3, true), summary(W1, '2026-12-20T09:00:00.000Z', '2026-12-20T09:45:00.000Z', 1)], total: 2 };
+    loggedIn({ 'GET /api/workouts?limit=20&offset=0': ok(meme), [`GET /api/workouts?from=${from}&limit=100`]: ok(meme) });
+    renderAt('/historique');
+    expect(await screen.findByRole('img', { name: 'Décembre : 2 séances, dont 1 avec un PR. Dernière le 20.' })).toBeInTheDocument();
+    expect(screen.getByText('2 séances')).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
   it('sans réseau : le dit et propose de réessayer', async () => {
     loggedIn({ 'GET /api/workouts?limit=20&offset=0': 'network-error' });
     renderAt('/historique');

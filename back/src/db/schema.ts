@@ -111,6 +111,31 @@ export const exercisePortions = pgTable(
   (t) => [primaryKey({ columns: [t.exerciseId, t.portion] })],
 );
 
+/** Cran au plus : au-delà, ce n'est plus un cran de machine (même borne que les charges). */
+export const INCREMENT_MAX_KG = 100;
+
+/**
+ * Réglages d'une machine propres à un compte : le cran (plus petit écart de charge possible), réglé
+ * sur la fiche, facultatif. Il passe avant le cran déduit de l'historique (guide, décision 3).
+ */
+export const exerciseSettings = pgTable(
+  'exercise_settings',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    exerciseId: integer('exercise_id')
+      .notNull()
+      .references(() => exercises.id, { onDelete: 'cascade' }),
+    incrementKg: numeric('increment_kg', { precision: 6, scale: 2, mode: 'number' }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.exerciseId] }),
+    index('exercise_settings_exercise_idx').on(t.exerciseId),
+    check('exercise_settings_increment_positive', sql`${t.incrementKg} > 0`),
+  ],
+);
+
 /** Limites de « Mes séances » (nom affiché, machines par séance gardée). */
 export const SAVED_NAME_MAX = 60;
 export const SAVED_EXERCISES_MAX = 20;

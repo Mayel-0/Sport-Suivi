@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExerciseStats } from '../api';
-import { proposer } from './proposition';
+import { cranDe, proposer } from './proposition';
 import type { LocalExercise } from './store';
 
 const NOW = new Date('2026-12-24T18:00:00Z').getTime();
@@ -98,5 +98,22 @@ describe('R4, PR à portée', () => {
     const pr60 = stats({ pr: { weightKg: 60, reps: 8, workoutId: 'w0', date: '2026-12-20T18:00:00Z' } });
     expect(proposer(exo([[60, 8]], { previous: pr60 }), 'progressif', NOW).portee).toContain('62,5 kg × 8');
     expect(proposer(exo([[60, 7]], { previous: pr60 }), 'progressif', NOW).portee).toBeUndefined();
+  });
+});
+
+describe('cran de la machine', () => {
+  it('celui de la fiche passe avant tout', () => {
+    expect(cranDe(exo([[40, 10], [45, 10]], { previous: stats({ stepKg: 5, incrementKg: 1 }) }))).toBe(1);
+  });
+  it('sinon le plus petit entre l’historique et deux charges différentes de la séance (paliers compris)', () => {
+    expect(cranDe(exo([[40, 10], [42.5, 10]], { previous: stats({ stepKg: 5 }) }))).toBe(2.5);
+    expect(cranDe(exo([[40, 10]], { previous: stats({ stepKg: null }) }))).toBeNull();
+    const e = exo([], { previous: stats({ stepKg: null }) });
+    e.sets = [{ id: 's0', weightKg: 18, reps: 8, isWarmup: false, drops: [{ weightKg: 16, reps: 2 }] }];
+    expect(cranDe(e)).toBe(2);
+  });
+  it('inconnu : même charge, la proposition le signale', () => {
+    const p = proposer(exo([[40, 10]], { previous: stats({ stepKg: null }) }), 'progressif', NOW);
+    expect(p).toMatchObject({ values: { weightKg: 40, reps: 10 }, cranInconnu: true });
   });
 });
