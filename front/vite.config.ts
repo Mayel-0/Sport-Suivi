@@ -63,8 +63,8 @@ export default defineConfig({
       // rechargement tout seul (src/pwa/etat.ts). Enregistrement fait par l'app (virtual:pwa-register).
       registerType: 'prompt',
       injectRegister: false,
-      // Icône provisoire (« S ») : `npm run icones` régénère les PNG depuis public/icon.svg (MAEL-474).
-      includeAssets: ['icon.svg', 'icons/apple-touch-icon-180.png', 'icons/favicon-32.png'],
+      // Icône A2 de Léa (MAEL-474) : `npm run icones -w front` régénère les PNG depuis front/icones/.
+      includeAssets: ['favicon.svg', 'icons/apple-touch-icon-180.png', 'icons/favicon-32.png'],
       manifest: {
         id: '/',
         scope: '/',

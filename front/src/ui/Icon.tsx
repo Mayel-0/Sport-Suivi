@@ -1,5 +1,6 @@
 // Icônes des maquettes de Léa (trait 2 px, couleur du texte).
 const PATHS = {
+  actualiser: ['M20 12a8 8 0 1 1-2.34-5.66', 'M20 4v5h-5'],
   alerte: ['M12 3l10 18H2z', 'M12 10v5M12 18h.01'],
   attente: ['M12 8v4l3 2'],
   crayon: ['M4 20l4-1 11-11-3-3L5 16z', 'M14 7l3 3'],
