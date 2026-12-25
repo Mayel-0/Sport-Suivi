@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { refreshPack } from '../offline/pack';
 import { useId, useState, type FormEvent } from 'react';
 import { apiPut, loadErrorText, type ExerciseStats } from '../api';
 import { Alerte } from '../ui/Alerte';
@@ -28,7 +29,10 @@ export function CranMachine({ exerciseId, stats }: { exerciseId: number; stats: 
   const invalide = texte.trim() !== '' && valeur === null;
   const enregistrer = useMutation({
     mutationFn: (incrementKg: number | null) => apiPut(`/exercises/${exerciseId}/increment`, { incrementKg }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['exercise-stats', String(exerciseId)] }),
+    onSuccess: () => {
+      void refreshPack({ force: true });
+      return client.invalidateQueries({ queryKey: ['exercise-stats', String(exerciseId)] });
+    },
   });
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();

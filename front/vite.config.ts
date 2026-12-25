@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { execSync } from 'node:child_process';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -25,44 +26,79 @@ function prechargerPolice(): Plugin {
   };
 }
 
+// Version affichée dans Profil et publiée dans /version.json (vérification du réseau avant une purge).
+function commitCourt(): string {
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch {
+    return 'inconnu';
+  }
+}
+const VERSION = { commit: process.env.APP_COMMIT ?? commitCourt(), builtAt: new Date().toISOString() };
+function fichierVersion(): Plugin {
+  return {
+    name: 'fichier-version',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify(VERSION) });
+    },
+  };
+}
+
+// Couleurs actuelles (tokens de Léa) : barre d'état et écran de lancement de l'app installée.
+const THEME = '#d42219';
+const FOND = '#120f0e';
+
 export default defineConfig({
+  define: {
+    __APP_COMMIT__: JSON.stringify(VERSION.commit),
+    __APP_BUILT_AT__: JSON.stringify(VERSION.builtAt),
+  },
   plugins: [
     react(),
     prechargerPolice(),
+    fichierVersion(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // « prompt » : une nouvelle version attend le « Mettre à jour » de l'utilisateur, jamais de
+      // rechargement tout seul (src/pwa/etat.ts). Enregistrement fait par l'app (virtual:pwa-register).
+      registerType: 'prompt',
+      injectRegister: false,
+      // Icône provisoire (« S ») : `npm run icones` régénère les PNG depuis public/icon.svg (MAEL-474).
+      includeAssets: ['icon.svg', 'icons/apple-touch-icon-180.png', 'icons/favicon-32.png'],
       manifest: {
-        name: 'Sport-Suivi',
-        short_name: 'Sport',
-        lang: 'fr',
+        id: '/',
+        scope: '/',
         start_url: '/',
+        name: 'Sport-Suivi',
+        short_name: 'Sport-Suivi',
+        description: 'Suivi de musculation : dernière performance, records et prochaine séance.',
+        lang: 'fr',
+        dir: 'ltr',
         display: 'standalone',
-        background_color: '#120f0e',
-        theme_color: '#d42219',
-        icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+        orientation: 'portrait',
+        background_color: FOND,
+        theme_color: THEME,
+        icons: [
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
       },
       workbox: {
+        // Navigation hors ligne : index.html du précache, sauf l'API (jamais servie par le service worker).
         navigateFallbackDenylist: [/^\/api\//],
-        // Polices au précache (woff2 seulement, lu par tous les navigateurs visés). Le corps 3D
-        // (three.js et le modèle) n'y entre pas : chargé à la demande, puis gardé en cache
-        // (noms avec empreinte : une nouvelle version a un autre nom, l'ancienne sort du cache).
-        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
-        globIgnores: ['**/corps3d-*.js'],
-        // Catalogue et stats déjà consultés : disponibles en salle sans réseau.
-        // Cache vidé à la déconnexion (API_CACHE dans src/auth.ts).
-        runtimeCaching: [
-          {
-            urlPattern: ({ url }) => /^\/assets\/(corps-[\w-]+\.glb|corps3d-[\w-]+\.js)$/.test(url.pathname),
-            handler: 'CacheFirst',
-            options: { cacheName: 'corps3d', expiration: { maxEntries: 4 } },
-          },
-          {
-            urlPattern: ({ url, request }) =>
-              request.method === 'GET' && /^\/api\/(exercises|muscle-groups)(\/|\?|$)/.test(url.pathname + url.search),
-            handler: 'NetworkFirst',
-            options: { cacheName: 'api-catalogue', networkTimeoutSeconds: 4, expiration: { maxEntries: 300 } },
-          },
-        ],
+        // Tout ce qu'il faut pour marcher en mode avion, y compris le corps 3D (three.js et le modèle) :
+        // téléchargés par le service worker après le premier affichage, pas par la page.
+        globPatterns: ['**/*.{js,css,html,svg,woff2,glb,png}'],
+        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+        cleanupOutdatedCaches: true,
+        // Première installation : la page ouverte est servie tout de suite (rien à remplacer). Une mise à
+        // jour, elle, attend toujours le « Mettre à jour » (pas de skipWaiting).
+        clientsClaim: true,
+        // Aucune réponse d'API ici (/api/me, export, connexion…) : les données du compte vivent dans
+        // IndexedDB, rattachées au compte et effacées à la déconnexion (src/offline/).
+        runtimeCaching: [],
       },
     }),
   ],

@@ -1,6 +1,7 @@
 import type { Exercise, ExerciseStats, SavedExercise, SavedWorkout, SetScheme, SetValues, Suggestion, Workout } from '../api';
 import { insecables } from './format';
 import { cible, type RefaireChoix } from './refaire';
+import { addPendingWorkout } from '../offline/pack';
 import { flush } from './sync';
 import { transact, type LocalState, type LocalWorkout, type Op } from './store';
 
@@ -132,11 +133,13 @@ export const removeSet = (weId: string, setId: string) =>
 /** Termine la séance et garde sa copie pour le bilan (affiché sans réseau). */
 export async function finishWorkout(): Promise<void> {
   const finishedAt = new Date().toISOString();
-  await transact((s) => {
+  const state = await transact((s) => {
     if (!s.active) throw new NoActiveWorkout();
     const op: Op = { id: newId(), method: 'PATCH', path: `/workouts/${s.active.id}`, body: { finishedAt } };
     return { ...s, active: null, bilan: { workout: s.active, finishedAt }, outbox: [...s.outbox, op] };
   });
+  // Comptée tout de suite dans la dernière fois, les PR, l'historique et la proposition, même hors ligne.
+  if (state.bilan) await addPendingWorkout(state.bilan).catch(() => undefined);
   void flush();
 }
 

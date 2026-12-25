@@ -29,3 +29,7 @@
 }
 .tete__sous { position: relative; padding: 4px 16px 0; color: var(--c-sur-rouge-2); }
 .feuille .lien--texte { min-height: 0; padding: 0; font: inherit; font-weight: 600; color: var(--c-encre); }
+.ecran-profil .version { font: 500 1rem/1.2 var(--f-texte); color: var(--c-encre-2); }
+// Bandeau « Nouvelle version disponible » (cadre des écrans, jamais en séance) : discret, bouton à droite.
+.nouvelle-version { justify-content: space-between; }
+.nouvelle-version .btn { min-height: 48px; padding: 0 16px; flex: none; }

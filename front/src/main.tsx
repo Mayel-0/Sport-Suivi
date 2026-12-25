@@ -3,6 +3,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { DelaiDepasse } from './api';
+import { cachedMe } from './auth';
+import { startOffline } from './offline/demarrage';
+import { loadPack } from './offline/pack';
+import { startPwa } from './pwa/etat';
 import { surveillerLancement } from './lancement';
 import { routes } from './routes';
 // Polices de la charte, auto-hébergées (sous-ensemble latin : accents français compris).
@@ -27,6 +31,15 @@ const queryClient = new QueryClient({
 const router = createBrowserRouter(routes);
 surveillerLancement();
 startSync();
+startOffline();
+startPwa();
+// Caches d'avant MAEL-480 (réponses du catalogue, corps 3D à part) : plus utilisés, effacés.
+if ('caches' in window) for (const ancien of ['api-catalogue', 'corps3d']) void caches.delete(ancien).catch(() => undefined);
+
+// Données hors ligne lues avant le premier écran : il s'affiche tout de suite, réseau ou pas.
+// IndexedDB lent ou bloqué : on n'attend pas plus d'une seconde.
+const PACK_WAIT_MS = 1_000;
+await Promise.race([loadPack(cachedMe()?.id), new Promise((r) => setTimeout(r, PACK_WAIT_MS))]);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

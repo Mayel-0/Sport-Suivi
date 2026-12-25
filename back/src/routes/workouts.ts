@@ -6,6 +6,7 @@ import { HttpError } from '../errors.js';
 import { workoutSuggestion } from '../workouts/suggestion-query.js';
 import { DROPS_MAX, REST_HOURS_MAX, SET_SCHEMES } from '../db/schema.js';
 import { SPLIT_SLUGS } from '../workouts/suggestion.js';
+import { offlinePack } from '../workouts/offline.js';
 import * as w from '../workouts/workouts.js';
 
 const PAGE_DEFAULT = 20;
@@ -139,6 +140,11 @@ export function workoutsRouter(db: Db): Router {
   router.delete('/sets/:id', async (req, res) => {
     await w.deleteSet(db, user(res), idParam(req.params.id, 'Série'));
     res.json({ deleted: true }); // JSON, comme toute réponse de l'API (voir front/src/workout/sync.ts)
+  });
+
+  // Paquet hors ligne : catalogue, stats de toutes les machines, séances récentes, propositions (une requête).
+  router.get('/offline', async (_req, res) => {
+    res.json(await offlinePack(db, user(res), currentUser(res).restHours));
   });
 
   router.get('/exercises/:id/stats', async (req, res) => {

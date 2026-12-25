@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { historyWithLocal, offlineView, packUpdatedAt } from '../offline/pack';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { apiGet, type Suggestion, type WorkoutPage } from '../api';
 import { Alerte } from '../ui/Alerte';
@@ -18,6 +19,21 @@ import { useLocalState } from '../workout/useLocalState';
 import { useNow } from '../workout/useNow';
 
 const MINUTE_MS = 60_000;
+/**
+ * Attente de la séance restée ouverte sur le serveur, quand le téléphone a déjà une proposition :
+ * au-delà (réseau faible), le programme s'affiche ; le bloc « pas terminée » arrive s'il y a lieu.
+ */
+const ATTENTE_SERVEUR_MS = 800;
+
+/** Vrai pendant `ms` après le premier rendu. */
+function useDebut(ms: number): boolean {
+  const [debut, setDebut] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setDebut(false), ms);
+    return () => clearTimeout(t);
+  }, [ms]);
+  return debut;
+}
 interface WorkoutSummary {
   id: string;
   startedAt: string;
@@ -106,6 +122,8 @@ function SuggestionHome({ local }: { local: ReturnType<typeof useLocalState> }) 
   // Envois en attente : le serveur n'est pas à jour (une fin de séance peut encore attendre).
   const active = useServerActiveWorkout(local?.outbox.length === 0);
   const serverActive = active.data;
+  const debut = useDebut(ATTENTE_SERVEUR_MS);
+  const attendreServeur = active.isLoading && (debut || !offlineView());
 
   // Une nouvelle séance clôt côté serveur celle restée ouverte, à sa dernière série : rien n'est perdu.
   const [starting, setStarting] = useState(false);
@@ -173,7 +191,7 @@ function SuggestionHome({ local }: { local: ReturnType<typeof useLocalState> }) 
           onAccept={(exercises, split) => void start(exercises, split)}
           onFree={() => void start()}
           after={<LastWorkout />}
-          attendre={active.isLoading} // hors ligne la requête est en pause : isLoading reste faux
+          attendre={attendreServeur} // hors ligne la requête est en pause : isLoading reste faux
           onglets={onglets}
         >
           {avant}
@@ -186,11 +204,14 @@ function SuggestionHome({ local }: { local: ReturnType<typeof useLocalState> }) 
 /** Séance perso : nommée, sans muscle à colorer, aucune machine insérée. */
 const PERSO = { name: 'Séance perso', muscles: [] };
 
-/** Dernière séance terminée. Rien d'affiché hors ligne : pas de chiffre inventé. */
+/** Dernière séance terminée : celle du serveur, sinon celle gardée sur le téléphone (jamais un chiffre inventé). */
 function LastWorkout() {
   const { data: recue, isPending, failureCount } = useQuery({
     queryKey: ['workouts', 'last'],
-    queryFn: () => apiGet<WorkoutPage>('/workouts?limit=5'),
+    queryFn: async () => historyWithLocal(await apiGet<WorkoutPage>('/workouts?limit=5')),
+    // Séances récentes du paquet (et celles faites sans réseau) : affichées tout de suite.
+    initialData: () => offlineView()?.recent,
+    initialDataUpdatedAt: packUpdatedAt,
     select: (page) => page.items.find((w) => w.finishedAt) ?? null,
   });
   // Premier essai raté (hors ligne) : plus de squelette, le bloc disparaît sans attendre les essais suivants.

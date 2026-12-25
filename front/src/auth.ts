@@ -1,15 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, apiGet, DelaiDepasse, isUnauthorized, type Me } from './api';
 import { WEIGHTS_CACHE } from './account/poids';
+import { clearPack } from './offline/pack';
 import { forgetLocalData, pauseSync } from './workout/sync';
 
 export const ME_KEY = ['me'] as const;
 const ME_CACHE = 'sport-suivi:me';
-/** Cache du service worker pour le catalogue (vite.config.ts) : vidé à la déconnexion. */
+/** Ancien cache du service worker pour le catalogue (avant MAEL-480) : vidé s'il reste. */
 export const API_CACHE = 'api-catalogue';
 
 /** Dernier /api/me réussi : l'app s'ouvre hors ligne sans renvoyer vers /login. */
-function cachedMe(): Me | undefined {
+export function cachedMe(): Me | undefined {
   try {
     const me = JSON.parse(localStorage.getItem(ME_CACHE) ?? 'null') as Me | null;
     return me && typeof me.id === 'string' ? me : undefined;
@@ -27,6 +28,7 @@ async function fetchMe(): Promise<Me> {
     if (err instanceof ApiError && err.status === 401) {
       localStorage.removeItem(ME_CACHE);
       localStorage.removeItem(WEIGHTS_CACHE);
+      void clearPack();
       pauseSync();
     }
     throw err;
@@ -53,5 +55,6 @@ export async function forgetAccount(): Promise<void> {
   localStorage.removeItem(ME_CACHE);
   localStorage.removeItem(WEIGHTS_CACHE); // pesées : données personnelles, jamais laissées sur le téléphone
   await forgetLocalData();
+  await clearPack(); // catalogue, stats et séances gardés pour le hors-ligne
   if ('caches' in window) await caches.delete(API_CACHE);
 }
