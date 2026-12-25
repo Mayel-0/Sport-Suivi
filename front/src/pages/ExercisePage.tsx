@@ -68,8 +68,9 @@ export function ExercisePage() {
   const { data: exercise, error, isPending, refetch } = useExercise(id);
 
   if (isPending) return <Fiche exercise={EXERCICE_FACTICE} enAttente />;
-  if (error) {
-    const notFound = error instanceof ApiError && error.status === 404;
+  const notFound = error instanceof ApiError && error.status === 404;
+  // Machine gardée sur le téléphone : un nouvel essai raté (réseau faible) ne la cache pas.
+  if (error && (!exercise || notFound)) {
     return (
       <Page title={notFound ? 'Exercice introuvable' : 'Fiche machine'} avant={<RetourCatalogue />}>
         {notFound ? (
@@ -164,7 +165,7 @@ function Fiche({ exercise, enAttente = false }: { exercise: Exercise; enAttente?
       </section>
       </ZoneSquelette>
 
-      {stats.error ? (
+      {stats.error && !stats.data ? (
         <div className="fiche__alerte">
           <Alerte
             bloc

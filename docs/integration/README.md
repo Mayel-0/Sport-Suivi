@@ -77,3 +77,18 @@ Valeurs de `mouvement.css` reprises telles quelles dans `styles/_mouvement.scss`
 ## MAEL-479 : /bienvenue, « Toi », poids
 
 `ecrans.mjs` contrôle aussi /bienvenue (vide et avec erreurs), /profil avec réponses, /profil/toi, /profil/poids et la correction d'une pesée : aucun débordement. Captures 390 px, sombre et clair : `captures-479/` (`outils/captures-479.mjs`), dont l'enregistrement qui échoue sans réseau (`bienvenue-hors-ligne`).
+
+## Hors ligne et mises à jour (MAEL-480)
+
+Contrôlé dans Chrome sur le build de production, servi comme par Nginx (`outils/pwa-serveur.mjs` : mêmes `Cache-Control`, `/api` relayé vers un back de test).
+
+```bash
+cd docs/integration/outils && npm i playwright-core        # hors du dépôt de préférence
+# 3 builds : A = main d'avant (autoUpdate), B = cette version, B2 = B reconstruite (APP_COMMIT=b2-test)
+node pwa-serveur.mjs <dist-B> 5471 http://localhost:3471 &
+node pwa-parcours.mjs <dist-A> <dist-B> <dist-B2> /tmp/pwa   # 34 contrôles, captures 390 px sombre et clair
+CAPTURES_EMAIL=… CAPTURES_MDP=… node pwa-zones-sures.mjs     # encoche 59 px et barre d'accueil 34 px simulées
+node pwa-bandeau.mjs <dist-B> <dist-B2> /tmp/bandeau         # bandeau et « Serveur : … », 390 et 360 px, sombre et clair
+```
+
+`pwa-parcours.mjs` : ouvrir en ligne, couper le réseau, tuer et rouvrir Chrome, visiter tous les écrans (dont jamais visités), faire une séance entière, revenir en ligne et vérifier l'envoi sans doublon ; passer de B à B2 avec une séance en cours et des envois en attente ; « Mettre à jour l'app » sans réseau puis avec ; passer de A (autoUpdate) à B. Chrome de bureau n'émule pas le mode standalone : les zones sûres sont simulées, l'app installée reste à essayer sur un vrai iPhone et un vrai Android.

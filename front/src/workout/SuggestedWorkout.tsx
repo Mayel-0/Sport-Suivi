@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { offlineView, packUpdatedAt, suggestionWithLocal } from '../offline/pack';
 import { useState, type ReactNode } from 'react';
 import { ApiError, apiGet, loadErrorText, NetworkError, type SplitSlug, type Suggestion } from '../api';
 import { machinesSelon } from '../account/profil';
@@ -74,9 +75,13 @@ function useSuggestion(group: SplitSlug | undefined, local: LocalState | null | 
       // Réponse inattendue (page d'un intermédiaire, ancienne API) : traitée comme une panne.
       if (!Array.isArray(suggestion?.exercises) || !Array.isArray(suggestion?.splits)) throw new ApiError(502);
       if (!group) await rememberSuggestion(suggestion);
-      return suggestion;
+      // Séance faite sans réseau, pas encore envoyée : la proposition en tient compte.
+      return group ? suggestion : suggestionWithLocal(suggestion);
     },
-    gcTime: 0, // l'historique a pu changer : jamais une proposition d'avant
+    gcTime: 0, // l'historique a pu changer : jamais une proposition d'avant en mémoire
+    // Celle du paquet hors ligne (pour ce groupe) tout de suite ; le réseau la remplace dès qu'il répond.
+    initialData: () => offlineView()?.suggestions[group ?? 'auto'],
+    initialDataUpdatedAt: packUpdatedAt,
     // Hors ligne : la dernière proposition tout de suite, sans attendre trois essais.
     retry: (count, err) => !(err instanceof NetworkError) && count < 1,
   });

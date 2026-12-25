@@ -18,7 +18,7 @@ export default tseslint.config(
   },
   {
     // Scripts de captures : Node, avec du code évalué dans la page.
-    files: ['docs/integration/outils/*.mjs'],
+    files: ['docs/integration/outils/*.mjs', 'front/scripts/*.mjs'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {

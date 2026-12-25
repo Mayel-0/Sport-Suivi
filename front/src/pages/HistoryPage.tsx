@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { historyWithLocal, offlineView, packUpdatedAt } from '../offline/pack';
 import { Link } from 'react-router';
 import { apiGet, loadErrorText, type WorkoutPage } from '../api';
 import { useWorkoutHistory } from '../history/queries';
@@ -143,7 +144,9 @@ function Mois({ vide }: { vide: boolean }) {
   const debut = new Date(now.getFullYear(), now.getMonth(), 1);
   const { data, isPending } = useQuery({
     queryKey: ['workouts', 'month', debut.toISOString()],
-    queryFn: () => apiGet<WorkoutPage>(`/workouts?from=${encodeURIComponent(debut.toISOString())}&limit=${MONTH_MAX}`),
+    queryFn: async () => historyWithLocal(await apiGet<WorkoutPage>(`/workouts?from=${encodeURIComponent(debut.toISOString())}&limit=${MONTH_MAX}`)),
+    initialData: () => moisLocal(debut),
+    initialDataUpdatedAt: packUpdatedAt,
   });
   // Points par jour, mais le compte est celui des séances : deux séances le même jour font 2.
   const duMois = (data?.items ?? []).filter((w) => new Date(w.startedAt).getMonth() === debut.getMonth());
@@ -217,4 +220,18 @@ function Mois({ vide }: { vide: boolean }) {
       )}
     </section>
   );
+}
+
+/**
+ * Séances du mois d'après le paquet hors ligne, seulement s'il couvre tout le mois (toutes les séances
+ * du compte, ou la plus ancienne gardée avant le 1er) : sinon le calendrier dirait moins que la vérité.
+ */
+function moisLocal(debut: Date): WorkoutPage | undefined {
+  const recent = offlineView()?.recent;
+  if (!recent?.items.length) return recent;
+  const oldest = recent.items.at(-1)!;
+  const complet = recent.items.length >= recent.total || new Date(oldest.startedAt) < debut;
+  if (!complet) return undefined;
+  const items = recent.items.filter((w) => new Date(w.startedAt) >= debut);
+  return { items, total: items.length };
 }

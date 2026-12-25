@@ -29,3 +29,17 @@
 }
 .tete__sous { position: relative; padding: 4px 16px 0; color: var(--c-sur-rouge-2); }
 .feuille .lien--texte { min-height: 0; padding: 0; font: inherit; font-weight: 600; color: var(--c-encre); }
+.ecran-profil .version { font: 500 1rem/1.2 var(--f-texte); color: var(--c-encre-2); }
+// Bandeau « Nouvelle version disponible » (cadre des écrans, jamais en séance) : une ligne, dans le rouge de
+// l'en-tête qu'il précède. Il prend la zone sûre (barre d'état de l'iPhone installé) : l'en-tête qui suit ne la
+// reprend pas une seconde fois.
+.nouvelle-version {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: max(env(safe-area-inset-top, 0px), 4px) 4px 0 16px;
+  background: var(--c-rouge); color: var(--c-sur-rouge);
+  p { min-width: 0; font: 600 1.0625rem/1.2 var(--f-texte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  ~ * { --haut: 16px; }
+}
+.nouvelle-version__maj[aria-busy="true"] .ico { animation: maj-tourne 900ms linear infinite; }
+@keyframes maj-tourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .nouvelle-version__maj[aria-busy="true"] .ico { animation: none; } }

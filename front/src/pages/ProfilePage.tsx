@@ -9,6 +9,7 @@ import { useWeights } from '../account/poids';
 import { formatPoids, GOAL_OPTIONS, INTENSITY_OPTIONS, labelOf, LEVEL_OPTIONS, PHRASE_LIMITES } from '../account/profil';
 import { forgetAccount, ME_KEY, useMe } from '../auth';
 import { HealthStatus } from '../HealthStatus';
+import { BlocApplication } from '../pwa/BlocApplication';
 import { Alerte } from '../ui/Alerte';
 import { flush } from '../workout/sync';
 import { readState } from '../workout/store';
@@ -121,6 +122,8 @@ export function ProfilePage() {
         {/* Compte en cache d'avant ce réglage : la valeur par défaut du serveur. */}
         {me && <RestSetting current={me.restHours ?? REST_HOURS_DEFAULT} />}
       </section>
+
+      <BlocApplication />
 
       <section className="bloc lignes" aria-labelledby="profil-compte">
         <h2 id="profil-compte">Compte</h2>

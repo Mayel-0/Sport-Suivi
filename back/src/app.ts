@@ -30,6 +30,12 @@ export function createApp({ db, checkDb, config }: AppDeps) {
   app.use(helmet());
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
 
+  // Réponses de l'API jamais gardées (navigateur, service worker, intermédiaires) : données d'un compte.
+  // Le hors-ligne passe par IndexedDB, rattaché au compte (front/src/offline/).
+  app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   // Public : santé, connexion et inscription. Tout le reste de /api exige une session.
   app.use('/api/health', healthRouter(checkDb));
   app.use('/api', sameOrigin(config.APP_ORIGIN));

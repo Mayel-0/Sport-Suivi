@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { refreshPack } from '../offline/pack';
 import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ApiError, apiPost, loadErrorText, type Exercise } from '../api';
@@ -30,6 +31,7 @@ export function CreateExerciseSheet({ nomPropose, muscle, onClose }: CreateExerc
   const create = useMutation({
     mutationFn: () => apiPost<Exercise>('/exercises', { name: name.trim(), equipment, primaryMuscles: [primary] }),
     onSuccess: async (exercise) => {
+      await refreshPack({ force: true }); // la recherche se fait dans le paquet du téléphone
       await queryClient.invalidateQueries({ queryKey: ['exercises'] });
       navigate(`/exercices/${exercise.id}`);
     },

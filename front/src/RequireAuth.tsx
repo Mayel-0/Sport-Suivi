@@ -7,6 +7,7 @@ import { Marque } from './pages/AuthParts';
 import { Alerte } from './ui/Alerte';
 import { Bas } from './ui/Bas';
 import { useThemeAttribute } from './theme';
+import { adoptOffline } from './offline/demarrage';
 import { adoptUser } from './workout/sync';
 
 /** Garde des routes privées : redirige vers /login sans session ; hors ligne, garde le dernier compte connu. */
@@ -17,7 +18,9 @@ export function RequireAuth() {
   const userId = isUnauthorized(error) ? undefined : me?.id;
 
   useEffect(() => {
-    if (userId) void adoptUser(userId);
+    if (!userId) return;
+    void adoptUser(userId);
+    void adoptOffline(userId);
   }, [userId]);
   // Premier écran prêt : compte connu (même hors ligne), renvoi vers la connexion, ou page d'erreur.
   useFinLancement(!isPending || Boolean(me));

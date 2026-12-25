@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Outlet } from 'react-router';
+import { NouvelleVersion } from './pwa/NouvelleVersion';
 import { useMouvementVue } from './ui/mouvementVue';
 import { SyncStatus } from './workout/SyncStatus';
 
@@ -10,6 +11,7 @@ export function Layout() {
   return (
     <div className="app" ref={cadre}>
       <SyncStatus />
+      <NouvelleVersion />
       <Outlet />
     </div>
   );

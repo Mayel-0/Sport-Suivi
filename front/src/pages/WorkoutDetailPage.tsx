@@ -54,8 +54,9 @@ export function WorkoutDetailPage() {
   const mode = useModeSquelette(isPending);
 
   if (isPending) return <WorkoutDetail workout={seanceFactice(exercices)} mode={mode} />;
-  if (error) {
-    const notFound = error instanceof ApiError && error.status === 404;
+  const notFound = error instanceof ApiError && error.status === 404;
+  // Séance gardée sur le téléphone : un nouvel essai raté (réseau faible) ne la cache pas.
+  if (error && (!workout || notFound)) {
     return (
       <Page title={notFound ? 'Séance introuvable' : 'Séance'} avant={retour}>
         {notFound ? (
