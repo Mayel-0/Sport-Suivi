@@ -39,3 +39,17 @@ node icone/capture.mjs                          # refait planche.png et planche@
 
 - Exporter en PNG 180 (`apple-touch-icon`), 192 et 512 (`any` et `maskable`), et 32 (favicon, ou le SVG directement).
 - Manifeste : `background_color` et `theme_color` en `#120f0e` pour A, B et C. Pour A, `theme_color` peut aussi être le rouge `#d42219`, pour que l'écran de lancement continue l'icône.
+
+## Variantes avec l'haltère (demande de Maël, 25 décembre)
+
+Maël préfère B et demande une haltère blanche de biais à la place du S de A et au centre de B. Planche : `planche-haltere.png` (et `@2x`), ou `planche.html?v=2`.
+
+| Dossier | Piste |
+|---|---|
+| `a2-haltere-trame/` | A2 : l'aplat qui se dissout de A, avec une haltère blanche inclinée à −32°. |
+| `b2-haltere-disque/` | B2 : le disque tramé de B, avec la même haltère au centre (recommandée). |
+
+- L'haltère est dessinée pour l'app, sans aucune icône de banque d'images : vue de côté, deux disques coupés droit de chaque côté (le grand dedans, le petit dehors), comme les pictogrammes de machine. La barre fait 11 % de la longueur, et 13 % dans les favicons, pour rester visible à 32 px.
+- Elle est blanche pour ressortir : noire, elle se confondrait avec le fond `#120f0e` à côté du rouge. Blanc sur rouge : 5,2:1.
+- Version maskable : l'haltère tient dans le cercle de 80 % (le coin le plus éloigné est à 185 px du centre, la limite est à 205).
+- Design Slop Cop sur `planche.html?v=2` : 0/14.

@@ -41,7 +41,7 @@
 </style>
 </head>
 <body>
-  <h1>Icône Sport-Suivi : 3 pistes</h1>
+  <h1 id="titre">Icône Sport-Suivi : 3 pistes</h1>
   <p class="intro">Rouge #d42219, fond #120f0e, trame de points irrégulière, Barlow Condensed en tracés. Tailles réelles : 180, 60 et 32 px (favicon). Pointillé bleu : cercle de 80 %, zone sûre des icônes maskable.</p>
   <div class="entetes"><span></span><span>Fond clair : iPhone (carré arrondi) · Android (rond)</span><span>Fond sombre : iPhone · Android</span></div>
   <div id="pistes"></div>
@@ -53,7 +53,12 @@
   </div>
   <p class="note">Voisines : aplats et formes simples aux couleurs courantes d'un écran d'accueil, sans aucune marque. Piste A sur la 1ʳᵉ ligne, B sur la 2ᵉ, C sur la 3ᵉ.</p>
 <script>
-  const PISTES = [
+  /* ?v=2 : les variantes avec l'haltère blanche demandées par Maël le 25 déc. (A2 et B2). */
+  const V2 = new URLSearchParams(location.search).get("v") === "2";
+  const PISTES = V2 ? [
+    ["a2-haltere-trame", "A2 · L'haltère sur l'aplat", "Même aplat qui se dissout que A, une haltère blanche de biais à la place du S.", false],
+    ["b2-haltere-disque", "B2 · L'haltère sur le disque", "Le disque tramé de B, une haltère blanche de biais au centre.", true],
+  ] : [
     ["a-s-trame", "A · Le S tramé", "L'en-tête de l'app en miniature : l'aplat rouge qui se dissout en points, et le S de Sport-Suivi.", true],
     ["b-disque", "B · Le disque", "Un disque rouge plein dont le bord se défait en points, comme la trame enroulée.", false],
     ["c-marches", "C · Les marches", "Trois marches qui montent, la série progressive ; le bas de chaque marche se dissout.", false],
@@ -70,13 +75,13 @@
   const forme = ([bg, fg, f]) => `<i style="background:${bg}"><b style="${f === "c" ? `width:26px;height:26px;border-radius:50%;background:${fg}` : f === "r" ? `width:28px;height:20px;border-radius:4px;background:${fg}` : `width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-bottom:26px solid ${fg}`}"></b></i>`;
   const ecran = () => {
     const cases = VOISINES.map(forme);
-    cases.splice(2, 0, `<img src="a-s-trame/icone.svg" alt="Piste A">`);
-    cases.splice(9, 0, `<img src="b-disque/icone.svg" alt="Piste B">`);
-    cases.splice(16, 0, `<img src="c-marches/icone.svg" alt="Piste C">`);
+    const ici = V2 ? ["a2-haltere-trame", "b2-haltere-disque", "b-disque"] : ["a-s-trame", "b-disque", "c-marches"];
+    [2, 9, 16].forEach((pos, i) => cases.splice(pos, 0, `<img src="${ici[i]}/icone.svg" alt="">`));
     return cases.slice(0, 18).join("");
   };
   document.getElementById("accueil-clair").innerHTML = ecran();
   document.getElementById("accueil-sombre").innerHTML = ecran();
+  if (V2) { document.getElementById("titre").textContent = "Icône Sport-Suivi : l'haltère blanche"; document.querySelector(".note").textContent = "Voisines : formes simples aux couleurs courantes, sans aucune marque. A2 sur la 1re ligne, B2 sur la 2e, B (sans haltère) sur la 3e pour comparer."; }
   document.fonts.ready.then(() => { document.body.dataset.pret = "oui"; });
 </script>
 </body>

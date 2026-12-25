@@ -6,12 +6,12 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 const OUT = new URL('./', import.meta.url).pathname;
 const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
-for (const dpr of [1, 2]) {
+for (const [q, nom] of [['', 'planche'], ['?v=2', 'planche-haltere']]) for (const dpr of [1, 2]) {
   const p = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: dpr });
-  await p.goto('http://127.0.0.1:8791/icone/planche.html');
+  await p.goto(`http://127.0.0.1:8791/icone/planche.html${q}`);
   await p.waitForFunction(() => document.body.dataset.pret === 'oui');
   await p.waitForTimeout(300);
-  await p.screenshot({ path: `${OUT}planche${dpr === 2 ? '@2x' : ''}.png`, fullPage: true });
+  await p.screenshot({ path: `${OUT}${nom}${dpr === 2 ? '@2x' : ''}.png`, fullPage: true });
   await p.close();
 }
 await browser.close();

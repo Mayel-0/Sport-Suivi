@@ -141,6 +141,47 @@ def favicon_c() -> str:
     return "".join(out)
 
 
+# ── Haltère (demande de Maël, 25 déc.) : dessin maison, vue de côté, disques coupés droit comme les
+#    pictogrammes de l'app ; deux disques par côté (grand dedans, petit dehors), barre épaisse pour tenir à 32 px. ──
+def haltere(cx: float, cy: float, longueur: float, angle: float, couleur: str = BLANC, barre: float = .11) -> str:
+    L = longueur
+    h_grand, l_grand = .52 * L, .15 * L
+    h_petit, l_petit = .36 * L, .11 * L
+    e = barre * L                                       # épaisseur de la barre
+    x_grand = .5 * L - l_petit - l_grand                # bord intérieur du grand disque
+    r = .025 * L
+    rect = lambda x, y, w, h: f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{r:.1f}"/>'
+    formes = [rect(-x_grand - 3, -e / 2, 2 * x_grand + 6, e)]  # chevauchements de 3 px : aucun joint au rendu
+    for sgn in (-1, 1):
+        g = x_grand if sgn > 0 else -x_grand - l_grand
+        p = x_grand + l_grand - 3 if sgn > 0 else -x_grand - l_grand - l_petit + 3
+        formes += [rect(g, -h_grand / 2, l_grand, h_grand), rect(p, -h_petit / 2, l_petit, h_petit)]
+    return f'<g fill="{couleur}" transform="translate({cx:.1f} {cy:.1f}) rotate({angle})">{"".join(formes)}</g>'
+
+
+ANGLE = -32
+
+
+def piste_a2(echelle: float) -> str:
+    y0 = 256 + (300 - 256) * echelle
+    aplat = f'<rect width="{TAILLE}" height="{y0:.1f}" fill="{ROUGE}"/>'
+    return aplat + trame_bas(y0, 170 * echelle, 40, 29) + haltere(256, 250, 360 * echelle, ANGLE)
+
+
+def favicon_a2() -> str:
+    aplat = f'<rect width="{TAILLE}" height="300" fill="{ROUGE}"/>'
+    points = "".join(rond(x, 350, 34) for x in (32, 160, 288, 416)) + "".join(rond(x, 420, 18) for x in (96, 224, 352, 480))
+    return aplat + points + haltere(256, 250, 430, ANGLE, barre=.13)
+
+
+def piste_b2(echelle: float) -> str:
+    return piste_b(echelle) + haltere(256, 256, 300 * echelle, ANGLE)
+
+
+def favicon_b2() -> str:
+    return favicon_b() + haltere(256, 256, 330, ANGLE, barre=.13)
+
+
 def main() -> None:
     if len(sys.argv) < 2:
         sys.exit("usage : python generer.py <barlow-condensed-700.woff2>")
@@ -149,6 +190,8 @@ def main() -> None:
         "a-s-trame": (piste_a(lettre, 1), piste_a(lettre, .86), favicon_a(lettre)),
         "b-disque": (piste_b(1), piste_b(.84), favicon_b()),
         "c-marches": (piste_c(1), piste_c(.82), favicon_c()),
+        "a2-haltere-trame": (piste_a2(1), piste_a2(.86), favicon_a2()),
+        "b2-haltere-disque": (piste_b2(1), piste_b2(.86), favicon_b2()),
     }
     for nom, (plein, maskable, favicon) in pistes.items():
         d = ICI / nom
