@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Icône Sport-Suivi — 3 pistes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+  /* Planche de comparaison (Léa, MAEL-474). iPhone : version plein bord dans un carré arrondi (rayon 22,4 %,
+     approximation du squircle d'iOS). Android : version maskable dans un rond. 32 px : favicon. */
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1440px; padding: 40px; background: #f3f2f0; color: #1a1614; font: 400 16px/1.4 "Barlow", sans-serif; }
+  h1 { font: 700 44px/1 "Barlow Condensed", sans-serif; }
+  .intro { margin: 8px 0 28px; color: #574f49; max-width: 900px; }
+  .piste { display: grid; grid-template-columns: 220px 1fr 1fr; gap: 0; margin-bottom: 18px; border-radius: 10px; overflow: hidden; background: #fff; }
+  .piste__nom { padding: 22px 20px; }
+  .piste__nom h2 { font: 700 30px/1 "Barlow Condensed", sans-serif; }
+  .piste__nom p { margin-top: 8px; color: #574f49; font-size: 15px; }
+  .piste__nom .reco { display: inline-block; margin-top: 10px; padding: 4px 8px; border-radius: 4px; background: #1a1614; color: #fff; font: 600 14px/1 "Barlow", sans-serif; }
+  .fond { display: grid; justify-items: center; align-content: center; padding: 20px 10px; gap: 16px; }
+  .fond--clair { background: #e8e5e2; }
+  .fond--sombre { background: #1c1b1a; color: #cfc6bf; }
+  .groupe { display: flex; align-items: flex-end; gap: 14px; }
+  .icone { display: grid; justify-items: center; gap: 6px; font-size: 12px; }
+  .icone img { display: block; }
+  .ios img { border-radius: 22.4%; }
+  .android img { border-radius: 50%; }
+  .sur { position: relative; }
+  .sur::after { content: ""; position: absolute; inset: 10%; border-radius: 50%; outline: 2px dashed #3fb8ff; }
+  .entetes { display: grid; grid-template-columns: 220px 1fr 1fr; margin-bottom: 6px; font: 600 15px "Barlow", sans-serif; color: #574f49; }
+  .entetes span { padding: 0 20px; }
+  h3 { margin: 34px 0 12px; font: 700 28px/1 "Barlow Condensed", sans-serif; }
+  .accueils { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  /* Écran d'accueil chargé : icônes voisines neutres (formes simples, aucune marque), à 60 px. */
+  .accueil { display: grid; grid-template-columns: repeat(6, 60px); gap: 22px 26px; justify-content: center; padding: 28px; border-radius: 10px; }
+  .accueil--clair { background: #cfd6dc; }
+  .accueil--sombre { background: #22262b; }
+  .accueil i { width: 60px; height: 60px; border-radius: 13.4px; display: grid; place-items: center; }
+  .accueil i b { display: block; }
+  .accueil img { width: 60px; height: 60px; border-radius: 13.4px; }
+  .note { margin-top: 18px; color: #574f49; font-size: 14px; }
+</style>
+</head>
+<body>
+  <h1>Icône Sport-Suivi : 3 pistes</h1>
+  <p class="intro">Rouge #d42219, fond #120f0e, trame de points irrégulière, Barlow Condensed en tracés. Tailles réelles : 180, 60 et 32 px (favicon). Pointillé bleu : cercle de 80 %, zone sûre des icônes maskable.</p>
+  <div class="entetes"><span></span><span>Fond clair : iPhone (carré arrondi) · Android (rond)</span><span>Fond sombre : iPhone · Android</span></div>
+  <div id="pistes"></div>
+
+  <h3>Sur un écran d'accueil chargé, à 60 px</h3>
+  <div class="accueils">
+    <div class="accueil accueil--clair" id="accueil-clair"></div>
+    <div class="accueil accueil--sombre" id="accueil-sombre"></div>
+  </div>
+  <p class="note">Voisines : aplats et formes simples aux couleurs courantes d'un écran d'accueil, sans aucune marque. Piste A sur la 1ʳᵉ ligne, B sur la 2ᵉ, C sur la 3ᵉ.</p>
+<script>
+  const PISTES = [
+    ["a-s-trame", "A · Le S tramé", "L'en-tête de l'app en miniature : l'aplat rouge qui se dissout en points, et le S de Sport-Suivi.", true],
+    ["b-disque", "B · Le disque", "Un disque rouge plein dont le bord se défait en points, comme la trame enroulée.", false],
+    ["c-marches", "C · Les marches", "Trois marches qui montent, la série progressive ; le bas de chaque marche se dissout.", false],
+  ];
+  const icone = (src, t, cls, sur) => `<figure class="icone ${cls}"><span class="${sur ? "sur" : ""}"><img src="${src}" width="${t}" height="${t}" alt=""></span><figcaption>${t}</figcaption></figure>`;
+  const jeu = (p) => `<div class="groupe">${icone(p + "/icone.svg", 180, "ios")}${icone(p + "/icone.svg", 60, "ios")}${icone(p + "/favicon.svg", 32, "ios")}</div>
+    <div class="groupe">${icone(p + "/icone-maskable.svg", 180, "android", true)}${icone(p + "/icone-maskable.svg", 60, "android")}${icone(p + "/favicon.svg", 32, "android")}</div>`;
+  document.getElementById("pistes").innerHTML = PISTES.map(([p, nom, txt, reco]) => `<section class="piste">
+    <div class="piste__nom"><h2>${nom}</h2><p>${txt}</p>${reco ? '<span class="reco">Recommandée</span>' : ""}</div>
+    <div class="fond fond--clair">${jeu(p)}</div><div class="fond fond--sombre">${jeu(p)}</div></section>`).join("");
+
+  /* Voisines neutres : couleurs franches fréquentes sur un écran d'accueil (bleu, vert, orange, jaune, blanc, noir). */
+  const VOISINES = [["#2f7cf6", "#fff", "r"], ["#34c759", "#fff", "c"], ["#ff9500", "#fff", "t"], ["#ffffff", "#2f7cf6", "c"], ["#111", "#fff", "r"], ["#ffcc00", "#111", "t"], ["#e8e8ed", "#ff3b30", "c"], ["#5856d6", "#fff", "r"], ["#ff2d55", "#fff", "c"], ["#0a84ff", "#fff", "t"], ["#1c1c1e", "#30d158", "c"], ["#f2f2f7", "#111", "r"], ["#ff3b30", "#fff", "t"], ["#64d2ff", "#fff", "r"], ["#30b0c7", "#fff", "c"]];
+  const forme = ([bg, fg, f]) => `<i style="background:${bg}"><b style="${f === "c" ? `width:26px;height:26px;border-radius:50%;background:${fg}` : f === "r" ? `width:28px;height:20px;border-radius:4px;background:${fg}` : `width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-bottom:26px solid ${fg}`}"></b></i>`;
+  const ecran = () => {
+    const cases = VOISINES.map(forme);
+    cases.splice(2, 0, `<img src="a-s-trame/icone.svg" alt="Piste A">`);
+    cases.splice(9, 0, `<img src="b-disque/icone.svg" alt="Piste B">`);
+    cases.splice(16, 0, `<img src="c-marches/icone.svg" alt="Piste C">`);
+    return cases.slice(0, 18).join("");
+  };
+  document.getElementById("accueil-clair").innerHTML = ecran();
+  document.getElementById("accueil-sombre").innerHTML = ecran();
+  document.fonts.ready.then(() => { document.body.dataset.pret = "oui"; });
+</script>
+</body>
+</html>
