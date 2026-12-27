@@ -23,6 +23,7 @@ Pour voir les maquettes : `python3 -m http.server 8791 --bind 127.0.0.1` dans ce
 | `bilan.html` | Bilan de fin de séance (v5) | `?etat=complement`, `?etat=sans-pr` |
 | `bienvenue.html` | Questions après la création du compte (v5) | `?etat=rempli` |
 | `pictos.html` | Planche des pictogrammes de machine (v5) | — |
+| `v6/handoff.md` | Tablette, PC et téléphone couché (v6) : retouches de `_grands-ecrans.scss` | `v6/planche-avant-apres.png` ; `v6/premiere-passe/` = pistes abandonnées |
 
 ## Fichiers communs
 

@@ -1,0 +1,189 @@
+diff --git a/front/src/styles/_grands-ecrans.scss b/front/src/styles/_grands-ecrans.scss
+index 73366a0..d2ec603 100644
+--- a/front/src/styles/_grands-ecrans.scss
++++ b/front/src/styles/_grands-ecrans.scss
+@@ -51,40 +51,49 @@ $couche: '(orientation: landscape) and (max-height: 500px) and (min-width: 560px
+ 
+   // Départ, inscription, bilan : la même question, en plus grand.
+   .ecran-etape {
+-    .tete { --rouge: #{rouge(178px)}; }
+-    .tete h1 { padding-top: 18px; font-size: 3.25rem; }
++    .tete { --rouge: clamp(178px, 30dvh, 340px); }
++    &:has(.carte) .tete { --rouge: 178px; }
++    .tete h1 { padding-top: calc(var(--rouge) - 134px); font-size: 4rem; }
+     .etape { padding-top: 24px; }
+   }
+   .cartes { gap: 16px; }
+-  .carte-groupe { padding: 24px 12px; }
+-  .carte-groupe .corps { height: clamp(140px, 22dvh, 230px); margin-bottom: 14px; }
++  .carte-groupe { padding: 18px 12px; }
++  .carte-groupe .corps { height: clamp(140px, 18dvh, 210px); margin-bottom: 14px; }
+   .carte-groupe b { font-size: 1.75rem; }
+   .carte-nombre b { font-size: 5.5rem; }
+   .bas--seul .bas__action { padding-bottom: max(var(--sure-bas), 32px); }
+-  // Le bouton suit le contenu, toujours à la même hauteur d'un écran à l'autre, au lieu de partir tout en bas.
+-  .ecran-etape .etape, .ecran-seance .exercice { flex: none; min-height: 56dvh; }
+-  .ecran-connexion .connexion__form { flex: none; min-height: 44dvh; }
++  // Une question : le bouton suit le contenu. La séance, elle, remplit la hauteur (.exercice reste en flex: 1).
++  .ecran-etape .etape { flex: none; min-height: 34dvh; }
++  .ecran-connexion .connexion__form { flex: none; padding-bottom: 16px; }
+   .ecran-etape .bas, .ecran-connexion .bas { margin-top: 0; }
+ 
+   .ecran-seance {
+     .entete { --bande: 28px; }
+     .entete h1 { font-size: 2.75rem; }
+-    .presentation { padding: 24px 16px; }
+-    .presentation .picto { width: clamp(150px, 26dvh, 250px); height: clamp(150px, 26dvh, 250px); }
++    .presentation { flex: 1 0 auto; padding: 24px 16px; }
++    .presentation .picto { width: clamp(150px, calc(100dvh - 590px), 400px); height: clamp(150px, calc(100dvh - 590px), 400px); }
++    .reperes, .record { margin: 0 16px; border-radius: 10px; overflow: hidden; }
+     .repere { padding: 14px 20px 16px; }
+-    .repere p { font-size: 2.25rem; }
++    .repere p { font-size: 2.75rem; }
+     .saisie { padding-top: 24px; }
+-    .repos { padding-top: 28px; }
+-    .repos b { font-size: 8rem; }
++    .repos { flex: 1 0 auto; align-content: center; padding: 16px; }
++    .repos b { font-size: clamp(8rem, 26dvh, 17rem); line-height: .9; }
++    .bas-phase .bas__action, .saisie-form .bas__action { padding-bottom: max(var(--sure-bas), 32px); }
+     .serie { min-height: 56px; }
+   }
+-  .ecran-seance .exercice .reglage input { height: clamp(96px, 16dvh, 150px); font-size: 5.5rem; }
++  .ecran-seance .exercice .reglage input { height: clamp(96px, calc(100dvh - 640px), 340px); font-size: clamp(5.5rem, 15dvh, 7.5rem); }
++  .ecran-seance .exercice .reglage button { height: clamp(64px, 11dvh, 120px); font-size: 2.75rem; }
+ 
++  .ecran-bilan .bilan__chiffres dd { font-size: 4.5rem; }
+   .ecran-bilan .carte { height: clamp(320px, 42dvh, 460px); }
+-  .ecran-connexion:not(.ecran-inscription) .marque h1 { font-size: 5rem; }
++  .ecran-connexion:not(.ecran-inscription) .marque { --rouge: 40dvh; height: calc(var(--rouge) + 100px); }
++  .ecran-connexion:not(.ecran-inscription) .marque h1 { padding-top: calc(var(--rouge) - 210px); font-size: 7rem; }
++  .ecran-inscription .marque { --rouge: clamp(156px, 25dvh, 320px); height: calc(var(--rouge) + 72px); }
++  .ecran-inscription .marque h1 { padding-top: calc(var(--rouge) - 139px); font-size: 4rem; }
+ 
+   .ecran-accueil .scene { min-height: clamp(360px, calc(100dvh - 470px), 620px); }
+   .ecran-accueil .scene h1 { font-size: 3.75rem; }
++  .ecran-accueil .choix-carte { min-height: clamp(80px, 10.5dvh, 124px); }
+   .ecran-fiche .fiche { min-height: clamp(480px, 56dvh, 640px); }
+   .ecran-fiche .infos h1 { font-size: 3.25rem; }
+   .ecran-fiche .fiche--long .infos h1 { font-size: 2.25rem; }
+@@ -93,6 +102,14 @@ $couche: '(orientation: landscape) and (max-height: 500px) and (min-width: 560px
+ 
+ @media #{$pc} {
+   :root { --rail: 104px; }
++  // Une question, la séance : colonne plus large, réponses sur une ligne.
++  .app:not(:has(.nav-bas)):has(.ecran-etape, .ecran-seance) { max-width: 800px; }
++  .cartes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
++  .carte-groupe .corps { height: clamp(150px, 26dvh, 250px); }
++  .carte-groupe b { font-size: 1.5rem; }
++  .carte-nombre { min-height: 30dvh; }
++  .ecran-seance .exercice .reglage input { font-size: clamp(5.5rem, 15dvh, 9.5rem); }
++
+   // Écrans avec navigation : elle passe à gauche, sur toute la hauteur.
+   .app:has(.nav-bas) { padding-left: 0; max-width: 1040px; translate: none; }
+   body:has(.nav-bas) { padding-left: var(--rail); }
+@@ -107,26 +124,33 @@ $couche: '(orientation: landscape) and (max-height: 500px) and (min-width: 560px
+ 
+   @include accueil-deux-colonnes(36dvh, 56px, 100dvh, 6dvh);
+   .ecran-accueil {
+-    .scene h1 { font-size: 5rem; padding-bottom: 28px; }
++    .scene h1 { font-size: clamp(5rem, 6.4vw, 6.5rem); padding-bottom: 28px; }
+     .choix-jour { gap: 14px; }
+-    .choix-carte { min-height: 96px; padding: 16px 20px 16px 24px; }
+-    .choix-carte b { font-size: 1.75rem; }
++    .choix-carte { min-height: clamp(96px, 14dvh, 132px); padding: 16px 20px 16px 24px; }
++    .choix-carte b { font-size: 2rem; }
+     .choix-carte small { font-size: 1.0625rem; }
+   }
+ 
+   // Exercices : la liste sur deux colonnes.
+   .ecran-catalogue .liste ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
+   .ecran-catalogue .recherche { max-width: 560px; }
++  .ecran-catalogue .filtres { flex-wrap: wrap; overflow: visible; }
+   .ecran-catalogue .liste .plus { justify-self: start; width: auto; padding: 0 28px; }
+ 
+   // Fiche machine : corps 3D, muscles, puis les chiffres dans une troisième colonne.
+   .ecran-fiche {
+-    display: grid; grid-template-columns: 58fr 42fr; grid-template-rows: repeat(4, auto) 1fr; min-height: 100dvh;
++    display: grid; grid-template-columns: 56fr 44fr; grid-template-rows: repeat(4, auto) minmax(0, 1fr); min-height: 100dvh;
+     > * { grid-column: 2; }
+-    .fiche, .fiche--long { grid-area: 1 / 1 / 6 / 3; --rouge: 184px; min-height: 100dvh; grid-template-columns: 32fr 26fr 42fr; }
++    .fiche, .fiche--long { grid-area: 1 / 1 / 6 / 3; --rouge: 184px; min-height: 100dvh; grid-template-columns: 34fr 22fr 44fr; grid-template-rows: auto auto auto 1fr; }
+     .fiche .infos h1 { grid-column: 2 / 4; }
+-    .corps3d { width: 32%; top: 5dvh; bottom: 5dvh; }
+-    .perf, .fiche__alerte { margin: calc(184px + 48px) 16px 0 0; border-radius: 10px; overflow: hidden; }
++    .corps3d { width: 34%; top: 5dvh; bottom: auto; height: 90dvh; }
++    .fiche .infos .muscles { margin-top: 36px; }
++    .muscles button { font-size: 2rem; }
++    .touche { align-self: start; margin-top: 28px; }
++    .fiche__faisceaux { grid-row: 4; align-self: start; }
++    .perf__bloc { padding: 14px 20px 15px; }
++    .perf__val { font-size: 4rem; }
++    .perf, .fiche__alerte { margin: calc(184px + 16px) 16px 0 0; border-radius: 10px; overflow: hidden; }
+     .perf, .fiche__alerte { grid-row: 1; }
+     .fiche__note { grid-row: 2; }
+     .cran { grid-row: 3; }
+@@ -139,7 +163,18 @@ $couche: '(orientation: landscape) and (max-height: 500px) and (min-width: 560px
+   }
+ 
+   // Historique : le mois reste visible à côté de la liste.
+-  .ecran-historique .page { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 0 40px; align-items: start; }
++  .ecran-historique .page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; align-items: start; padding-top: 16px; }
++  .ecran-historique {
++    .mois h2 { font-size: 2rem; }
++    .grille abbr { font-size: 1rem; }
++    .grille span { height: clamp(52px, 10dvh, 92px); }
++    .grille i { width: 5px; height: 5px; }
++    .grille span.s i { width: 28px; height: 28px; }
++    .grille span.auj:not(.s) i { width: 14px; height: 14px; }
++    .seances a { grid-template-columns: 88px 1fr auto; min-height: clamp(64px, 10dvh, 92px); font-size: 1.25rem; }
++    .seances time { font-size: 2rem; }
++    .seances time small { font-size: .9375rem; }
++  }
+   .ecran-historique .mois { position: sticky; top: 16px; }
+ 
+   // Profil : réglages sur deux colonnes.
+@@ -161,6 +196,7 @@ $couche: '(orientation: landscape) and (max-height: 500px) and (min-width: 560px
+ 
+   @include accueil-deux-colonnes(76px, 26px, calc(100dvh - 48px), 8px);
+   .ecran-accueil {
++    .scene .corps { bottom: 56px; }
+     .scene h1 { font-size: 2.5rem; padding-bottom: 8px; }
+     .choix-jour { gap: 8px; padding-bottom: 8px; }
+     .choix-carte { min-height: 64px; padding-top: 8px; padding-bottom: 8px; }
+@@ -191,6 +227,9 @@ $couche: '(orientation: landscape) and (max-height: 500px) and (min-width: 560px
+   .grands-choix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+   .ecran-bilan .carte { height: 52dvh; }
+ 
++  // Fiche : le bouton reste sous les chiffres, il ne coupe plus le corps.
++  .ecran-fiche .bas__action { margin-left: 56%; padding-left: 0; background: none; }
++
+   // Séance : en-tête sur une ligne ; à gauche ce qu'on regarde, à droite ce qu'on touche.
+   .ecran-seance {
+     .entete { --rouge: 84px; --bande: 14px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding-bottom: calc(var(--bande) + 6px); }
+@@ -203,8 +242,12 @@ $couche: '(orientation: landscape) and (max-height: 500px) and (min-width: 560px
+     .presentation, .repos { grid-column: 1; grid-row: 1 / span 4; }
+     .record { grid-column: 1; grid-row: 1; }
+     .record ~ .repos { grid-row: 2 / span 3; }
++    .reperes, .record { margin: 0 16px; border-radius: 10px; overflow: hidden; }
+     .presentation .picto { width: 40dvh; height: 40dvh; }
+-    .repos b { font-size: 5rem; }
++    .repos { align-self: center; }
++    .repos b { font-size: 7rem; }
++    .record ~ .repos { padding: 6px 16px 0; }
++    .record ~ .repos b { font-size: 4.5rem; }
+     .series { padding-top: 6px; }
+     .exercice:has(.saisie) .reperes, .exercice:has(.saisie) .premiere { grid-column: 1; grid-row: 1 / span 4; grid-template-columns: 1fr; margin-top: 10px; }
+     .saisie { padding-top: 4px; }
+@@ -217,8 +260,10 @@ $couche: '(orientation: landscape) and (max-height: 500px) and (min-width: 560px
+ }
+ 
+ // Souris : un retour au survol, jamais au doigt.
++:root, [data-theme="sombre"] { --c-survol: #3a3330; --c-rouge-survol: #b51d15; }
++[data-theme="clair"] { --c-survol: #dcd7d3; --c-rouge-survol: #a8141a; }
+ @media (hover: hover) and (pointer: fine) {
+-  .btn--action:hover:not(:disabled, [aria-disabled="true"]), .choix-carte--fort:hover, .cartes .carte-nombre[data-habituel]:hover { filter: brightness(1.1); }
+-  .choix-carte:not(.choix-carte--fort):hover, .cartes button:not([data-habituel]):hover, .grands-choix button:not([aria-pressed="true"]):hover, .btn--neutre:hover, .suivante:hover { background: var(--c-filet); }
++  .btn--action:hover:not(:disabled, [aria-disabled="true"]), .choix-carte--fort:hover, .cartes .carte-nombre[data-habituel]:hover { background: var(--c-rouge-survol); }
++  .choix-carte:not(.choix-carte--fort):hover, .cartes button:not([data-habituel]):hover, .grands-choix button:not([aria-pressed="true"]):hover, .btn--neutre:hover, .suivante:hover { background: var(--c-survol); }
+   .ecran-catalogue .liste a:hover, .ecran-historique .seances a:hover, .machine:is(button, a):hover { background: linear-gradient(var(--c-surface-2) 0 0) no-repeat 0 1px; }
+ }

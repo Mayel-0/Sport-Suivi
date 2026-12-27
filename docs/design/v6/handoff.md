@@ -1,129 +1,183 @@
-# v6 : tablette et PC, le téléphone d'abord
+# v6 : retouches de `_grands-ecrans.scss` (MAEL-482)
 
-Léa, MAEL-482, 27 décembre 2026. Base : le parcours par étapes (`parcours-etapes.patch` appliqué sur `main` f7784ea), lancé en local avec les données de `docs/integration/outils/seed.mjs`. Les maquettes sont des copies figées des vrais écrans, pas des anciennes maquettes. À valider par Maël.
+Base : `grands-ecrans.patch` appliqué sur main `e516095`. Un seul fichier change : `front/src/styles/_grands-ecrans.scss`. CSS seulement, aucune image, police ni bibliothèque en plus.
 
-Règle de départ : **sous 700 px de large, rien ne change**, sauf trois défauts du téléphone corrigés à part (section « Corrections du téléphone »). Vérifié au pixel : à 390 × 844, 16 écrans sur 18 sont identiques avec et sans `v6.css` ; les deux autres (catalogue, profil) changent aussi entre deux captures sans v6 (images et heure de version).
+Toutes les retouches sont aussi dans `retouches.patch`, à appliquer après `grands-ecrans.patch` : `git apply docs/design/v6/retouches.patch`. Les tableaux servent à relire ou à n'en prendre qu'une partie.
 
-## Fichiers
+Vue d'ensemble : `planche-avant-apres.png`. Détail par retouche : `captures/`.
 
-| Fichier | Rôle |
-|---|---|
-| `v6.css` | Toute la v6, sur les noms de classes de l'app. À porter dans `front/src/styles/` (voir « Intégration ») |
-| `*.html` | Un écran par fichier, à ouvrir et redimensionner : `accueil`, `groupe`, `nombre`, `programme`, `machine`, `serie`, `repos`, `bilan`, `mes-seances`, `exercices`, `fiche`, `historique`, `historique-detail`, `profil`, `poids`, `connexion`, `feuille-machines`, `feuille-terminer` ; `?theme=sombre` ou `clair` |
-| `exercices-duo.html`, `historique-duo.html` | Liste et détail côte à côte (1280 px et plus) |
-| `lancement.html`, `lancement-fragment.html` | Ouverture corrigée en grand ; le fragment remplace le bloc de `front/index.html`. `?t=200` fige l'animation à 200 ms |
-| `app.css`, `maquette.js` | Copie de la feuille de l'app, trame et thème pour les maquettes. Ne vont pas dans `front/` |
-| `planche.html` / `.png` | Résumé : 5 paliers × 5 écrans, deux thèmes, corrections et ouverture |
-| `captures/` | Chaque écran à 390, 768, 820, 1024, 1180, 1440 et 844 × 390, sombre et clair ; duos à 1280 et 1440 ; `avant/` pour les comparaisons |
-| `outils/captures.mjs`, `outils/maquettes.mjs` | Refaire les captures (v6.css injecté dans l'app) et les maquettes |
+Les trois requêtes média du fichier ne bougent pas : `$large` (700 px et plus), `$pc` (1000 px et plus), `$couche` (téléphone couché). « — » : la règle n'existe pas encore dans le fichier, elle est à ajouter dans le bloc indiqué.
 
-Les maquettes et les captures en grand gardent le corps 3D de l'app ; dans les `.html` autonomes, c'est le corps 2D de secours (même place).
+## 1. Séance : remplir la hauteur (important)
 
-## Paliers
+Captures : `captures/r1-seance.png`
 
-| Palier | Media query | Largeurs testées | Mise en page |
+Le contenu restait collé en haut et le bouton flottait aux deux tiers de l'écran, avec un grand vide dessous. L'écran regardé de loin entre deux séries doit être le plus lisible : la place va aux chiffres, et le bouton revient en bas, comme sur le téléphone.
+
+### `$large`
+
+| Sélecteur | Actuel | Nouveau | Raison |
 |---|---|---|---|
-| Téléphone | moins de 700 px | 360, 390 | Inchangé. Barre du bas validée |
-| T · tablette portrait | `(min-width: 700px) and (max-width: 1023.98px) and (min-height: 501px)` | 768 × 1024, 820 × 1180 | Colonne de 640 px centrée ; aplat, trame et barre du bas jusqu'aux bords ; tailles agrandies |
-| L · large | `(min-width: 1024px)` | 1024 × 768, 1180 × 820, 1440 × 900 | Rail à gauche ; écran en deux : la question dans le rouge à gauche, la réponse à droite |
-| P · téléphone paysage | `(min-width: 700px) and (max-height: 500px) and (orientation: landscape)` | 844 × 390 | Comme L, en serré. La série tient sans défiler (page de 390 px pile) |
-| D · duo | `(min-width: 1280px)` | 1280 × 800, 1440 × 900 | Exercices et historique : liste et détail côte à côte |
+| `.ecran-seance .exercice` | `flex: none; min-height: 56dvh` | retirer le sélecteur de la règle (le `flex: 1` d'origine revient) | la séance prend toute la hauteur |
+| `.ecran-seance .exercice .reglage input` | `height: clamp(96px, 16dvh, 150px)` ; `font-size: 5.5rem` | `height: clamp(96px, calc(100dvh - 640px), 340px)` ; `font-size: clamp(5.5rem, 15dvh, 7.5rem)` | 640 px = tout ce qui entoure les cases ; « 122,5 » tient dans la case à 768 px |
+| `.ecran-seance .exercice .reglage button` | — (72 px au plus) | `height: clamp(64px, 11dvh, 120px); font-size: 2.75rem` | − et + suivent la taille des chiffres |
+| `.ecran-seance .repos` | `padding-top: 28px` | `flex: 1 0 auto; align-content: center; padding: 16px` | le temps au milieu de la place libre |
+| `.ecran-seance .repos b` | `font-size: 8rem` | `font-size: clamp(8rem, 26dvh, 17rem); line-height: .9` | lisible tablette posée à côté du banc |
+| `.ecran-seance .presentation` | `padding: 24px 16px` | ajouter `flex: 1 0 auto` | l'image prend la place libre |
+| `.ecran-seance .presentation .picto` | `clamp(150px, 26dvh, 250px)` (largeur et hauteur) | `clamp(150px, calc(100dvh - 590px), 400px)` | idem, sans pousser les boutons hors de l'écran à 1024 × 768 |
+| `.ecran-seance .reperes`, `.ecran-seance .record` | — | `margin: 0 16px; border-radius: 10px; overflow: hidden` | bord à bord sur téléphone, ces blocs dépassaient de 16 px de la colonne |
+| `.ecran-seance .repere p` | `2.25rem` | `2.75rem` | suit l'échelle |
+| `.ecran-seance .bas-phase .bas__action`, `.ecran-seance .saisie-form .bas__action` | — | `padding-bottom: max(var(--sure-bas), 32px)` | le bouton ne colle pas au bord |
 
-L et P partagent un seul bloc : `@media (min-width: 1024px), (min-width: 700px) and (max-height: 500px) and (orientation: landscape)` ; P ajoute ses réglages serrés après. Un téléphone de moins de 700 px en paysage (iPhone SE, 667 × 375) reste en mise en page téléphone, comme le veut la règle de départ.
+### `$pc`
 
-Commun dès 700 px : fenêtres centrées, survol et focus (plus bas).
-
-## Valeurs
-
-Nouveaux jetons (à mettre dans `tokens.scss`) :
-
-| Jeton | Sombre | Clair | Rôle |
+| Sélecteur | Actuel | Nouveau | Raison |
 |---|---|---|---|
-| `--c-survol` | `#3a3330` | `#dcd7d3` | Fond au survol des boutons gris et des lignes. Encre dessus 11,1:1 / 12,6:1, encre-2 7,4:1 / 5,6:1 |
-| `--c-rouge-survol` | `#b51d15` | `#a8141a` | Rouge au survol. Blanc dessus 6,7:1 / 7,6:1 |
-| `--rail` | 88 px (80 en P) | | Largeur du rail |
-| `--mesure` | 680 px | | Largeur maximale du contenu d'une colonne |
-| `--gouttiere` | 24 px | | Marge ajoutée aux 16 px de l'app sur les écrans à en-tête court |
+| `.app:not(:has(.nav-bas)):has(.ecran-etape, .ecran-seance)` | — (640 px) | `max-width: 800px` | cases plus larges, même colonne du choix du groupe à la fin de la séance |
+| `.ecran-seance .exercice .reglage input` | — | `font-size: clamp(5.5rem, 15dvh, 9.5rem)` | les cases sont plus larges qu'en tablette |
 
-Grilles :
+## 2. Une question par écran : le rouge prend la place libre (important)
 
-| Écran | T (768–1023) | L (1024 et plus) | P (844 × 390) |
+Captures : `captures/r2-une-question.png`
+
+Groupe, nombre, programme, bilan, Mes séances et bienvenue avaient le même vide en bas. L'en-tête rouge grandit, la question descend et le tout se tient au milieu.
+
+| Bloc | Sélecteur | Actuel | Nouveau | Raison |
+|---|---|---|---|---|
+| `$large` | `.ecran-etape .tete` | `--rouge: #{rouge(178px)}` | `--rouge: clamp(178px, 30dvh, 340px)` | l'en-tête suit la hauteur |
+| `$large` | `.ecran-etape:has(.carte) .tete` | — | `--rouge: 178px` | bilan, muscles travaillés : la carte du corps a besoin de la hauteur |
+| `$large` | `.ecran-etape .tete h1` | `padding-top: 18px` ; `3.25rem` | `padding-top: calc(var(--rouge) - 134px)` ; `4rem` | question posée au bas du rouge |
+| `$large` | `.ecran-etape .etape` | `min-height: 56dvh` | `min-height: 34dvh` | le bouton se rapproche du contenu |
+| `$large` | `.carte-groupe` | `padding: 24px 12px` | `padding: 18px 12px` | les quatre cartes tiennent à 768 × 1024 |
+| `$large` | `.carte-groupe .corps` | `clamp(140px, 22dvh, 230px)` | `clamp(140px, 18dvh, 210px)` | idem |
+| `$large` | `.ecran-bilan .bilan__chiffres dd` | — (3rem) | `4.5rem` | suit l'échelle |
+| `$pc` | `.cartes` | — (2 colonnes) | `grid-template-columns: repeat(4, minmax(0, 1fr))` | quatre réponses sur une ligne, comme en téléphone couché |
+| `$pc` | `.carte-groupe .corps` | — | `height: clamp(150px, 26dvh, 250px)` | une seule rangée : les corps peuvent grandir |
+| `$pc` | `.carte-groupe b` | — (1.75rem) | `1.5rem` | « Épaules / abdos » sur une ligne |
+| `$pc` | `.carte-nombre` | — | `min-height: 30dvh` | suit la hauteur |
+
+## 3. Historique sur PC (important)
+
+Captures : `captures/r3-historique.png`
+
+Le mois occupait 420 px, avec des points de téléphone, et la moitié basse de l'écran restait vide. Mêmes données, en plus grand ; rien n'est ajouté. Tout est dans `$pc`.
+
+| Sélecteur | Actuel | Nouveau |
+|---|---|---|
+| `.ecran-historique .page` | `minmax(0, 420px) minmax(0, 1fr)` ; `gap: 0 40px` | `repeat(2, minmax(0, 1fr))` ; `gap: 0 48px` ; `padding-top: 16px` |
+| `.ecran-historique .mois h2` | — (1.375rem) | `2rem` |
+| `.ecran-historique .grille abbr` | — (.8125rem) | `1rem` |
+| `.ecran-historique .grille span` | `52px` | `height: clamp(52px, 10dvh, 92px)` |
+| `.ecran-historique .grille i` | — (3 px) | `5px` × `5px` |
+| `.ecran-historique .grille span.s i` | — (16 px) | `28px` × `28px` |
+| `.ecran-historique .grille span.auj:not(.s) i` | — (8 px) | `14px` × `14px` |
+| `.ecran-historique .seances a` | — (68 px, 64 px de haut) | `grid-template-columns: 88px 1fr auto; min-height: clamp(64px, 10dvh, 92px); font-size: 1.25rem` |
+| `.ecran-historique .seances time` | — (1.375rem) | `2rem` |
+| `.ecran-historique .seances time small` | — (.8125rem) | `.9375rem` |
+
+Les lignes de la liste et les semaines du mois ont la même hauteur (`10dvh`).
+
+## 4. Fiche machine en trois colonnes (important)
+
+Captures : `captures/r4-fiche.png`
+
+Les trois colonnes sont bonnes, je les garde. Trois défauts : la page défilait 140 px de vide à 1440 × 900 ; « Glisse pour tourner » et les faisceaux étaient tout en bas, coupés ; la dernière fois et le PR restaient à leur taille de téléphone. Tout est dans `$pc`, sous `.ecran-fiche`.
+
+| Sélecteur | Actuel | Nouveau | Raison |
 |---|---|---|---|
-| Écrans à étapes (`.ecran-etape` : groupe, nombre, programme, Mes séances, bilan, inscription, bienvenue) | Colonne 640 ; h1 3,25 rem ; corps des cartes `clamp(150px, 20dvh, 240px)` ; chiffres 5 rem | `grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr)`. En-tête collant, 100 dvh, aplat jusqu'à 28 px du bas puis trame ; h1 en bas du panneau, `clamp(3rem, 4.4vw, 4.75rem)`, marge 0 32 64. Contenu centré verticalement, largeur max `--mesure + 96`, marges 64 48 32 ; bouton en bas de la colonne de droite | Colonnes 2fr / 3fr ; h1 2,5 rem ; groupe et nombre sur 4 colonnes ; marges 16 24 |
-| Séance (`.ecran-seance` : machine, série, repos) | h1 2,75 rem ; repères 2,25 rem ; kg/reps 5 rem, `clamp(96px, 13dvh, 140px)` ; repos 8 rem | Mêmes colonnes. Gauche : barre (pause, séance, Terminer), nom de la machine en bas `clamp(2.75rem, 4vw, 4.25rem)`, « 1 sur 4 », barres d'avancement. Droite : la phase, largeur max `--mesure + 64`, marge haute 40. Repères arrondis 12 px, chiffres 2,5 rem ; kg/reps 5,5 rem, `clamp(96px, 16dvh, 150px)` ; repos `clamp(6rem, 12dvh, 10rem)` | − valeur + sur une ligne de 64 px ; repères 1,75 rem ; image de la machine 92 px |
-| Accueil | Scène `--rouge: 260px + haut`, h1 3,5 rem ; cartes 92 px | `minmax(0, 6fr) minmax(360px, 5fr)`. Scène collante 100 dvh, aplat jusqu'à 120 px du bas, h1 `clamp(3rem, 4.6vw, 5rem)` ; trois choix centrés, 104 px de haut, largeur max 600 | Colonnes 1fr / 1fr ; choix 76 px |
-| Connexion | Nom 6 rem | `1fr / minmax(380px, 1fr)`. « Sport-Suivi » `clamp(5rem, 9vw, 9rem)` en bas à gauche du rouge ; formulaire et bouton centrés, largeur max 480 | Nom 4,5 rem |
-| Fiche machine | Scène 600 px de haut, h1 3,25 rem (2,25 rem pour les noms longs) | `minmax(0, 11fr) minmax(0, 9fr)`, rangées `repeat(7, auto) minmax(0, 1fr)` (sinon la page dépasse de 98 px). Gauche : la scène du téléphone en grand, collante, 100 dvh : corps 3D sur 56 % de la largeur, nom et muscles à droite, même trame (`TRAME_FICHE` inchangée). Droite : dernière fois et PR (3,5 rem), note, cran, historique, bouton | Scène `44dvh` ; h1 2 rem |
-| Exercices | | Recherche 560 px max ; filtres sur plusieurs lignes ; liste sur 2 colonnes (`.liste ul`), écart 40 | |
-| Historique | | Mois à gauche (300–380 px, collant), séances à droite | |
-| Profil | | Blocs sur 2 colonnes, écart 40, largeur max 1040 | |
-| Poids | | Saisie à gauche (280–340 px), courbe et pesées à droite | |
-| Duo (1280 et plus) | | `.duo` : `minmax(360px, 400px) minmax(0, 1fr)`. Liste collante, 100 dvh, défilement propre, filet à droite, filtres sur une ligne qui défile ; ligne choisie : fond `--c-surface-2` et trait rouge de 4 px à gauche. Détail : l'écran complet (la fiche garde ses deux moitiés), sans flèche de retour | |
+| `.ecran-fiche` | `58fr 42fr` ; lignes `repeat(4, auto) 1fr` | `56fr 44fr` ; lignes `repeat(4, auto) minmax(0, 1fr)` | `minmax(0, …)` supprime le vide : 900 px au lieu de 1040 à 1440 |
+| `.fiche`, `.fiche--long` | `32fr 26fr 42fr` | `34fr 22fr 44fr` ; ajouter `grid-template-rows: auto auto auto 1fr` | la place va au corps et aux chiffres |
+| `.corps3d` | `width: 32%; bottom: 5dvh` | `width: 34%; bottom: auto; height: 90dvh` | le corps entier reste dans l'écran, même si la page est plus longue |
+| `.fiche .infos .muscles` | — | `margin-top: 36px` | aligné avec les chiffres |
+| `.muscles button` | — (1.75rem) | `2rem` | suit l'échelle |
+| `.touche` | — | `align-self: start; margin-top: 28px` | sous les muscles, plus au bas de la page |
+| `.fiche__faisceaux` | — | `grid-row: 4; align-self: start` | idem |
+| `.perf`, `.fiche__alerte` | `margin: calc(184px + 48px) 16px 0 0` | `margin: calc(184px + 16px) 16px 0 0` | rapproche les chiffres du titre |
+| `.perf__bloc` | — | `padding: 14px 20px 15px` | |
+| `.perf__val` | — (2.5rem) | `4rem` | la dernière fois et le PR sont ce qu'on vient lire |
 
-Rail (L et P) : la barre du bas en `position: fixed` à gauche, mêmes 4 entrées et même ordre. Entrées de 72 px (56 en P), rayon 10, entrée active sur `--c-surface-2`, icône rouge comme sur le téléphone. Filet `--c-filet` à droite. `.app:has(.nav-bas)` réserve la place ; pendant la séance et sur les écrans à étapes, pas de rail, comme pas de barre sur le téléphone. Encoche en paysage : le rail et le panneau rouge prennent `env(safe-area-inset-left)`, la colonne de droite `env(safe-area-inset-right)`.
+À 1024 × 768 et 1180 × 820, la page fait 894 px : le bouton reste collé en bas et l'historique défile derrière lui, comme sur le téléphone.
 
-Fenêtres : dès 700 px, `.voile` centre `.feuille` (max 480 × `min(88dvh, 720px)`, rayon 16, marges 12 20 20). Entrée `v6-fenetre` (opacité + 16 px + échelle 0,98, durée `--m-feuille-in`), sortie en fondu ; mouvement réduit : fondu 120 ms. Même composant `Feuille`, même focus, Échap et voile ferment comme avant.
+## 5. Connexion et inscription (moyen)
 
-## Souris et clavier
+Captures : `captures/r5-connexion.png`. Tout est dans `$large`.
 
-- Survol, seulement avec `(hover: hover) and (pointer: fine)` : boutons gris et cartes → `--c-survol` ; boutons rouges → `--c-rouge-survol` ; lignes de liste (catalogue, historique, profil, choix) → `--c-survol`, le fond déborde de 12 px de chaque côté sans décaler le texte ; liens → soulignement de 3 px ; rail → encre. Transition 120 ms sur la couleur seulement.
-- Focus : l'anneau actuel (3 px `--c-focus`). 3 px d'écart sur les cartes ; à l'intérieur sur les lignes et le rail. Sur le rouge en clair, l'anneau sombre fait 3,1:1, suffisant.
-- **Entrée valide la série** : déjà vrai quand le focus est dans kg ou reps (formulaire). À ajouter : à l'arrivée sur une phase, le focus est sur `body` (relevé dans l'app) et Entrée ne fait rien. Dans `WorkoutPage`, écouter `keydown` sur `document` : `Enter`, sans `isComposing`, quand `document.activeElement` est `body` ou le `h1` → bouton principal de la phase (« C'est parti », « Valider », « Série 2 »), avec la même garde de rebond de 500 ms. Ne rien faire si une fenêtre est ouverte. Mettre `aria-keyshortcuts="Enter"` sur ces trois boutons. Aucun libellé « Entrée » à l'écran.
-- Échap ferme les fenêtres (déjà fait).
-
-## Structure (JSX), peu de chose
-
-1. **Duo** (`/exercices`, `/historique`, 1280 px et plus) : une route parente qui rend `<div class="duo"><div class="duo__liste">…</div><div class="duo__detail"><Outlet/></div></div>` quand `matchMedia('(min-width: 1280px)')` est vrai, sinon la liste ou le détail seuls comme aujourd'hui (le téléphone ne rend rien de plus). La navigation n'est rendue qu'une fois (celle du détail). Liens de la liste en `NavLink` pour `aria-current="page"`. Sans machine choisie, `/exercices` ouvre la première de « Déjà faits » (`replace`), sinon la première de la liste ; `/historique` ouvre la dernière séance. Pas de moitié vide.
-2. **Ouverture** : remplacer le bloc par `lancement-fragment.html`, puis `npm run check:csp` (l'empreinte du style change).
-3. **Manifeste PWA** : `orientation: 'portrait'` → `'any'`, sinon l'app installée reste bloquée en portrait sur Android et les paliers paysage n'existent pas.
-4. **C3** : voir plus bas.
-
-Rien d'autre : la trame se redessine déjà à chaque changement de taille, les réglages de trame ne changent pas.
-
-## Intégration et poids
-
-- `v6.css` minifié : 18,5 Kio, 4,1 Kio en gzip. Pour ne rien ajouter au premier chargement du téléphone : en faire `front/src/styles/large.scss`, chargé par `<link rel="stylesheet" href="/src/styles/large.scss" media="(min-width: 700px)">` dans `index.html` (Vite compile les feuilles liées dans `index.html` ; vérifier au build que `media` reste sur la balise). Le navigateur ne le charge qu'en basse priorité et ne bloque pas l'affichage quand la condition est fausse ; le service worker le met en cache ensuite, pour le hors ligne.
-- Les corrections C1 et C2 vont dans `ecrans/_seance.scss` (elles concernent le téléphone).
-- Ouverture : 643 octets de plus dans `index.html` (environ 250 en gzip). Aucune image, police ni bibliothèque en plus.
-
-## Ouverture animée
-
-Vérifiée à 1440 × 900, 1024 × 768, 844 × 390 et 390 × 844, figée à 200, 450 et 620 ms. Défaut en grand : la frange de points (480 × 150, `preserveAspectRatio="xMidYMin slice"`) est agrandie pour remplir la largeur, trois fois à 1440 px. On ne voit plus que le haut de la frange, en gros points, une ligne au lieu d'une dissolution. Correction : dès 700 px, la frange garde sa taille et se répète (motif de 960 px, la frange puis son reflet, donc sans raccord). Sous 700 px, l'ancien tracé est gardé : captures identiques au pixel à 390 × 844. L'haltère (148 px, centrée) va bien partout, paysage compris.
-
-## Corrections du téléphone (à part)
-
-| | Défaut | Correction | Où |
+| Sélecteur | Actuel | Nouveau | Raison |
 |---|---|---|---|
-| C1 | Série, écran court (360 × 640, iPhone SE et ses barres) : la ligne « Série 1 la dernière fois » passe sous le bouton Valider | Sous 700 px de haut : repères 1,5 rem et marges réduites, kg/reps `clamp(56px, 11dvh, 120px)`, − / + 52 px, nom de la machine 1,75 rem. Tout tient au-dessus de Valider | `v6.css`, dernier bloc → `_seance.scss` |
-| C2 | Machine, même écran : « Progressif · Constant · Dégressif » cachés sous « Passer à / C'est parti » | Même bloc : image 96 px, boutons 56 px | idem |
-| C3 | Fiche à 360 px : « Faisceaux : … » s'entasse dans la colonne étroite à côté du corps, jusqu'à toucher les repères | Le texte rejoint la note sous les repères : « Machine · Faisceaux : Pectoraux milieu, Épaule avant (secondaire) ». Vaut pour toutes les largeurs | `ExercisePage.tsx` (déplacer le `<p>`), déjà fait dans `fiche.html` et les captures |
+| `.ecran-connexion .connexion__form` | `min-height: 44dvh` | retirer `min-height`, ajouter `padding-bottom: 16px` | le bouton suit les champs au lieu d'en être séparé par un trou |
+| `.ecran-connexion:not(.ecran-inscription) .marque` | — | `--rouge: 40dvh; height: calc(var(--rouge) + 100px)` | le nom de l'app porte l'écran |
+| `.ecran-connexion:not(.ecran-inscription) .marque h1` | `5rem` | `7rem` ; `padding-top: calc(var(--rouge) - 210px)` | « Suivi » mordait sur la trame |
+| `.ecran-inscription .marque` | — | `--rouge: clamp(156px, 25dvh, 320px); height: calc(var(--rouge) + 72px)` | même famille, plus court ; tient à 1024 × 768 |
+| `.ecran-inscription .marque h1` | — | `padding-top: calc(var(--rouge) - 139px); font-size: 4rem` | |
 
-Vu et laissé : une séance de moins d'une minute affiche « 0 minute » au bilan (cas de test, pas un vrai usage).
+## 6. Accueil (moyen)
 
-## Contrôle anti-look IA (Design Slop Cop), écran par écran
+Captures : `captures/r6-accueil.png`. L'équilibre était déjà bon : les trois choix descendent maintenant presque jusqu'aux pieds du corps.
 
-Questions posées à chaque écran : dégradé ou texte en dégradé ? Inter ou Roboto ? Hero centré + 3 cartes ? Même rayon et même ombre partout ? Verre, lueur, emoji ? Ambiance « 2ᵉ vague » ? Contenu inventé ? Sans le nom, reconnaît-on l'app ?
+| Bloc | Sélecteur | Actuel | Nouveau |
+|---|---|---|---|
+| `$pc` | `.ecran-accueil .scene h1` | `5rem` | `clamp(5rem, 6.4vw, 6.5rem)` |
+| `$pc` | `.ecran-accueil .choix-carte` | `min-height: 96px` | `min-height: clamp(96px, 14dvh, 132px)` |
+| `$pc` | `.ecran-accueil .choix-carte b` | `1.75rem` | `2rem` |
+| `$large` | `.ecran-accueil .choix-carte` | — (80 px) | `min-height: clamp(80px, 10.5dvh, 124px)` |
 
-| Écran | Résultat |
-|---|---|
-| Accueil | Rien à corriger. Scène asymétrique (corps à gauche, question en bas à droite du rouge), trois choix à droite et non trois cartes sous un hero centré |
-| Groupe, nombre, programme, Mes séances, bilan | Rien à corriger. La place sert à agrandir la question et les cibles ; aucune ligne de texte ajoutée |
-| Machine, série, repos | Rien à corriger. Chiffres agrandis, aucun compteur animé, aucune lueur |
-| Fiche | Rien à corriger. Le corps 3D garde la moitié gauche ; trame et ombre des pieds d'origine |
-| Exercices, historique, duos | Rien à corriger. Une seule marque de sélection (trait rouge plein de 4 px, pas d'ombre portée) |
-| Profil, poids, connexion | Rien à corriger |
-| Fenêtres | Fond uni assombri comme avant, sans flou |
+## 7. Téléphone couché (moyen)
 
-Recherche dans `v6.css` : aucun `gradient`, `blur`, `backdrop-filter` ni police ajoutée ; une seule `box-shadow`, l'encart de 4 px de la ligne choisie. Rayons hiérarchisés : 8 (boutons, champs), 10 (rail), 12 (cartes, repères), 16 (fenêtres). Chiffres : uniquement ceux du compte de test de `seed.mjs` (séances de décembre), aucun ajouté dans les maquettes.
+Captures : `captures/r7-telephone-couche.png`. Tout est dans `$couche`.
 
-**Choix anti-générique** : Barlow et Barlow Condensed gardées, rouge #d42219 seul accent, fond plat et trame de points. En grand, l'écran se partage en deux, la question dans le rouge et la réponse à côté : c'est l'en-tête rouge du téléphone qui devient un panneau, pas une mise en page de tableau de bord.
+| Sélecteur | Actuel | Nouveau | Raison |
+|---|---|---|---|
+| `.ecran-accueil .scene .corps` | `bottom: 8px` (par le mixin) | `bottom: 56px` | la barre du bas (48 px) coupait les pieds |
+| `.ecran-fiche .bas__action` | — | `margin-left: 56%; padding-left: 0; background: none` | le bouton passait en travers du corps |
+| `.ecran-seance .repos` | — | `align-self: center` | |
+| `.ecran-seance .repos b` | `5rem` | `7rem` | le temps se lit de loin |
+| `.ecran-seance .record ~ .repos` | — | `padding: 6px 16px 0` | PR battu et temps tiennent dans 390 px |
+| `.ecran-seance .record ~ .repos b` | — | `4.5rem` | idem |
+| `.ecran-seance .reperes`, `.ecran-seance .record` | — | `margin: 0 16px; border-radius: 10px; overflow: hidden` | même correction qu'au point 1 |
 
-## Décisions prises (Maël dort, à valider)
+## 8. Survol à la souris (moyen, accessibilité)
 
-1. Rail dès 1024 px **et** en paysage téléphone (la hauteur y manque pour une barre en bas) ; barre du bas en tablette portrait.
-2. Écran en deux (question à gauche, réponse à droite) pour les étapes, la séance, l'accueil, la connexion et la fiche.
-3. Duo à partir de 1280 px seulement : à 1024–1279, la fiche en deux moitiés ne tient pas à côté d'une liste ; on y garde un écran à la fois, comme sur le téléphone.
-4. Duo sans élément choisi : on ouvre la dernière machine faite et la dernière séance plutôt qu'une moitié vide.
-5. Paysage sous 700 px de large non traité (règle de départ).
-6. `large.css` à part, chargé avec `media`, pour un premier chargement du téléphone inchangé.
-7. Manifeste en `orientation: 'any'`.
+| Sélecteur | Actuel | Nouveau | Raison |
+|---|---|---|---|
+| boutons rouges `:hover` | `filter: brightness(1.1)` | `background: var(--c-rouge-survol)` | en sombre, le texte blanc tombait à 4,41:1 (4,5 demandé) ; maintenant 6,7:1 en sombre, 7,6:1 en clair |
+| boutons et cartes gris `:hover` | `background: var(--c-filet)` | `background: var(--c-survol)` | écart de 1,04:1 en sombre avec le fond du bouton : on ne voyait rien |
+| `:root, [data-theme="sombre"]` | — | `--c-survol: #3a3330; --c-rouge-survol: #b51d15` | |
+| `[data-theme="clair"]` | — | `--c-survol: #dcd7d3; --c-rouge-survol: #a8141a` | |
+
+## 9. Exercices sur PC (petit)
+
+Captures : `captures/r9-exercices.png`. `$pc`, `.ecran-catalogue .filtres` : ajouter `flex-wrap: wrap; overflow: visible`. Une rangée qui défile de côté se manie mal à la souris, et les derniers muscles étaient cachés.
+
+## Ce que je garde de chaque version
+
+- **De la version codée** : la structure, les seuils 700 / 1000 px, la barre à gauche sur PC et en bas sur téléphone couché, l'accueil en deux colonnes, la fiche en trois, la série à 844 × 390.
+- **De ma première passe** : les couleurs de survol, les repères arrondis dans la colonne, les filtres sur plusieurs lignes.
+- **Abandonné** : l'écran coupé en deux pendant la séance (question à gauche, réponse à droite) et la liste à côté du détail. La version codée arrive au même confort avec moins de code. Ces maquettes restent dans `premiere-passe/`, pour mémoire : ne pas les intégrer.
+
+## Vérifié
+
+Dans l'app réelle, `retouches.patch` compilé (pas de CSS injecté).
+
+- 768 × 1024, 820 × 1180, 1024 × 768, 1180 × 820, 1440 × 900 et 844 × 390, en sombre et en clair, 18 écrans à chaque fois. À 768, 1024, 1440 et 844, aucun défilement horizontal.
+- Machine, série et repos tiennent sans défiler aux six tailles. PR battu, série 2 et séance en pause aussi, contrôlés à 768, 1024, 1440 et 844 × 390.
+- À 844 × 390, défilent encore en hauteur : programme, muscles travaillés, inscription, fiche et les listes. Le bouton reste visible.
+- Téléphone debout, 390 et 360 px : 72 captures avant / après, 69 identiques à l'octet, une au pixel près. Les deux autres (Profil à 360) ne diffèrent que par l'adresse du compte de test.
+- Clavier : Entrée dans kg valide la série ; le contour de focus reste visible (3 px).
+- « 122,5 » tient dans la case à 768 et à 1440.
+- Poids du CSS : 12757 octets en gzip avant, 13241 après.
+
+Non vérifié : vrais appareils (captures Chrome seulement), Safari, texte agrandi à 200 % sur grand écran.
+
+## Design Slop Cop
+
+Lancé sur les 18 écrans à 768, 1024, 1440 et 844 × 390, en sombre et en clair (144 passages). Deux alertes, laissées :
+
+- `perma_dark_mode` (accueil, exercices, fiche, profil en sombre) : le thème sombre est un choix de Maël, le thème clair existe et suit le téléphone.
+- `stat_banner_row` (repos) : l'outil prend « 0:01 », « 50 kg × 10 » et « Série 2 » pour une rangée de statistiques. Ce sont le temps, la série faite et le bouton.
+
+**Choix anti-générique** : la place en plus agrandit ce qui sert (kg, temps de repos, points du mois) et le rouge, jamais un panneau ou un chiffre ajouté. Barlow, #d42219, fond plat et trame gardés.
+
+## Hors de ce fichier, pour plus tard
+
+- Ouverture animée au-delà de 700 px : la frange de points est agrandie trois fois à 1440 px. Correction prête dans `premiere-passe/lancement-fragment.html`, mais elle touche `index.html`.
+- Fiche à 360 px : « Faisceaux : … » est serré à côté du corps. Il faudrait déplacer le texte dans `ExercisePage.tsx`.

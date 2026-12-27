@@ -68,6 +68,7 @@
 - 2026-12-23 · Paul : inscription — 20 essais / 15 min par IP en plus (freine le test d'emails déjà pris), `REGISTER_MAX_PER_DAY` = 20 par défaut, champ piège `site`, email pris = 409 « Connecte-toi » ; argon2 : 2 hachages ou vérifications à la fois (38 Mio), 32 en attente puis 503 (connexion comprise)
 
 - 2026-12-23 · Léa (v5) : doré seulement pour ce qui vient de tomber (PR battu, objectif atteint), jamais en aplat ; le bloc PR de référence reste rouge foncé ; étoiles 3 scintillements puis immobiles ; bilan compté par muscle principal ou secondaire ; intensité = 3/4/5 machines proposées ; PR d'une série dégressive = première partie
+- 2026-12-27 · Léa (v6, MAEL-482) : grands écrans = la version codée (`grands-ecrans.patch`) plus les retouches de `docs/design/v6/handoff.md` ; pendant la séance, les chiffres remplissent la hauteur et le bouton reste en bas ; écran coupé en deux et liste + détail abandonnés
 
 ## Prochaine étape
 Mise en ligne groupée (Claude construit le paquet, Maël l'installe) ; tickets 10 à 15 en attente du signal du pilote ; vraie séance en salle (réseau coupé) et revue sécurité (étape 9).
