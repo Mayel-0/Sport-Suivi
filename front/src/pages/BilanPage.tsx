@@ -2,13 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { apiGet, type Suggestion } from '../api';
-import { Bas } from '../ui/Bas';
 import { Corps2D } from '../ui/Corps2D';
-import { Etoiles, MarqueOr } from '../ui/Etoiles';
+import { Etape } from '../ui/Etape';
+import { Etoiles } from '../ui/Etoiles';
 import { Feuille } from '../ui/Feuille';
 import { Icon } from '../ui/Icon';
-import { Trame } from '../ui/Trame';
-import type { TrameOptions } from '../ui/dessinTrame';
 import { createSaved, deleteSaved, rememberBilanSaved, savedFromWorkout, startSuggestedWorkout } from '../workout/actions';
 import { calculerBilan, detailMuscle, ECHELLE, titreTrophees, type Bilan } from '../workout/bilan';
 import { formatDay, formatSet } from '../workout/format';
@@ -16,7 +14,6 @@ import type { LocalWorkout } from '../workout/store';
 import { useLocalState } from '../workout/useLocalState';
 import { useOnline } from '../workout/useOnline';
 
-const TRAME_BILAN: TrameOptions = { portee: () => 26, rMax: 5.6, gris: false };
 const MINUTE_MS = 60_000;
 /** Machines proposées en complément : deux, une dizaine de minutes (maquette bilan.html). */
 const COMPLEMENT_MACHINES = 2;
@@ -29,51 +26,74 @@ const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
  */
 export function BilanPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const local = useLocalState();
   const bilan = local?.bilan;
   if (!local) return null;
   if (!bilan || bilan.workout.id !== id) {
     return (
-      <div className="ecran-bilan">
-        <Entete titre="Bilan" />
-        <p className="etat">Le bilan n’est gardé que pour la dernière séance terminée sur ce téléphone.</p>
-        <Bas nav={false} action={<Link className="btn btn--action" to={id ? `/historique/${id}` : '/historique'}>Voir la séance</Link>} />
-      </div>
+      <Etape
+        titre="Bilan"
+        onRetour={() => navigate('/', { replace: true })}
+        retour="Revenir à l’accueil"
+        action={
+          <Link className="btn btn--action" to={id ? `/historique/${id}` : '/historique'}>
+            Voir la séance
+          </Link>
+        }
+      >
+        <p className="etape__note">Le bilan n’est gardé que pour la dernière séance terminée sur ce téléphone.</p>
+      </Etape>
     );
   }
   return <BilanSeance workout={bilan.workout} finishedAt={bilan.finishedAt} savedId={bilan.savedId} />;
 }
 
-function Entete({ titre, children }: { titre: string; children?: React.ReactNode }) {
-  return (
-    <header className="tete zone-rouge">
-      <div className="zone-rouge__aplat" />
-      <Trame reglage={TRAME_BILAN} />
-      <div className="zone-rouge__haut" />
-      <h1>{titre}</h1>
-      {children}
-    </header>
-  );
-}
-
+/** Deux écrans : ce que tu as fait (durée, machines, séries, PR), puis les muscles travaillés. */
 function BilanSeance({ workout, finishedAt, savedId }: { workout: LocalWorkout; finishedAt: string; savedId?: string }) {
+  const [vue, setVue] = useState<'resume' | 'muscles'>('resume');
+  const navigate = useNavigate();
   const b = calculerBilan(workout);
   const minutes = Math.max(0, Math.round((new Date(finishedAt).getTime() - new Date(workout.startedAt).getTime()) / MINUTE_MS));
+  const series = workout.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.isWarmup).length, 0);
   const titre = titreTrophees(b.trophees);
+  if (vue === 'muscles') {
+    return (
+      <Etape
+        key="muscles"
+        titre="Muscles travaillés"
+        etape={2}
+        total={2}
+        onRetour={() => setVue('resume')}
+        className="ecran-bilan"
+        action={
+          <Link className="btn btn--action" to="/" replace>
+            Fermer
+          </Link>
+        }
+      >
+        <Muscles bilan={b} />
+        <Complement workout={workout} />
+      </Etape>
+    );
+  }
   return (
-    <div className="ecran-bilan">
-      <Entete titre="Séance finie">
-        <p>
-          {workout.title ?? 'Séance libre'} · {minutes} min · {pluriel(b.machines, 'machine')}
-        </p>
-        {titre && (
-          <p>
-            <MarqueOr>{titre}</MarqueOr>
-          </p>
-        )}
-      </Entete>
-      <Muscles bilan={b} />
-      <Complement workout={workout} />
+    <Etape
+      key="resume"
+      titre="Séance finie"
+      etape={1}
+      total={2}
+      onRetour={() => navigate('/', { replace: true })}
+      retour="Fermer le bilan"
+      className="ecran-bilan"
+      action={<ActionsBas workout={workout} savedId={savedId} onSuite={() => setVue('muscles')} />}
+    >
+      <p className="bilan__nom">{workout.title ?? 'Séance libre'}</p>
+      <dl className="bilan__chiffres">
+        <Chiffre valeur={minutes} mot="minute" />
+        <Chiffre valeur={b.machines} mot="machine" />
+        <Chiffre valeur={series} mot="série" />
+      </dl>
       {b.trophees.length > 0 && (
         <section className="trophees or" aria-labelledby="titre-trophees">
           <h2 id="titre-trophees">
@@ -94,7 +114,15 @@ function BilanSeance({ workout, finishedAt, savedId }: { workout: LocalWorkout; 
           <Etoiles />
         </section>
       )}
-      <Bas nav={false} action={<ActionsBas workout={workout} savedId={savedId} />} />
+    </Etape>
+  );
+}
+
+function Chiffre({ valeur, mot }: { valeur: number; mot: string }) {
+  return (
+    <div>
+      <dt>{valeur > 1 ? `${mot}s` : mot}</dt>
+      <dd>{valeur}</dd>
     </div>
   );
 }
@@ -107,8 +135,7 @@ function Muscles({ bilan }: { bilan: Bilan }) {
     : 'Aucun muscle travaillé.';
   return (
     <>
-      <section className="muscles" aria-labelledby="titre-muscles">
-        <h2 id="titre-muscles">Muscles travaillés</h2>
+      <section className="muscles" aria-label="Muscles travaillés">
         <div className="carte" role="img" aria-label={`Corps de face et de dos. ${resume}`}>
           <Corps2D principal={[]} niveaux={niveaux} legendes className="corps" />
         </div>
@@ -124,8 +151,9 @@ function Muscles({ bilan }: { bilan: Bilan }) {
           </ol>
         </div>
       </section>
-      <section className="detail" aria-label="Détail par muscle">
-        <ul>
+      <details className="detail plus">
+        <summary>Détail par muscle</summary>
+        <ul aria-label="Détail par muscle">
           {bilan.muscles.map((m) => (
             <li key={m.slug}>
               <i className={`teinte teinte--${m.niveau}`} />
@@ -146,7 +174,7 @@ function Muscles({ bilan }: { bilan: Bilan }) {
           )}
         </ul>
         {bilan.sansMuscles > 0 && <p className="detail__note">{pluriel(bilan.sansMuscles, 'machine')} sans muscles connus sur le téléphone (ajoutée hors ligne).</p>}
-      </section>
+      </details>
     </>
   );
 }
@@ -203,8 +231,8 @@ function Complement({ workout }: { workout: LocalWorkout }) {
   );
 }
 
-/** « Garder » (range la séance dans Mes séances, une seconde fois la retire) et « Fermer ». */
-function ActionsBas({ workout, savedId }: { workout: LocalWorkout; savedId?: string }) {
+/** « Garder » (range la séance dans Mes séances, une seconde fois la retire) et la suite du bilan. */
+function ActionsBas({ workout, savedId, onSuite }: { workout: LocalWorkout; savedId?: string; onSuite: () => void }) {
   const dejaGardee = !!workout.savedWorkoutId;
   const garde = dejaGardee || !!savedId;
   const basculer = async () => {
@@ -223,9 +251,9 @@ function ActionsBas({ workout, savedId }: { workout: LocalWorkout; savedId?: str
         <Icon name="etoile" />
         {garde ? 'Gardée' : 'Garder'}
       </button>
-      <Link className="btn btn--action" to="/" replace>
-        Fermer
-      </Link>
+      <button className="btn btn--action" type="button" onClick={onSuite}>
+        Voir les muscles
+      </button>
     </>
   );
 }

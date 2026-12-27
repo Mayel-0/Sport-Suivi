@@ -10,7 +10,7 @@ import { ecrireNombre, lireNombre, Reglage } from './Reglage';
 import type { LocalExercise } from './store';
 import type { SetScheme } from '../api';
 import { Icon } from '../ui/Icon';
-import { TYPES } from './TypeSeries';
+import { useGarde } from '../ui/useGarde';
 
 const REPS_MAX = 1000;
 const WEIGHT_MAX_KG = 1000;
@@ -56,15 +56,15 @@ interface SetFormProps {
   scheme?: SetScheme | null;
   /** Objectif et niveau du profil : règlent R3 et R4 (ticket 15). */
   profil?: ProfilSeance;
-  /** Après la 1re série : le type en bascule à côté de « Série n », qui rouvre le choix. */
-  onChangerType?: () => void;
+  /** Série écrite sur le téléphone. */
+  onValidee?: () => void;
 }
 
 /**
  * Saisie d'une série, préremplie (série précédente, sinon la dernière fois) : une série
  * identique se valide en un seul geste. Le bouton du bas affiche ce qu'il enregistre.
  */
-export function SetForm({ exercise, children, scheme, profil, onChangerType }: SetFormProps) {
+export function SetForm({ exercise, children, scheme, profil, onValidee }: SetFormProps) {
   const id = useId();
   // Proposition calculée une fois : le formulaire est remonté (key) après chaque série.
   const [proposition] = useState(() => proposer(exercise, scheme ?? null, Date.now(), profil ?? null));
@@ -82,19 +82,63 @@ export function SetForm({ exercise, children, scheme, profil, onChangerType }: S
   const lastTime = isWarmup ? null : sameSetLastTime(exercise, rank);
   const title = isWarmup ? 'Échauffement' : `Série ${rank}`;
 
+  // « Série 2 » et « Valider » sont au même endroit : un double appui n'enregistre pas une série de trop.
+  const garde = useGarde(REBOND_MS);
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!set) return;
+    if (!set || (exercise.sets.length > 0 && garde())) return;
     const oublier = appuiCompte(exercise.id);
     if (!oublier) return; // rebond du doigt : la série est déjà là
     setSaveFailed(false);
     // Écriture sur le téléphone refusée (stockage plein, navigation privée…) : rien n'est
     // enregistré, on le dit et on laisse revalider tout de suite.
-    addSet(exercise.id, { ...set, isWarmup }).catch(() => {
+    addSet(exercise.id, { ...set, isWarmup }).then(onValidee, () => {
       oublier();
       setSaveFailed(true);
     });
   };
+
+  // Une seule ligne sous la saisie, la plus utile ; le reste se déplie.
+  const conseils: ReactNode[] = [];
+  if (!isWarmup) {
+    if (exercise.target && rank === 1) {
+      conseils.push(
+        <p key="vise" className="saisie__avant">
+          Visé&nbsp;: <b>{formatSet(exercise.target, exercise.kind)}</b>
+          {exercise.target.change === 'pareil' ? ', comme la dernière fois' : `, ${exercise.target.change}`}
+        </p>,
+      );
+    }
+    if (proposition.portee) {
+      conseils.push(
+        <p key="portee" className="portee">
+          <Icon name="etoile" />
+          <span>{proposition.portee}</span>
+        </p>,
+      );
+    }
+    if (proposition.raison && defaults) {
+      conseils.push(
+        <p key="raison" className="saisie__avant">
+          Proposé&nbsp;: <b>{formatSet(defaults, exercise.kind)}</b>, {proposition.raison}.
+          {proposition.cranInconnu && (
+            <>
+              {' '}
+              <Link to={`/exercices/${exercise.exerciseId}`}>Régler le cran sur la fiche</Link>
+            </>
+          )}
+        </p>,
+      );
+    }
+    if (proposition.reglage) conseils.push(<p key="reglage" className="saisie__avant">{proposition.reglage}</p>);
+  }
+  if (lastTime) {
+    conseils.push(
+      <p key="avant" className="saisie__avant" id={`${id}-avant`}>
+        {title} la dernière fois&nbsp;: <b>{formatSerie(lastTime, exercise.kind)}</b>
+      </p>,
+    );
+  }
 
   return (
     <form id={`${id}-form`} onSubmit={onSubmit} className="saisie-form" aria-label={`Nouvelle série : ${exercise.name}`}>
@@ -102,18 +146,6 @@ export function SetForm({ exercise, children, scheme, profil, onChangerType }: S
         <div className="saisie__tete">
           <h2 id={`${id}-titre`}>{title}</h2>
           <div className="saisie__bascules">
-            {onChangerType && (
-              <button className="bascule" type="button" onClick={onChangerType} aria-label={`Type de séries : ${scheme ? TYPES[scheme] : 'aucun'}, changer`}>
-                {scheme ? (
-                  <>
-                    <Icon name={scheme} />
-                    {TYPES[scheme]}
-                  </>
-                ) : (
-                  'Type'
-                )}
-              </button>
-            )}
             <button className="bascule" type="button" aria-pressed={isWarmup} onClick={() => setIsWarmup(!isWarmup)}>
               Échauffement
             </button>
@@ -123,34 +155,12 @@ export function SetForm({ exercise, children, scheme, profil, onChangerType }: S
           <Reglage unite={bodyweight ? 'lest' : 'kg'} valeur={weight} onChange={setWeight} decritPar={lastTime ? `${id}-avant` : undefined} />
           <Reglage unite="reps" valeur={reps} onChange={setReps} decritPar={lastTime ? `${id}-avant` : undefined} />
         </div>
-        {proposition.portee && !isWarmup && (
-          <p className="portee">
-            <Icon name="etoile" />
-            <span>{proposition.portee}</span>
-          </p>
-        )}
-        {proposition.raison && !isWarmup && defaults && (
-          <p className="saisie__avant">
-            Proposé&nbsp;: <b>{formatSet(defaults, exercise.kind)}</b>, {proposition.raison}.
-            {proposition.cranInconnu && (
-              <>
-                {' '}
-                <Link to={`/exercices/${exercise.exerciseId}`}>Régler le cran sur la fiche</Link>
-              </>
-            )}
-          </p>
-        )}
-        {proposition.reglage && !isWarmup && <p className="saisie__avant">{proposition.reglage}</p>}
-        {exercise.target && rank === 1 && !isWarmup && (
-          <p className="saisie__avant">
-            Visé&nbsp;: <b>{formatSet(exercise.target, exercise.kind)}</b>
-            {exercise.target.change === 'pareil' ? ', comme la dernière fois' : `, ${exercise.target.change}`}
-          </p>
-        )}
-        {lastTime && (
-          <p className="saisie__avant" id={`${id}-avant`}>
-            {title} la dernière fois&nbsp;: <b>{formatSerie(lastTime, exercise.kind)}</b>
-          </p>
+        {conseils.length > 0 && conseils[0]}
+        {conseils.length > 1 && (
+          <details className="plus">
+            <summary>Plus de détails</summary>
+            {conseils.slice(1)}
+          </details>
         )}
         {saveFailed && (
           <Alerte bloc>

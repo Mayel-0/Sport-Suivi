@@ -89,3 +89,10 @@
 ## Prochaine étape
 Mise en ligne groupée (Claude construit le paquet, Maël l'installe) ; tickets 10 à 15 en attente du signal du pilote ; vraie séance en salle (réseau coupé) et revue sécurité (étape 9).
 - 2026-12-24 · Paul : fourchette 8–12 reps par défaut pour R3 en attendant le niveau (ticket 15) ; pause de R4 mesurée sur la dernière date de la machine ; baisse arrondie à 0,5 kg sans cran connu ; « PR battu » de l'accueil pas en doré ; bilan sans comparaison à la séance précédente du même type (MAEL-478)
+
+## Parcours par étapes (27 décembre 2026)
+
+- Un écran = une question (`front/src/ui/Etape.tsx`) : accueil à trois choix, `/depart/groupe` → `/depart/nombre` → `/depart/programme`, `/mes-seances`, questions d'inscription, bilan en deux écrans.
+- Séance : trois écrans par machine, dans `WorkoutPage.tsx` : « machine » (dessin, dernière fois, PR, type de séries), « serie » (saisie seule), « repos » (temps écoulé, séries faites, série ou machine suivante). « 1 sur 5 » ouvre la liste des machines.
+- Boutons au même endroit d'un écran à l'autre : `useGarde` ignore 500 ms les appuis à l'arrivée d'un écran (double appui).
+- Ouverture : rideau de points et haltère dans `front/index.html` (CSS seulement), sortie commandée par `front/src/lancement.ts`.

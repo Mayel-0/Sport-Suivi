@@ -5,6 +5,7 @@ const charger = async () => {
   vi.resetModules();
   return import('./lancement');
 };
+const fin = (el: HTMLElement, animationName: string) => el.dispatchEvent(Object.assign(new Event('animationend', { bubbles: true }), { animationName }));
 const poser = (opacite: string) => {
   const el = document.createElement('div');
   el.id = 'lancement';
@@ -20,47 +21,56 @@ afterEach(() => {
 });
 
 describe('écran de lancement', () => {
-  it('encore transparent (app prête en moins de 200 ms) : retiré tout de suite, sans fondu', async () => {
-    const { finLancement } = await charger();
-    const el = poser('0');
-    finLancement();
-    expect(el.isConnected).toBe(false);
-  });
-
-  it('visible : fondu de sortie, retiré à la fin de l’animation', async () => {
+  it('sort dès que l’écran est prêt ; seule la fin de la sortie le retire', async () => {
     const { finLancement } = await charger();
     const el = poser('1');
     finLancement();
+    await vi.advanceTimersByTimeAsync(0);
     expect(el).toHaveClass('lancement--fin');
+    fin(el, 'lc-pose'); // l'haltère finit de se poser au même instant
     expect(el.isConnected).toBe(true);
-    el.dispatchEvent(new Event('animationend'));
+    fin(el, 'lc-part');
     expect(el.isConnected).toBe(false);
   });
 
-  it('sans animationend (onglet en arrière-plan) : retiré quand même après 250 ms', async () => {
+  it('laisse finir l’arrivée du rideau, sans attendre la limite de 10 s', async () => {
     const { finLancement } = await charger();
     const el = poser('1');
+    let poserHaltere: (v?: unknown) => void = () => {};
+    const anim = (endTime: number, finished: Promise<unknown>) => ({ playState: 'running', effect: { getComputedTiming: () => ({ endTime }) }, finished });
+    el.getAnimations = () => [anim(840, new Promise((r) => (poserHaltere = r))), anim(10_000, new Promise(() => {}))] as unknown as Animation[];
     finLancement();
-    vi.advanceTimersByTime(250);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(el).not.toHaveClass('lancement--fin');
+    poserHaltere();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(el).toHaveClass('lancement--fin');
+  });
+
+  it('sans animationend (onglet en arrière-plan) : retiré quand même', async () => {
+    const { finLancement, FILET_MS } = await charger();
+    const el = poser('1');
+    finLancement();
+    await vi.advanceTimersByTimeAsync(FILET_MS);
     expect(el.isConnected).toBe(false);
   });
 
   it('aucun écran ne le signale : retiré à la limite de temps', async () => {
-    const { surveillerLancement, LIMITE_MS } = await charger();
+    const { surveillerLancement, LIMITE_MS, FILET_MS } = await charger();
     const el = poser('1');
     surveillerLancement();
-    vi.advanceTimersByTime(LIMITE_MS - 1);
+    await vi.advanceTimersByTimeAsync(LIMITE_MS - 1);
     expect(el).not.toHaveClass('lancement--fin');
-    vi.advanceTimersByTime(1 + 250);
+    await vi.advanceTimersByTimeAsync(1 + FILET_MS);
     expect(el.isConnected).toBe(false);
   });
 
   it('une erreur JavaScript avant le premier écran le retire', async () => {
-    const { surveillerLancement } = await charger();
+    const { surveillerLancement, FILET_MS } = await charger();
     const el = poser('1');
     surveillerLancement();
     window.dispatchEvent(new Event('error'));
-    vi.advanceTimersByTime(250);
+    await vi.advanceTimersByTimeAsync(FILET_MS);
     expect(el.isConnected).toBe(false);
   });
 });

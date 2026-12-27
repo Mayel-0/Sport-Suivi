@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router';
 import { Cadre, Layout } from './Layout';
 import { BienvenuePage } from './pages/BienvenuePage';
 import { BilanPage } from './pages/BilanPage';
+import { DepartPage } from './pages/DepartPage';
 import { ExercisePage } from './pages/ExercisePage';
 import { ExercisesPage } from './pages/ExercisesPage';
 import { HistoryPage } from './pages/HistoryPage';
@@ -13,6 +14,7 @@ import { ProfilePage } from './pages/ProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
 import { WorkoutDetailPage } from './pages/WorkoutDetailPage';
 import { WorkoutPage } from './pages/WorkoutPage';
+import { MesSeancesPage } from './workout/MesSeances';
 import { RequireAuth } from './RequireAuth';
 
 // Routes de la section 4 du contexte. Tout est privé sauf /login et /inscription.
@@ -32,6 +34,9 @@ export const routes: RouteObject[] = [
       {
         element: <Cadre />,
         children: [
+          // Départ : une question par écran, sans navigation basse.
+          { path: 'depart/:etape', element: <DepartPage /> },
+          { path: 'mes-seances', element: <MesSeancesPage /> },
           { path: 'seance/:id', element: <WorkoutPage /> },
           { path: 'seance/:id/bilan', element: <BilanPage /> },
           // Une fois, juste après l'inscription ; « Toi » rouvre le même écran depuis le profil.

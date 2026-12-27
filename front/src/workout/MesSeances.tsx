@@ -1,19 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { Navigate } from 'react-router';
 import { apiGet, loadErrorText, type SavedExercise, type SavedWorkout } from '../api';
-import { Scene } from '../pages/Scene';
-import { Bas } from '../ui/Bas';
+import { Alerte } from '../ui/Alerte';
+import { Etape } from '../ui/Etape';
 import { Feuille } from '../ui/Feuille';
 import { Icon } from '../ui/Icon';
 import { Picto } from '../ui/Picto';
 import { Segments } from '../ui/Segments';
-import { createSaved, deleteSaved, rememberSaved, updateSaved } from './actions';
+import { useRetour } from '../ui/useRetour';
+import { createSaved, deleteSaved, rememberSaved, startSavedWorkout, updateSaved } from './actions';
 import { ChoixMachine } from './ChoixMachine';
 import { ConfirmButton } from './ConfirmButton';
-import { DepartPanneau, type DepartMode } from './Depart';
 import { formatSet, insecables } from './format';
 import { cible, NOTE_REFAIRE, type RefaireChoix } from './refaire';
 import type { LocalState } from './store';
+import { useDejaEnCours, useLancer } from './useLancer';
+import { useLocalState } from './useLocalState';
 
 const NAME_MAX = 60; // SAVED_NAME_MAX côté serveur
 const CHOIX: readonly { value: RefaireChoix; label: string }[] = [
@@ -50,17 +53,16 @@ function useSaved(local: LocalState) {
   return { list: local.saved, error: local.saved ? null : query.error };
 }
 
-interface MesSeancesProps {
-  local: LocalState;
-  onglets: ReactNode;
-  mode: DepartMode;
-  onStart: (saved: SavedWorkout, choix: RefaireChoix) => void;
-  starting: boolean;
-  children?: ReactNode;
+/** /mes-seances : la liste, puis « Refaire » (Moins, Pareil, Plus), préparer ou modifier. */
+export function MesSeancesPage() {
+  const local = useLocalState();
+  if (useDejaEnCours(local)) return <Navigate to="/" replace />;
+  return local ? <MesSeances local={local} /> : null;
 }
 
-/** Mes séances (depart.html, « mes ») : favorites, refaire avec Plus / Pareil / Moins, préparer, modifier. */
-export function MesSeances({ local, onglets, mode, onStart, starting, children }: MesSeancesProps) {
+function MesSeances({ local }: { local: LocalState }) {
+  const retour = useRetour('/');
+  const { lancer, enCours, echec } = useLancer();
   const { list, error } = useSaved(local);
   const [refaire, setRefaire] = useState<SavedWorkout | null>(null);
   const [edition, setEdition] = useState<SavedWorkout | 'nouvelle' | null>(null);
@@ -90,21 +92,28 @@ export function MesSeances({ local, onglets, mode, onStart, starting, children }
 
   return (
     <>
-      <Scene muscles={[]} onglets={onglets} courte>
-        <h1 id="accueil-titre">Mes séances</h1>
-      </Scene>
-      <DepartPanneau mode={mode}>
-        {children}
+      <Etape
+        titre="Mes séances"
+        onRetour={retour}
+        retour="Revenir à l’accueil"
+        className="ecran-mes"
+        action={
+          <button className="btn btn--neutre" type="button" onClick={() => setEdition('nouvelle')}>
+            <Icon name="plus" />
+            Préparer une séance
+          </button>
+        }
+      >
+        {echec && <Alerte bloc>Séance non démarrée&nbsp;: le téléphone n’a pas pu l’enregistrer. Réessaie.</Alerte>}
         {error && !list && <p className="mes__note" role="alert">{loadErrorText(error)}</p>}
         {list && list.length === 0 && (
           <div className="vide">
             <strong>Aucune séance gardée.</strong>
-            <p>À la fin d’une séance, «&nbsp;Garder dans Mes séances&nbsp;» la range ici. Tu peux aussi en préparer une à l’avance. Touche l’étoile pour la mettre en favori.</p>
+            <p>À la fin d’une séance, «&nbsp;Garder dans Mes séances&nbsp;» la range ici.</p>
           </div>
         )}
         {triees.length > 0 && (
           <>
-            <p className="mes__note">Refais-en une avec tes scores de la dernière fois.</p>
             <section className="mes" aria-label="Mes séances">
               {favorites.length > 0 && (
                 <>
@@ -123,15 +132,8 @@ export function MesSeances({ local, onglets, mode, onStart, starting, children }
             </section>
           </>
         )}
-        <div className="mes">
-          <button className="btn btn--neutre" type="button" onClick={() => setEdition('nouvelle')}>
-            <Icon name="plus" />
-            Préparer une séance
-          </button>
-        </div>
-      </DepartPanneau>
-      <Bas />
-      {refaire && <RefaireSheet saved={refaire} starting={starting} onClose={() => setRefaire(null)} onStart={(choix) => onStart(refaire, choix)} />}
+      </Etape>
+      {refaire && <RefaireSheet saved={refaire} starting={enCours} onClose={() => setRefaire(null)} onStart={(choix) => void lancer(() => startSavedWorkout(refaire, choix))} />}
       {edition && <EditSheet saved={edition === 'nouvelle' ? null : edition} onClose={() => setEdition(null)} />}
     </>
   );
