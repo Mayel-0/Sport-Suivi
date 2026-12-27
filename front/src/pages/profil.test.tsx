@@ -1,7 +1,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { today } from '../account/poids';
+import { rememberWeights, today } from '../account/poids';
 import { loggedIn, ME, renderAt, type Reply } from '../test-utils';
 
 const ok = (body: unknown, status = 200): Reply => ({ status, body });
@@ -232,6 +232,7 @@ describe('/profil/poids', () => {
       'PATCH /api/me/weights/p1': ok({ id: 'p1', measuredOn: '2026-12-01', weightKg: 80.8 }),
       'DELETE /api/me/weights/p2': { status: 204 },
     });
+    localStorage.setItem('sport-suivi:me', JSON.stringify(ME)); // téléphone déjà connecté : compte gardé
     renderAt('/profil/poids');
     await screen.findByText(kgText('81'));
     const ajout = within(screen.getByRole('form', { name: 'Nouvelle pesée' }));
@@ -265,6 +266,15 @@ describe('/profil/poids', () => {
     fireEvent.click(ajout.getByRole('button', { name: 'Ajouter' }));
     expect(await ajout.findByRole('alert')).toHaveTextContent('Pas de connexion réseau : pas enregistré. Ta saisie reste là');
     expect(ajout.getByLabelText('Poids')).toHaveValue('78');
+  });
+
+  it('pesées reçues après la déconnexion : jamais réécrites sur le téléphone', () => {
+    localStorage.removeItem('sport-suivi:me'); // compte déjà oublié (déconnexion ou 401)
+    rememberWeights(PESEES);
+    expect(localStorage.getItem('sport-suivi:poids')).toBeNull();
+    localStorage.setItem('sport-suivi:me', JSON.stringify(ME));
+    rememberWeights(PESEES);
+    expect(localStorage.getItem('sport-suivi:poids')).not.toBeNull();
   });
 
   it('la déconnexion efface les pesées du téléphone', async () => {

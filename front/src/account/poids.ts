@@ -4,6 +4,8 @@ import { apiGet, type BodyWeight } from '../api';
 export const WEIGHTS_KEY = ['me', 'weights'] as const;
 /** Dernière liste lue : la page Poids se lit hors ligne. Effacée à la déconnexion (forgetAccount). */
 export const WEIGHTS_CACHE = 'sport-suivi:poids';
+/** Compte gardé sur le téléphone (auth.ts) : sans lui, rien du compte n'est écrit. */
+export const ME_CACHE = 'sport-suivi:me';
 
 function cachedWeights(): BodyWeight[] | undefined {
   try {
@@ -16,7 +18,8 @@ function cachedWeights(): BodyWeight[] | undefined {
 
 /** Garde la liste à jour sur le téléphone après une lecture ou une écriture réussie. */
 export function rememberWeights(items: BodyWeight[]): BodyWeight[] {
-  localStorage.setItem(WEIGHTS_CACHE, JSON.stringify(items));
+  // Réponse arrivée après la déconnexion (ou un 401) : les pesées ne reviennent pas sur le téléphone.
+  if (localStorage.getItem(ME_CACHE)) localStorage.setItem(WEIGHTS_CACHE, JSON.stringify(items));
   return items;
 }
 

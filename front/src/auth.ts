@@ -1,11 +1,10 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { ApiError, apiGet, DelaiDepasse, isUnauthorized, type Me } from './api';
-import { WEIGHTS_CACHE } from './account/poids';
+import { ME_CACHE, WEIGHTS_CACHE } from './account/poids';
 import { clearPack } from './offline/pack';
 import { forgetLocalData, pauseSync } from './workout/sync';
 
 export const ME_KEY = ['me'] as const;
-const ME_CACHE = 'sport-suivi:me';
 /** Ancien cache du service worker pour le catalogue (avant MAEL-480) : vidé s'il reste. */
 export const API_CACHE = 'api-catalogue';
 

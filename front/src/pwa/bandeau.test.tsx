@@ -16,11 +16,9 @@ describe('bandeau « Nouvelle version disponible »', () => {
     const { startPwa } = await import('./etat');
     render(<NouvelleVersion />);
     expect(screen.queryByText('Nouvelle version disponible')).not.toBeInTheDocument();
-    await act(async () => {
-      startPwa();
-      await new Promise((r) => setTimeout(r, 10));
-    });
-    expect(screen.getByText('Nouvelle version disponible')).toBeInTheDocument();
+    act(() => startPwa());
+    // Le module du service worker est chargé à part : on attend son arrivée au lieu d'un délai fixe.
+    expect(await screen.findByText('Nouvelle version disponible')).toBeInTheDocument();
     const bouton = screen.getByRole('button', { name: 'Mettre à jour' });
     expect(bouton).toHaveClass('btn-ico'); // zone tactile 48 px
     expect(bouton.textContent).toBe(''); // icône seule, le nom est dans aria-label
