@@ -30,7 +30,7 @@
   .pastille { width: 14px; height: 14px; border-radius: 3px; }
   .pastille--principal { background: var(--m-principal); }
   .pastille--secondaire { background: var(--m-secondaire); }
-  .muscles button { pointer-events: auto; display: block; min-height: 44px; padding: 0; border: 0; background: none; font: 600 1.75rem/1 var(--f-chiffres); text-align: left; text-decoration: underline transparent 3px; text-underline-offset: 5px; }
+  .muscles button { pointer-events: auto; display: block; min-height: 48px; padding: 0; border: 0; background: none; font: 600 1.75rem/1 var(--f-chiffres); text-align: left; text-decoration: underline transparent 3px; text-underline-offset: 5px; }
   .muscles button[aria-pressed="true"] { text-decoration-color: var(--c-rouge); }
   .touche { grid-row: 3; align-self: end; margin: 5px 16px 18px 0; font: 500 .9375rem/1.25 var(--f-texte); color: var(--c-encre-2); }
 

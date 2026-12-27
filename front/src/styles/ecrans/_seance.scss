@@ -16,7 +16,8 @@
   .entete__fin { min-height: 48px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--c-rouge-fonce); color: var(--c-sur-rouge); font: 600 1rem var(--f-texte); }
   // Texte agrandi : « 1 sur 4 » passe sous le nom au lieu de sortir de l'écran.
   .entete__exo { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding: 6px 16px 0; }
-  .entete__exo h1 { min-width: 0; overflow-wrap: break-word; }
+  // Un nom long passe sur deux lignes à côté de « 1 sur 4 » ; seul le texte agrandi pousse le compteur dessous.
+  .entete__exo h1 { flex: 1 1 min(100%, 11rem); min-width: 0; overflow-wrap: break-word; }
   .entete h1 { font: 700 2.125rem/1 var(--f-chiffres); }
   .entete h1:focus { outline: none; } // reçoit le focus à chaque écran, pour le lecteur d'écran
   .entete__machines { flex: none; min-height: 48px; margin: 0 -8px 0 0; padding: 0 8px; border: 0; background: none; color: inherit; display: inline-flex; align-items: center; gap: 6px; font: 600 1.25rem/1 var(--f-chiffres); white-space: nowrap; }
