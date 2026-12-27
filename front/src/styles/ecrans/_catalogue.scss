@@ -3,7 +3,7 @@
 // Catalogue (maquette catalogue.html) : le rouge tient la recherche, la trame s'arrête vite,
 // chaque ligne porte un petit corps qui montre le muscle travaillé.
 .ecran-catalogue {
-  .tete { --rouge: #{rouge(150px)}; height: calc(var(--rouge) + 22px); }
+  .tete { --rouge: #{rouge(150px)}; min-height: calc(var(--rouge) + 22px); } // min : le texte agrandi pousse la recherche au lieu de la superposer aux filtres
   .tete h1 { padding-bottom: 10px; }
   .recherche { position: relative; margin: 0 16px; }
   .recherche input { width: 100%; min-height: 52px; padding: 0 16px 0 46px; border: 0; border-radius: 8px; background: var(--c-surface); color: var(--c-encre); font: 500 1.0625rem var(--f-texte); }
@@ -12,7 +12,7 @@
   .recherche input:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
 
   .filtres { display: flex; gap: 8px; overflow-x: auto; padding: 4px 16px 10px; scrollbar-width: none; }
-  .filtres button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: var(--c-surface-2); color: var(--c-encre); font: 500 1rem var(--f-texte); }
+  .filtres button { flex: none; min-height: 48px; padding: 0 14px; border: 0; border-radius: 24px; background: var(--c-surface-2); color: var(--c-encre); font: 500 1rem var(--f-texte); }
   .filtres button[aria-pressed="true"] { background: var(--c-encre); color: var(--c-fond); font-weight: 600; }
   // Groupes pas encore arrivés : la rangée garde sa hauteur, la liste ne bouge pas à leur arrivée.
   .filtres--groupes { min-height: 58px; }

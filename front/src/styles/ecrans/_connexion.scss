@@ -10,7 +10,7 @@
   .connexion__form { display: grid; gap: 16px; padding: 8px 16px 0; flex: 1; align-content: start; }
   .mdp { position: relative; }
   .mdp input { width: 100%; padding-right: 72px; }
-  .mdp button { position: absolute; right: 4px; bottom: 4px; min-height: 48px; padding: 0 10px; border: 0; background: none; font: 600 .9375rem var(--f-texte); text-decoration: underline 2px var(--c-rouge); text-underline-offset: 4px; }
+  .mdp button { position: absolute; right: 4px; bottom: 4px; min-height: 48px; min-width: 48px; padding: 0 10px; border: 0; background: none; font: 600 .9375rem var(--f-texte); text-decoration: underline 2px var(--c-rouge); text-underline-offset: 4px; }
   .note { padding: 4px 16px 0; color: var(--c-encre-2); }
   // Lien dessous : il porte la marge du bas. Bouton seul (page « Réessayer ») : marge habituelle.
   .bas__action:not(:last-child) { padding-bottom: 4px; }

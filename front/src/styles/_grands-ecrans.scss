@@ -30,6 +30,8 @@ $couche: '(orientation: landscape) and (max-height: 500px) and (min-width: 560px
   :root { --rail: 0px; }
   // La colonne reste centrée ; l'aplat et la trame débordent jusqu'aux bords de la fenêtre.
   html, body { overflow-x: clip; }
+  // Safari avant 16 ne connaît pas clip : hidden sur html seul (passé à la fenêtre, les éléments collants marchent encore).
+  @supports not (overflow-x: clip) { html { overflow-x: hidden; } }
   .app { max-width: 720px; overflow-x: visible; }
   .zone-rouge > .zone-rouge__aplat { left: calc(50% - 50vw); right: calc(50% - 50vw); }
   // Accueil et fiche : l'aplat est dans la grille, il déborde par ses marges.
@@ -93,6 +95,8 @@ $couche: '(orientation: landscape) and (max-height: 500px) and (min-width: 560px
 
 @media #{$pc} {
   :root { --rail: 104px; }
+  // La navigation n'est plus sous le bouton du bas : c'est lui qui garde la barre d'accueil de l'iPad libre.
+  .bas:has(.nav-bas) .bas__action { padding-bottom: max(var(--sure-bas), 16px); }
   // Écrans avec navigation : elle passe à gauche, sur toute la hauteur.
   .app:has(.nav-bas) { padding-left: 0; max-width: 1040px; translate: none; }
   body:has(.nav-bas) { padding-left: var(--rail); }
@@ -151,8 +155,9 @@ $couche: '(orientation: landscape) and (max-height: 500px) and (min-width: 560px
 
 // Téléphone couché : tout tient dans la hauteur, deux colonnes.
 @media #{$couche} {
-  :root { --haut: max(env(safe-area-inset-top, 0px), 8px); }
-  .app { max-width: 780px; }
+  :root { --haut: max(env(safe-area-inset-top, 0px), 8px); --sure-cote: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); }
+  // L'encoche est sur le côté : la colonne s'arrête avant elle, des deux côtés pour rester centrée.
+  .app { max-width: min(780px, calc(100vw - 2 * var(--sure-cote))); }
   .nav-bas { padding-bottom: var(--sure-bas); a { min-height: 48px; } }
   .bas--seul .bas__action { padding: 8px 16px max(var(--sure-bas), 10px); }
   .btn--action, .ecran-seance .suivante, .ecran-seance .terminer, .ecran-bilan .garder { min-height: 52px; }
@@ -196,7 +201,7 @@ $couche: '(orientation: landscape) and (max-height: 500px) and (min-width: 560px
     .entete { --rouge: 84px; --bande: 14px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding-bottom: calc(var(--bande) + 6px); }
     .entete .zone-rouge__haut, .entete .barres { grid-column: 1 / -1; }
     .entete .entete__barre { grid-area: 2 / 1; }
-    .entete .entete__exo { grid-area: 2 / 2; flex-wrap: nowrap; padding: 0 16px 0 8px; }
+    .entete .entete__exo { grid-area: 2 / 2; padding: 0 16px 0 8px; } // « 1 sur 4 » ne passe dessous qu'avec le texte agrandi
     .entete h1 { font-size: 1.5rem; }
     .exercice { display: grid; grid-template-columns: 2fr 3fr; grid-template-rows: repeat(3, auto) 1fr; align-items: start; }
     .exercice > * { grid-column: 2; }
