@@ -9,14 +9,21 @@
   .entete--court { --rouge: #{rouge(108px)}; --bande: 22px; }
   .entete .zone-rouge__aplat { height: auto; bottom: var(--bande); }
   .entete__barre { position: relative; display: flex; align-items: center; gap: 4px; padding: 0 8px; height: 48px; }
-  .entete__seance { flex: 1; min-width: 0; font: 600 1.0625rem/1.2 var(--f-texte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .entete__seance span { color: var(--c-sur-rouge-2); font-weight: 400; margin-left: 6px; }
+  // Nom de la séance coupé s'il le faut, la durée jamais.
+  .entete__seance { flex: 1; min-width: 0; display: flex; font: 600 1.0625rem/1.2 var(--f-texte); white-space: nowrap; }
+  .entete__seance span { flex: none; color: var(--c-sur-rouge-2); font-weight: 400; margin-left: 6px; }
+  .entete__seance .entete__titre { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; color: inherit; font-weight: inherit; }
   .entete__fin { min-height: 48px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--c-rouge-fonce); color: var(--c-sur-rouge); font: 600 1rem var(--f-texte); }
-  .entete__exo { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 16px 0; }
+  // Texte agrandi : « 1 sur 4 » passe sous le nom au lieu de sortir de l'écran.
+  .entete__exo { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding: 6px 16px 0; }
+  .entete__exo h1 { min-width: 0; overflow-wrap: break-word; }
   .entete h1 { font: 700 2.125rem/1 var(--f-chiffres); }
-  .entete__exo p { font: 600 1.25rem/1 var(--f-chiffres); color: var(--c-sur-rouge-2); white-space: nowrap; }
+  .entete h1:focus { outline: none; } // reçoit le focus à chaque écran, pour le lecteur d'écran
+  .entete__machines { flex: none; min-height: 48px; margin: 0 -8px 0 0; padding: 0 8px; border: 0; background: none; color: inherit; display: inline-flex; align-items: center; gap: 6px; font: 600 1.25rem/1 var(--f-chiffres); white-space: nowrap; }
+  .entete__machines .ico { width: 20px; height: 20px; }
+  .barres { position: relative; margin: 2px 16px 4px; }
 
-  .exercice { display: contents; }
+  .exercice { display: flex; flex-direction: column; flex: 1; }
   .reperes { display: grid; grid-template-columns: 1fr 1fr; }
   .repere { padding: 10px 16px 12px; }
   .repere h2 { font: 600 .9375rem/1.2 var(--f-texte); }
@@ -51,12 +58,13 @@
   // Type de séries au début d'une machine (seance.html, « type »)
   .types { padding: 14px 16px 0; }
   .types h2 { font: 600 1.25rem/1.2 var(--f-chiffres); margin-bottom: 8px; }
-  .types .segments button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 64px; font-size: .9375rem; }
+  // Parts égales ; texte agrandi : un type par ligne plutôt qu'un mot coupé.
+  .types .segments { display: flex; flex-wrap: wrap; }
+  .types .segments button { flex: 1 1 0; min-width: max-content; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 64px; font-size: .9375rem; }
   .types .segments .ico { width: 28px; height: 24px; }
   .types__note { margin-top: 8px; color: var(--c-encre-2); }
-  .bascule .ico { width: 22px; height: 19px; }
   // PR à portée (R4) : ligne neutre, étoile en contour ; rien n'est encore battu, donc pas de doré.
-  .portee { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 8px; padding: 10px 12px; border-radius: 8px; background: var(--c-surface-2); }
+  .portee { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 4px; padding: 10px 12px; border-radius: 8px; background: var(--c-surface-2); }
   .portee .ico { flex: none; margin-top: 1px; width: 20px; height: 20px; }
   .baisse { margin-top: 10px; }
   .baisse__tete { display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
@@ -72,17 +80,35 @@
   .saisie__avant { margin-top: 8px; color: var(--c-encre-2); }
   .saisie__avant b { color: var(--c-encre); font-weight: 600; }
 
-  .apres { display: grid; grid-template-columns: 1fr 56px; gap: 8px; margin: 16px 16px 8px; }
-  .apres--fin { grid-template-columns: 1fr 1fr; }
-  .apres--fin .btn { min-height: 56px; justify-content: center; gap: 6px; font-size: 1rem; }
-  .terminer { background: var(--c-rouge-fonce); color: var(--c-sur-rouge); font-weight: 600; }
-  .suivant, .ajouter { justify-content: space-between; background: var(--c-surface-2); color: var(--c-encre); font-weight: 500; }
-  .ajouter { padding: 0; justify-content: center; }
-  .suivant { min-width: 0; }
-  .suivant span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .suivant b { font-weight: 600; }
-  .retirer { padding: 0 16px 12px; }
-  .retirer > button { color: var(--c-encre-2); }
+  .apres { margin: 16px 16px 8px; }
+
+  // « La machine » : le dessin en grand, puis la dernière fois et le PR.
+  .presentation { display: grid; place-items: center; padding: 8px 16px 18px; }
+  .presentation .picto { width: clamp(104px, 22dvh, 180px); height: clamp(104px, 22dvh, 180px); border-radius: 20px; }
+  .presentation .picto svg { width: 84%; height: 84%; }
+  .presentation .picto--neutre .ico { width: 52%; height: 52%; }
+  .premiere { padding: 0 16px; text-align: center; color: var(--c-encre-2); font-size: 1.0625rem; }
+
+  // « Le repos » : le temps écoulé d'abord, les séries faites ensuite.
+  .repos { display: grid; justify-items: center; padding: 14px 16px 6px; }
+  .repos span { font: 500 1.0625rem/1.2 var(--f-texte); color: var(--c-encre-2); }
+  .repos b { font: 700 5.5rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
+
+  // Saisie seule à l'écran : de gros chiffres, et des − / + qu'on touche sans viser.
+  .exercice .saisie__tete { margin-bottom: 10px; }
+  .exercice .saisie h2 { font-size: 1.75rem; }
+  .exercice .reglage input { height: clamp(64px, 14dvh, 120px); font-size: 4rem; line-height: normal; }
+  .exercice .reglage button { height: clamp(52px, 9dvh, 72px); font-size: 2.25rem; }
+  .plus summary { color: var(--c-encre-2); font-weight: 500; }
+
+  .bas-phase { position: sticky; bottom: 0; z-index: 5; margin-top: auto; }
+  .bas-phase .bas { position: static; }
+  .bas-phase--deux .bas__action { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .suivante, .terminer { min-height: 64px; background: var(--c-surface-2); color: var(--c-encre); }
+  .suivante { min-width: 0; padding: 0 12px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 4px; text-align: left; }
+  .suivante small { font: 400 .875rem/1.1 var(--f-texte); color: var(--c-encre-2); }
+  .suivante span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1rem/1.2 var(--f-texte); }
+  .terminer { background: var(--c-rouge-fonce); color: var(--c-sur-rouge); font: 700 1.375rem/1 var(--f-chiffres); }
   .valider small { font: 600 1.25rem/1 var(--f-chiffres); margin-left: 4px; opacity: .9; }
 }
 

@@ -19,12 +19,14 @@
 .ecran-bilan {
   display: flex; flex-direction: column; flex: 1;
 
-  .tete { --rouge: #{rouge(176px)}; }
-  .tete h1 { font-size: 2.5rem; }
-  .tete p { position: relative; padding: 6px 16px 0; color: var(--c-sur-rouge-2); font-weight: 500; }
-  .tete .marque-or { margin-top: 4px; }
+  .bilan__nom { font: 600 1.375rem/1.2 var(--f-chiffres); }
+  // Trois cases côte à côte ; texte agrandi : elles passent l'une sous l'autre au lieu de déborder.
+  .bilan__chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr)); gap: 8px; }
+  .bilan__chiffres div { display: flex; flex-direction: column-reverse; padding: 14px 12px; border-radius: 10px; background: var(--c-surface-2); }
+  .bilan__chiffres dd { font: 700 3rem/1 var(--f-chiffres); font-variant-numeric: tabular-nums; }
+  .bilan__chiffres dt { color: var(--c-encre-2); }
 
-  .muscles { padding: 14px 16px 4px; }
+  .muscles { padding: 0; }
   .muscles h2 { font: 600 1.25rem/1.2 var(--f-chiffres); }
   .carte { height: 280px; margin-top: 10px; }
   .carte .corps { display: flex; justify-content: center; gap: 8px; height: 100%; }
@@ -38,7 +40,7 @@
   .echelle li { display: grid; gap: 4px; text-align: center; font: 600 .9375rem/1.1 var(--f-chiffres); }
   .echelle .teinte { height: 14px; }
 
-  .detail { padding: 10px 16px 0; }
+  .detail { margin: 0; }
   .detail li { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 10px; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--c-filet); }
   .detail .teinte { width: 14px; height: 14px; }
   .detail span { font-weight: 500; min-width: 0; }
@@ -47,10 +49,10 @@
   .detail .oublie { color: var(--c-encre-2); }
   .detail__note { padding: 6px 0 0; color: var(--c-encre-2); }
 
-  .complement { padding: 4px 12px; }
+  .complement { margin: 0 -4px; }
   .complement .lien { color: var(--c-encre-2); font-size: .9375rem; }
 
-  .trophees { margin: 14px 16px 20px; padding: 12px 16px 6px; border-radius: 10px; }
+  .trophees { margin: 0; padding: 12px 16px 6px; border-radius: 10px; }
   .trophees h2 { display: flex; align-items: center; gap: 6px; color: var(--c-or); font: 600 1.0625rem/1.2 var(--f-texte); }
   .trophees h2 .ico { width: 16px; height: 16px; fill: currentColor; stroke: none; }
   .trophees li { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 48px; padding: 6px 0; border-top: 1px solid rgb(232 205 140 / .22); }
@@ -59,7 +61,9 @@
   .trophees li small { display: block; color: var(--c-or-texte); font-size: .875rem; }
   .trophees li b { color: var(--c-or); font: 700 1.75rem/1 var(--f-chiffres); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-  .bas__action { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+  // « Garder » à gauche, l'action à droite ; texte agrandi : l'action passe dessous.
+  .bas__action { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bas__action > .btn--action { flex: 1 1 auto; }
   .garder { min-height: 64px; padding: 0 14px; background: var(--c-surface-2); color: var(--c-encre); }
   .garder[aria-pressed="true"] .ico { fill: currentColor; }
   .etat { padding: 16px; }

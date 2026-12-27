@@ -30,12 +30,6 @@
 .machine .btn-ico { color: var(--c-encre-2); }
 button.machine { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; background: none; color: inherit; text-align: left; font: inherit; }
 
-// ── Onglets de départ (Proposée, Perso, Mes séances), dans l'aplat rouge, au pouce ──
-.modes { position: relative; z-index: 4; margin: 4px 16px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 10px; background: var(--c-rouge-fonce); }
-.modes button { min-height: 48px; padding: 0 4px; border: 0; border-radius: 7px; background: none; color: var(--c-sur-rouge); font: 600 1rem/1.1 var(--f-texte); }
-.modes button[aria-selected="true"] { background: var(--c-sur-rouge); color: var(--c-rouge-fonce); }
-@media (max-width: 370px) { .modes button { font-size: .9375rem; } }
-
 // Bloc vide (séance perso, aucune séance gardée)
 .vide { margin: 16px; padding: 18px 16px; border-radius: 10px; background: var(--c-surface-2); display: grid; gap: 6px; }
 .vide strong { font: 600 1.25rem/1.2 var(--f-chiffres); }
@@ -55,11 +49,6 @@ button.machine { width: 100%; border-left: 0; border-right: 0; border-bottom: 0;
 .fav[aria-pressed="true"] svg { fill: currentColor; }
 .refaire { min-height: 48px; padding: 0 14px; background: var(--c-surface-2); color: var(--c-encre); font-weight: 600; }
 .feuille__note { color: var(--c-encre-2); }
-
-// Nombre de machines (accueil, séance proposée)
-.nombre { padding: 14px 16px 4px; }
-.nombre h2 { font: 600 1.25rem/1.2 var(--f-chiffres); margin-bottom: 8px; }
-.programme__note { margin-top: 8px; color: var(--c-encre-2); }
 
 // Choix de la première machine (séance perso vide) et feuille d'ajout
 .choisir { padding: 14px 16px 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }

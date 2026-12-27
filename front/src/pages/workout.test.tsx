@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExerciseStats } from '../api';
 import { ME, renderAt } from '../test-utils';
@@ -73,24 +73,43 @@ function fakeServer() {
   return server;
 }
 
-async function startAndAddPecDeck(startLabel = 'Commencer une séance') {
-  renderAt('/');
-  await screen.findByRole('heading', { level: 1, name: 'Proposition indisponible' }); // proposition demandée
-  const start = await screen.findByRole('button', { name: startLabel });
-  await waitFor(() => expect(start).toBeEnabled()); // données locales lues
+/** Accueil → « Noter ma séance » → Pec deck : l'écran « la machine ». */
+/** Routeur du dernier rendu : les tests du retour du téléphone s'en servent. */
+let routeur: ReturnType<typeof renderAt>;
+async function ajouterPecDeck() {
+  routeur = renderAt('/');
+  const start = await screen.findByRole('button', { name: /^Noter ma séance/ });
+  await waitFor(() => expect(start.closest('[inert]')).toBeNull()); // données locales lues
   fireEvent.click(start);
-  await screen.findByRole('heading', { level: 1, name: 'Liste vide' });
+  await screen.findByRole('heading', { level: 1, name: 'Première machine' });
   fireEvent.change(screen.getByLabelText('Chercher'), { target: { value: 'pec' } });
   fireEvent.click(await screen.findByRole('button', { name: 'Ajouter Pec deck (butterfly)' }));
-  return screen.findByRole('region', { name: 'Pec deck (butterfly)' });
+  await screen.findByRole('region', { name: 'Pec deck (butterfly)' });
 }
+
+/** Écran « la série » de Pec deck, dernière fois arrivée. */
+async function seance() {
+  await ajouterPecDeck();
+  await screen.findByText('60 kg × 10'); // dernière fois
+  fireEvent.click(screen.getByRole('button', { name: 'C’est parti' }));
+  return screen;
+}
+/** Du repos à la série suivante. */
+const serieSuivante = () => fireEvent.click(screen.getByRole('button', { name: /^Série \d+$/ }));
+/** De n'importe où à l'écran « la machine » (type de séries, repères). */
+const machine = async () => {
+  fireEvent.click(screen.getByRole('button', { name: /^Machine 1 sur/ }));
+  fireEvent.click(within(await screen.findByRole('list', { name: 'Machines de la séance' })).getByRole('button', { name: /^Pec deck/ }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+};
+const seriesFaites = () => within(screen.getByRole('region', { name: 'Séries faites' })).getAllByRole('listitem');
 
 /** Terminer puis enregistrer, depuis la feuille de fin, puis fermer le bilan (retour à l'accueil). */
 async function finish() {
   fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Terminer et enregistrer' }));
   await screen.findByRole('heading', { level: 1, name: 'Séance finie' });
-  fireEvent.click(screen.getByRole('link', { name: 'Fermer' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer le bilan' }));
 }
 
 const pendingText = () => screen.getAllByRole('status').map((s) => s.textContent).join(' ');
@@ -109,7 +128,7 @@ afterEach(() => {
 describe('séance en cours sans réseau', () => {
   it('affiche la dernière fois et le PR, préremplit, valide une série identique en un geste et signale le PR', async () => {
     fakeServer();
-    const block = within(await startAndAddPecDeck());
+    const block = await seance();
 
     const reperes = within(await block.findByRole('region', { name: 'Repères' }));
     expect(await reperes.findByText('60 kg × 10')).toBeInTheDocument();
@@ -118,11 +137,14 @@ describe('séance en cours sans réseau', () => {
 
     // Prérempli avec la première série de la dernière fois.
     fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 10' }));
-    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
+    expect(block.getByRole('timer', { name: 'Repos' })).toBeInTheDocument();
     // Puis avec la série qu'on vient de faire : un seul geste pour la refaire.
+    serieSuivante();
     fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 10' }));
-    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(2));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(2));
 
+    serieSuivante();
     fireEvent.change(block.getByLabelText('Poids (kg)'), { target: { value: '72,5' } });
     fireEvent.change(block.getByLabelText('Répétitions'), { target: { value: '4' } });
     fireEvent.click(block.getByRole('button', { name: 'Valider 72,5 kg × 4' }));
@@ -132,10 +154,12 @@ describe('séance en cours sans réseau', () => {
     expect(block.getByRole('button', { name: 'Corriger la série 3, 72,5 kg × 4' })).toHaveTextContent('PR');
   });
 
-  it('fin de liste : « Ajouter une machine » et « Terminer » à la place de « Ensuite »', async () => {
+  it('fin de liste : « Ajouter une machine » et « Terminer » à la place de « Machine suivante »', async () => {
     fakeServer();
-    const block = within(await startAndAddPecDeck());
-    expect(block.queryByRole('button', { name: /Ensuite/ })).toBeNull();
+    const block = await seance();
+    fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
+    expect(block.queryByRole('button', { name: /Machine suivante/ })).toBeNull();
     fireEvent.click(block.getByRole('button', { name: 'Terminer la séance' }));
     expect(await screen.findByRole('button', { name: 'Terminer et enregistrer' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
@@ -148,9 +172,9 @@ describe('séance en cours sans réseau', () => {
 
   it('garder la séance du jour dans Mes séances, sans réseau : envoyée après la fin, reliée à la séance', async () => {
     fakeServer();
-    const block = within(await startAndAddPecDeck());
+    const block = await seance();
     fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
-    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
     const workoutId = (await readState()).active!.id;
     fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Garder dans Mes séances' }));
@@ -169,14 +193,15 @@ describe('séance en cours sans réseau', () => {
 
   it('une séance saisie réseau coupé arrive une seule fois, dans l’ordre, quand le réseau revient', async () => {
     const server = fakeServer();
-    const block = within(await startAndAddPecDeck());
+    const block = await seance();
     fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
-    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
+    serieSuivante();
     fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 10' }));
-    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(2));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(2));
     await finish();
 
-    await screen.findByRole('button', { name: 'Commencer une séance' });
+    await screen.findByRole('button', { name: /^Noter ma séance/ });
     await waitFor(() => expect(pendingText()).toContain('5 modifications en attente d’envoi'));
     expect(server.received).toEqual([]);
 
@@ -206,9 +231,9 @@ describe('séance en cours sans réseau', () => {
 
   it('fermer l’app en pleine séance ne perd rien', async () => {
     fakeServer();
-    const block = within(await startAndAddPecDeck());
+    const block = await seance();
     fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
-    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
 
     // Ce qui est dans IndexedDB, pas en mémoire.
     const saved = await readState();
@@ -222,14 +247,14 @@ describe('séance en cours sans réseau', () => {
 
   it('supprimer une série la retire tout de suite, « Annuler » la rend, sinon la suppression part', async () => {
     fakeServer();
-    const block = within(await startAndAddPecDeck());
+    const block = await seance();
     fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
     fireEvent.click(await block.findByRole('button', { name: 'Corriger la série 1, 60 kg × 10' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer la série' }));
-    await waitFor(() => expect(block.queryAllByRole('listitem')).toHaveLength(0));
+    await waitFor(() => expect(block.queryByRole('region', { name: 'Séries faites' })).toBeNull());
 
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
-    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
     expect((await readState()).outbox.some((op) => op.method === 'DELETE')).toBe(false);
 
     fireEvent.click(block.getByRole('button', { name: 'Corriger la série 1, 60 kg × 10' }));
@@ -242,7 +267,7 @@ describe('séance en cours sans réseau', () => {
 
   it('une série validée, échauffement compris, se corrige : poids, reps et échauffement', async () => {
     fakeServer();
-    const block = within(await startAndAddPecDeck());
+    const block = await seance();
     await block.findByRole('button', { name: 'Valider 60 kg × 10' }); // dernière fois arrivée
     fireEvent.click(block.getByRole('button', { name: 'Échauffement', pressed: false }));
     fireEvent.change(block.getByLabelText('Poids (kg)'), { target: { value: '30' } });
@@ -264,45 +289,78 @@ describe('séance en cours sans réseau', () => {
   });
 });
 
-describe('type de séries', () => {
-  it('facultatif : se choisit, se retire en touchant à nouveau, et ne bloque jamais la saisie', async () => {
+describe('liste des machines de la séance', () => {
+  const DEUX = [
+    { id: 'aaaaaaaa-0000-4000-8000-000000000001', exerciseId: 7, name: 'Pec deck (butterfly)', kind: 'weighted' as const, sets: [] },
+    { id: 'aaaaaaaa-0000-4000-8000-000000000002', exerciseId: 8, name: 'Dips', kind: 'bodyweight' as const, sets: [] },
+  ];
+  it('machine prise : aller à une autre, puis retirer celle-ci en deux gestes', async () => {
     fakeServer();
-    const block = within(await startAndAddPecDeck());
-    await block.findByRole('button', { name: 'Valider 60 kg × 10' });
-    const types = within(block.getByRole('group', { name: 'Tes séries' }));
-    expect(types.getByRole('button', { name: 'Progressif', pressed: false })).toBeInTheDocument();
-    fireEvent.click(types.getByRole('button', { name: 'Progressif' }));
-    await types.findByRole('button', { name: 'Progressif', pressed: true });
+    await transact((s) => ({ ...s, owner: ME.id, active: { id: 'w1', startedAt: '2026-12-27T10:00:00.000Z', title: 'Pecs', exercises: DEUX } }));
+    renderAt('/seance/w1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Machine 1 sur 2, voir la liste' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Dips' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dips' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // La machine sautée reste proposée ensuite.
+    expect(screen.getByRole('button', { name: 'Passer à Pec deck (butterfly)' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Machine 2 sur 2, voir la liste' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer Dips' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer la machine' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Pec deck (butterfly)' })).toBeInTheDocument();
+    const { active, outbox } = await readState();
+    expect(active!.exercises.map((e) => e.name)).toEqual(['Pec deck (butterfly)']);
+    expect(outbox.at(-1)).toMatchObject({ method: 'DELETE', path: `/workout-exercises/${DEUX[1].id}` });
+  });
+});
+
+describe('type de séries', () => {
+  it('facultatif : se choisit sur l’écran de la machine, se retire en touchant à nouveau, se change ensuite', async () => {
+    fakeServer();
+    await ajouterPecDeck();
+    const types = () => within(screen.getByRole('group', { name: 'Tes séries' }));
+    fireEvent.click(types().getByRole('button', { name: 'Progressif', pressed: false }));
+    await types().findByRole('button', { name: 'Progressif', pressed: true });
     expect((await readState()).outbox.at(-1)).toMatchObject({ method: 'PATCH', body: { setScheme: 'progressif' } });
-    fireEvent.click(types.getByRole('button', { name: 'Progressif' }));
-    await types.findByRole('button', { name: 'Progressif', pressed: false });
+    fireEvent.click(types().getByRole('button', { name: 'Progressif' }));
+    await types().findByRole('button', { name: 'Progressif', pressed: false });
     expect((await readState()).outbox.at(-1)).toMatchObject({ method: 'PATCH', body: { setScheme: null } });
 
-    // Après la 1re série : le choix passe en bascule à côté de « Série 2 ».
-    fireEvent.click(block.getByRole('button', { name: 'Constant' }));
-    fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 10' }));
-    const bascule = await block.findByRole('button', { name: 'Type de séries : Constant, changer' });
-    expect(block.queryByRole('group', { name: 'Tes séries' })).toBeNull();
-    fireEvent.click(bascule);
-    fireEvent.click(within(block.getByRole('group', { name: 'Tes séries' })).getByRole('button', { name: 'Dégressif' }));
-    expect(await block.findByRole('button', { name: 'Type de séries : Dégressif, changer' })).toBeInTheDocument();
+    // La saisie n'en parle plus ; la liste des machines ramène à ce choix.
+    fireEvent.click(screen.getByRole('button', { name: 'C’est parti' }));
+    expect(screen.queryByRole('group', { name: 'Tes séries' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
+    await machine();
+    fireEvent.click(types().getByRole('button', { name: 'Dégressif' }));
+    expect(await types().findByRole('button', { name: 'Dégressif', pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuer' })).toBeInTheDocument();
   });
 
   it('progressif : la série suivante est proposée un cran plus haut, préremplie, validée en un geste', async () => {
     const server = fakeServer();
     server.extra['/exercises/7/stats'] = { ...STATS, stepKg: 2.5 };
-    const block = within(await startAndAddPecDeck());
+    await ajouterPecDeck();
+    const block = screen;
     fireEvent.click(await block.findByRole('button', { name: 'Progressif' }));
     await block.findByRole('button', { name: 'Progressif', pressed: true });
     await waitFor(async () => expect((await readState()).active!.exercises[0].previous?.stepKg).toBe(2.5));
+    fireEvent.click(block.getByRole('button', { name: 'C’est parti' }));
     fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
+    serieSuivante();
     const next = await block.findByRole('button', { name: 'Valider 62,5 kg × 10' });
     expect(block.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Proposé\u00a0: 62,5 kg × 10, un cran de plus, 2,5\u00a0kg (progressif).')).toBeInTheDocument();
     fireEvent.click(next);
+    await waitFor(() => expect(seriesFaites()).toHaveLength(2));
+    serieSuivante();
     expect(await block.findByRole('button', { name: 'Valider 65 kg × 10' })).toBeInTheDocument();
-    // Rien choisi : on revient à la série d'avant, comme aujourd'hui.
-    fireEvent.click(block.getByRole('button', { name: 'Type de séries : Progressif, changer' }));
-    fireEvent.click(within(block.getByRole('group', { name: 'Tes séries' })).getByRole('button', { name: 'Progressif' }));
+    // Rien choisi : on revient à la série d'avant.
+    await machine();
+    fireEvent.click(block.getByRole('button', { name: 'Progressif' }));
+    await block.findByRole('button', { name: 'Progressif', pressed: false });
+    fireEvent.click(block.getByRole('button', { name: 'Continuer' }));
     expect(await block.findByRole('button', { name: 'Valider 62,5 kg × 10' })).toBeInTheDocument();
     expect(block.queryByText(/Proposé/)).toBeNull();
   });
@@ -310,8 +368,8 @@ describe('type de séries', () => {
   it('reprend le dernier choix fait sur la machine et le garde pour cette séance', async () => {
     const server = fakeServer();
     server.extra['/exercises/7/stats'] = { ...STATS, setScheme: 'degressif' };
-    const block = within(await startAndAddPecDeck());
-    expect(await block.findByRole('button', { name: 'Dégressif', pressed: true })).toBeInTheDocument();
+    await ajouterPecDeck();
+    expect(await screen.findByRole('button', { name: 'Dégressif', pressed: true })).toBeInTheDocument();
     await waitFor(async () => expect((await readState()).outbox.at(-1)).toMatchObject({ method: 'PATCH', body: { setScheme: 'degressif' } }));
   });
 });
@@ -319,21 +377,27 @@ describe('type de séries', () => {
 describe('PR battu pendant la séance', () => {
   it('la case PR du haut montre le nouveau record en doré, et revient si la série est supprimée', async () => {
     fakeServer();
-    const block = within(await startAndAddPecDeck());
+    const block = await seance();
     await block.findByRole('button', { name: 'Valider 60 kg × 10' });
     fireEvent.change(block.getByLabelText('Poids (kg)'), { target: { value: '75' } });
     fireEvent.change(block.getByLabelText('Répétitions'), { target: { value: '4' } });
     fireEvent.click(block.getByRole('button', { name: 'Valider 75 kg × 4' }));
     await block.findByRole('heading', { name: 'Nouveau PR' });
     // Série suivante : le bandeau doré part, la case PR garde le nouveau record.
+    serieSuivante();
+    expect((await block.findByRole('heading', { name: 'PR, battu pendant la séance' })).parentElement).toHaveTextContent('75 kg × 4');
     fireEvent.change(block.getByLabelText('Poids (kg)'), { target: { value: '60' } });
     fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 4' }));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(2));
+    serieSuivante();
     const pr = await block.findByRole('heading', { name: 'PR, battu pendant la séance' });
     expect(pr.parentElement).toHaveClass('or');
-    expect(pr.parentElement).toHaveTextContent('75 kg × 4');
+    fireEvent.click(block.getByRole('button', { name: 'Revenir' })); // au repos, avec les séries faites
 
     fireEvent.click(block.getByRole('button', { name: 'Corriger la série 1, 75 kg × 4' }));
     fireEvent.click(screen.getByRole('button', { name: 'Supprimer la série' }));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
+    serieSuivante();
     const avant = await block.findByRole('heading', { name: 'PR' });
     expect(avant.parentElement).not.toHaveClass('or');
     expect(avant.parentElement).toHaveTextContent('70 kg × 4');
@@ -343,15 +407,21 @@ describe('PR battu pendant la séance', () => {
 describe('cran de la machine', () => {
   it('inconnu : la phrase renvoie vers la fiche ; deux charges différentes dans la séance suffisent à l’apprendre', async () => {
     fakeServer();
-    const block = within(await startAndAddPecDeck());
+    await ajouterPecDeck();
+    const block = screen;
     fireEvent.click(await block.findByRole('button', { name: 'Progressif' }));
     await block.findByRole('button', { name: 'Progressif', pressed: true });
+    fireEvent.click(block.getByRole('button', { name: 'C’est parti' }));
     fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
+    serieSuivante();
     expect(await block.findByRole('link', { name: 'Régler le cran sur la fiche' })).toHaveAttribute('href', '/exercices/7');
     expect(block.getByRole('button', { name: 'Valider 60 kg × 10' })).toBeInTheDocument(); // rien n'est bloqué
     fireEvent.change(block.getByLabelText('Poids (kg)'), { target: { value: '62,5' } });
     fireEvent.click(block.getByRole('button', { name: 'Valider 62,5 kg × 10' }));
     // Cran appris : 2,5 kg.
+    await waitFor(() => expect(seriesFaites()).toHaveLength(2));
+    serieSuivante();
     expect(await block.findByRole('button', { name: 'Valider 65 kg × 10' })).toBeInTheDocument();
     expect(block.queryByRole('link', { name: 'Régler le cran sur la fiche' })).toBeNull();
   });
@@ -359,11 +429,15 @@ describe('cran de la machine', () => {
   it('réglé sur la fiche : il passe avant l’historique', async () => {
     const server = fakeServer();
     server.extra['/exercises/7/stats'] = { ...STATS, stepKg: 5, incrementKg: 1 };
-    const block = within(await startAndAddPecDeck());
+    await ajouterPecDeck();
+    const block = screen;
     fireEvent.click(await block.findByRole('button', { name: 'Progressif' }));
     await block.findByRole('button', { name: 'Progressif', pressed: true });
     await waitFor(async () => expect((await readState()).active!.exercises[0].previous?.incrementKg).toBe(1));
+    fireEvent.click(block.getByRole('button', { name: 'C’est parti' }));
     fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
+    serieSuivante();
     expect(await block.findByRole('button', { name: 'Valider 61 kg × 10' })).toBeInTheDocument();
   });
 });
@@ -371,7 +445,7 @@ describe('cran de la machine', () => {
 describe('série à charge dégressive (drop set)', () => {
   it('« Baisser » ajoute un palier à la dernière série, sans compter une série de plus ; corrigé puis annulé', async () => {
     fakeServer();
-    const block = within(await startAndAddPecDeck());
+    const block = await seance();
     fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
     fireEvent.click(await block.findByRole('button', { name: 'Baisser la charge, sans pause' }));
 
@@ -385,8 +459,10 @@ describe('série à charge dégressive (drop set)', () => {
     let state = await readState();
     expect(state.outbox.at(-1)).toMatchObject({ method: 'PATCH', body: { drops: [{ weightKg: 48, reps: 4 }] } });
     // La suivante repart du 1er palier, toujours « Série 2 ».
+    serieSuivante();
     expect(block.getByRole('heading', { name: 'Série 2' })).toBeInTheDocument();
     expect(block.getByRole('button', { name: 'Valider 60 kg × 10' })).toBeInTheDocument();
+    fireEvent.click(block.getByRole('button', { name: 'Revenir' }));
 
     // Correction : la baisse se retire.
     fireEvent.click(block.getByRole('button', { name: /^Corriger la série 1/ }));
@@ -400,7 +476,7 @@ describe('série à charge dégressive (drop set)', () => {
 
   it('une baisse plus lourde que le palier d’avant ne se valide pas', async () => {
     fakeServer();
-    const block = within(await startAndAddPecDeck());
+    const block = await seance();
     fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
     fireEvent.click(await block.findByRole('button', { name: 'Baisser la charge, sans pause' }));
     const sheet = within(screen.getByRole('dialog', { name: 'Puis, sans pause' }));
@@ -417,9 +493,9 @@ describe('bilan de séance', () => {
   async function seanceTerminee() {
     const server = fakeServer();
     server.extra['/exercises/7/stats'] = MUSCLES;
-    const block = within(await startAndAddPecDeck());
+    const block = await seance();
     fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
-    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
     fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Terminer et enregistrer' }));
     await screen.findByRole('heading', { level: 1, name: 'Séance finie' });
@@ -428,8 +504,10 @@ describe('bilan de séance', () => {
 
   it('après « Terminer », sans réseau : muscles travaillés mis en avant, principal et secondaire distingués, le reste en gris', async () => {
     await seanceTerminee();
+    fireEvent.click(screen.getByRole('button', { name: 'Voir les muscles' }));
     expect(screen.getByRole('img', { name: /Pecs : 1 machine en principal ; Épaules : 1 machine en secondaire\. Le reste n’a pas travaillé/ })).toBeInTheDocument();
-    const detail = within(screen.getByRole('region', { name: 'Détail par muscle' }));
+    fireEvent.click(screen.getByText('Détail par muscle'));
+    const detail = within(screen.getByRole('list', { name: 'Détail par muscle' }));
     expect(detail.getByText('Pecs')).toBeInTheDocument();
     expect(detail.getByText('1 machine en secondaire')).toBeInTheDocument();
     expect(detail.getByText(/Abdos/)).toBeInTheDocument(); // dans « Pas travaillés »
@@ -442,7 +520,7 @@ describe('bilan de séance', () => {
   it('terminée sur le téléphone, fin encore en file : jamais reprise depuis le serveur', async () => {
     const server = fakeServer();
     server.extra['/exercises/7/stats'] = MUSCLES;
-    const block = within(await startAndAddPecDeck());
+    const block = await seance();
     const { id } = (await readState()).active!;
     // Le serveur n'a pas encore reçu la fin : il la croit ouverte.
     server.extra[`/workouts/${id}`] = { id, startedAt: new Date().toISOString(), finishedAt: null, note: null, exercises: [] };
@@ -467,7 +545,7 @@ describe('bilan de séance', () => {
   it('complément discret pour le groupe oublié : rien ne s’ouvre seul, deux machines en un geste', async () => {
     const server = fakeServer();
     server.extra['/exercises/7/stats'] = MUSCLES;
-    const block = within(await startAndAddPecDeck());
+    const block = await seance();
     // Proposition disponible seulement après le départ (l'accueil reste sur la séance libre).
     server.extra['/workouts/suggestion'] = {
       status: 'suggested',
@@ -485,6 +563,7 @@ describe('bilan de séance', () => {
     fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
     fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Terminer et enregistrer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Voir les muscles' }));
     const lien = await screen.findByRole('button', { name: 'Un complément pour dos / biceps\u00a0?' });
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(lien);
@@ -501,13 +580,13 @@ describe('compte et données locales', () => {
     localStorage.setItem('sport-suivi:me', JSON.stringify(ME));
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))));
     const router = renderAt('/');
-    expect(await screen.findByRole('button', { name: 'Commencer une séance' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Noter ma séance/ })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
   });
 
   it('prévient avant la déconnexion s’il reste des envois, puis efface tout', async () => {
     fakeServer();
-    await startAndAddPecDeck();
+    await ajouterPecDeck();
     fireEvent.click(screen.getByRole('link', { name: 'Mettre la séance en pause' }));
     fireEvent.click(await screen.findByRole('link', { name: 'Profil' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' }));
@@ -529,7 +608,7 @@ describe('compte et données locales', () => {
       blocked: null,
     }));
     renderAt('/');
-    await screen.findByRole('button', { name: 'Commencer une séance' });
+    await screen.findByRole('button', { name: /^Noter ma séance/ });
     await waitFor(async () => expect((await readState()).owner).toBe(ME.id));
     expect((await readState()).outbox).toEqual([]);
     expect(server.received).toEqual([]);
@@ -539,11 +618,12 @@ describe('compte et données locales', () => {
 
 /** Séance hors ligne terminée : 5 envois en attente (séance, exercice, 2 séries, fin). */
 async function offlineWorkoutWithTwoSets() {
-  const block = within(await startAndAddPecDeck());
+  const block = await seance();
   fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
-  await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+  await waitFor(() => expect(seriesFaites()).toHaveLength(1));
+  serieSuivante();
   fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 10' }));
-  await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(2));
+  await waitFor(() => expect(seriesFaites()).toHaveLength(2));
   await finish();
   await waitFor(() => expect(pendingText()).toContain('5 modifications en attente d’envoi'));
 }
@@ -590,37 +670,34 @@ describe('refus et pannes du serveur', () => {
     expect(server.received[0]).toMatchObject({ method: 'POST', path: '/workouts' });
   });
 
-  it('deux appuis à moins de 500 ms comptent une série (rebond), au-delà chacun compte', async () => {
+  it('double appui sur « Valider » : une seule série, et l’écran qui arrive ne prend pas le second appui', async () => {
     fakeServer();
-    const block = within(await startAndAddPecDeck());
+    const block = await seance();
+    const valider = await block.findByRole('button', { name: 'Valider 60 kg × 10' });
     let now = Date.now();
     vi.mocked(Date.now).mockImplementation(() => now);
-    const validate = () => fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 10' }));
-    await block.findByRole('button', { name: 'Valider 60 kg × 10' });
-
-    validate();
-    // La ligne est là dès le premier appui ; le bouton du formulaire remonté reste actif.
-    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
-    expect(block.getByRole('button', { name: 'Valider 60 kg × 10' })).toBeEnabled();
+    now += 1000;
+    fireEvent.click(valider);
+    fireEvent.click(valider); // rebond, avant même le changement d'écran
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
     now += 499;
-    validate();
-    now += 1; // 500 ms après la première série : compte
-    validate();
-    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(2));
-    now += 600;
-    validate();
-    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(3));
-
-    const { active, outbox } = await readState();
-    expect(active!.exercises[0].sets).toHaveLength(3);
-    const ids = outbox.filter((op) => op.path.endsWith('/sets')).map((op) => (op.body as { id: string }).id);
-    expect(new Set(ids).size).toBe(3);
-    expect(block.getAllByRole('button', { name: /^Corriger la série/ })[2]).toHaveClass('serie-neuve');
+    serieSuivante(); // même endroit que « Valider » : ignoré
+    expect(block.getByRole('timer', { name: 'Repos' })).toBeInTheDocument();
+    now += 1;
+    serieSuivante();
+    expect(block.getByRole('heading', { name: 'Série 2' })).toBeInTheDocument();
+    now += 499;
+    fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 10' })); // « Valider » arrive au même endroit : ignoré
+    now += 1;
+    expect((await readState()).active!.exercises[0].sets).toHaveLength(1);
+    fireEvent.click(block.getByRole('button', { name: 'Valider 60 kg × 10' }));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(2));
+    expect(block.getAllByRole('button', { name: /^Corriger la série/ })[1]).toHaveClass('serie-neuve');
   });
 
   it('une écriture refusée par le téléphone est signalée et la série peut être revalidée', async () => {
     fakeServer();
-    const block = within(await startAndAddPecDeck());
+    const block = await seance();
     const validate = await block.findByRole('button', { name: 'Valider 60 kg × 10' });
     // Stockage du téléphone plein au moment d'écrire la série.
     const put = IDBObjectStore.prototype.put;
@@ -637,7 +714,7 @@ describe('refus et pannes du serveur', () => {
     // Revalider tout de suite (même instant) : l'échec n'est pas compté comme une série.
     refuse.mockRestore();
     fireEvent.click(validate);
-    await waitFor(() => expect(block.getAllByRole('listitem')).toHaveLength(1));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
     expect(block.queryByRole('alert')).toBeNull();
   });
 });
@@ -658,8 +735,7 @@ describe('séance restée ouverte sur le serveur', () => {
     server.extra['/workouts?active=true&limit=1'] = { items: [{ id: OPEN, startedAt: openWorkout.startedAt }], total: 1 };
     server.extra[`/workouts/${OPEN}`] = openWorkout;
     renderAt('/');
-    await screen.findByRole('heading', { level: 1, name: 'Proposition indisponible' });
-    fireEvent.click(await screen.findByRole('link', { name: 'Reprendre cette séance' }));
+    fireEvent.click(await screen.findByRole('link', { name: /^Reprendre ma séance/ }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Pec deck (butterfly)' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Corriger la série 1, 55 kg × 12' })).toBeInTheDocument();
     expect((await readState()).active?.id).toBe(OPEN);
@@ -669,8 +745,58 @@ describe('séance restée ouverte sur le serveur', () => {
     const server = fakeServer();
     server.network = 'up';
     server.extra['/workouts?active=true&limit=1'] = { items: [{ id: OPEN, startedAt: openWorkout.startedAt }], total: 1 };
-    await startAndAddPecDeck('Commencer une nouvelle séance');
+    await ajouterPecDeck();
     await waitFor(() => expect(server.received.map((r) => r.method)).toEqual(['POST', 'POST']));
     expect((await readState()).blocked).toBeNull();
+  });
+});
+
+describe('retour du téléphone pendant la séance', () => {
+  const surLaSeance = () => expect(routeur.state.location.pathname).toMatch(/^\/seance\/[^/]+$/);
+
+  it('sur la saisie, le retour revient à la machine sans quitter la séance, et le focus repart du nom de la machine', async () => {
+    fakeServer();
+    const block = await seance();
+    await block.findByRole('button', { name: 'Valider 60 kg × 10' });
+    // Bouton du téléphone ou glissement iPhone (le routeur de test n'émet pas popstate : on le fait à sa place).
+    await act(async () => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      await routeur.navigate(-1);
+    });
+    expect(await screen.findByRole('button', { name: 'C’est parti' })).toBeInTheDocument();
+    surLaSeance();
+    expect(screen.getByRole('heading', { level: 1, name: 'Pec deck (butterfly)' })).toHaveFocus();
+    expect(screen.getByRole('region', { name: 'Pec deck (butterfly)' })).toHaveClass('phase--fixe'); // le navigateur a déjà animé
+
+    fireEvent.click(screen.getByRole('button', { name: 'C’est parti' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
+    expect(screen.getByRole('timer', { name: 'Repos' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Pec deck (butterfly)' })).toHaveFocus();
+    surLaSeance();
+  });
+
+  it('retour pressé pendant l’écriture de la série : la série est gardée, une seule fois, et on reste dans la séance', async () => {
+    fakeServer();
+    const block = await seance();
+    fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    await act(() => routeur.navigate(-1)); // avant la fin de l'écriture
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
+    surLaSeance();
+    expect((await readState()).active!.exercises[0].sets).toHaveLength(1);
+  });
+
+  it('bilan : le retour du téléphone sur « Muscles travaillés » revient au résumé', async () => {
+    fakeServer();
+    const block = await seance();
+    fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Terminer et enregistrer' }));
+    await screen.findByRole('heading', { level: 1, name: 'Séance finie' });
+    fireEvent.click(screen.getByRole('button', { name: 'Voir les muscles' }));
+    await screen.findByRole('heading', { level: 1, name: 'Muscles travaillés' });
+    await act(() => routeur.navigate(-1));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Séance finie' })).toBeInTheDocument();
   });
 });

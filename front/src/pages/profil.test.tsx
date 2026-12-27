@@ -18,8 +18,15 @@ const PESEES = [
   { id: 'p1', measuredOn: '2026-12-01', weightKg: 81 },
 ];
 
-beforeEach(() => localStorage.clear());
+// Deux appuis successifs sont deux vraies réponses : l'horloge avance d'une seconde à chaque lecture,
+// au-delà du rebond de 500 ms qui protège l'écran qui arrive.
+beforeEach(() => {
+  localStorage.clear();
+  let clock = Date.now();
+  vi.spyOn(Date, 'now').mockImplementation(() => (clock += 1000));
+});
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   onlineManager.setOnline(true);
 });
@@ -35,49 +42,88 @@ const retourDuReseau = async () => {
 };
 
 describe('/bienvenue, juste après l’inscription', () => {
-  it('« Passer » mène à l’accueil sans rien envoyer', async () => {
+  const h1 = (name: string) => screen.findByRole('heading', { level: 1, name });
+  const touche = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+
+  it('tout passer mène à l’accueil sans rien envoyer', async () => {
     const fetchMock = loggedIn();
     const router = renderAt('/bienvenue');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Compte créé' })).toBeInTheDocument();
-    expect(screen.getByText('5 questions, toutes facultatives.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Passer' }));
+    await h1('Ton objectif\u00a0?');
+    expect(screen.getByRole('img', { name: 'Étape 1 sur 4' })).toBeInTheDocument();
+    touche('Passer');
+    await h1('Quelle intensité\u00a0?');
+    touche('Passer');
+    await h1('Ton niveau\u00a0?');
+    touche('Passer');
+    await h1('Taille et poids\u00a0?');
+    touche('Terminer');
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
     expect(calls(fetchMock, 'PATCH', '/api/me')).toHaveLength(0);
   });
 
-  it('enregistre les réponses et une pesée du jour ; chaque effet est dit sous sa question', async () => {
+  it('une question par écran : répondre passe à la suivante, revenir garde la réponse, tout part à la fin', async () => {
     const fetchMock = loggedIn({
       'PATCH /api/me': ok({ ...ME, goal: 'muscle', intensity: 'hard', level: 'beginner', heightCm: 178 }),
       'POST /api/me/weights': ok({ id: 'p9', measuredOn: today(), weightKg: 80.5 }, 201),
     });
     const router = renderAt('/bienvenue');
-    await screen.findByRole('heading', { level: 1, name: 'Compte créé' });
-    expect(screen.getByText(/Règle les répétitions visées en séance/).textContent).toContain('8 à 12');
-
-    fireEvent.click(radio('Ton objectif', 'Gagner en force'));
-    fireEvent.click(radio('Ton objectif', 'Gagner en force')); // toucher à nouveau retire la réponse
-    expect(radio('Ton objectif', 'Gagner en force')).toHaveAttribute('aria-checked', 'false');
-    fireEvent.click(radio('Ton objectif', 'Prendre du muscle'));
-    expect(screen.getByText(/Règle les répétitions visées en séance/).textContent).toContain('6 à 12');
-    fireEvent.click(radio('Intensité', 'Soutenue'));
-    fireEvent.click(radio('Ton niveau', 'Débutant'));
-    expect(screen.getByText(/Règle les répétitions visées en séance/).textContent).toContain('8 à 12');
-    expect(screen.getByText(/la séance ne te pousse pas vers ton PR/)).toBeInTheDocument();
+    await h1('Ton objectif\u00a0?');
+    touche('Gagner en force');
+    await h1('Quelle intensité\u00a0?');
+    touche('Revenir');
+    await h1('Ton objectif\u00a0?');
+    expect(screen.getByRole('button', { name: 'Gagner en force' })).toHaveAttribute('aria-pressed', 'true');
+    touche('Prendre du muscle');
+    await h1('Quelle intensité\u00a0?');
+    touche('Soutenue 5 machines par séance');
+    await h1('Ton niveau\u00a0?');
+    touche(/^Débutant/);
+    await h1('Taille et poids\u00a0?');
     fireEvent.change(screen.getByLabelText('Taille'), { target: { value: '178' } });
     fireEvent.change(screen.getByLabelText('Poids'), { target: { value: '80,5' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    touche('Terminer');
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
     expect(bodyOf(calls(fetchMock, 'PATCH', '/api/me')[0])).toEqual({ goal: 'muscle', intensity: 'hard', level: 'beginner', heightCm: 178 });
     expect(bodyOf(calls(fetchMock, 'POST', '/api/me/weights')[0])).toEqual({ weightKg: 80.5, measuredOn: today() });
   });
 
+  it('retour du téléphone : la question d’avant, réponse gardée ; une fois fini, le retour depuis l’accueil ne rouvre pas les questions', async () => {
+    loggedIn({ 'PATCH /api/me': ok({ ...ME, goal: 'strength' }) });
+    const router = renderAt('/bienvenue');
+    await h1('Ton objectif\u00a0?');
+    touche('Gagner en force');
+    await h1('Quelle intensité\u00a0?');
+    await act(() => router.navigate(-1)); // bouton du téléphone ou glissement iPhone
+    await h1('Ton objectif\u00a0?');
+    expect(screen.getByRole('button', { name: 'Gagner en force' })).toHaveAttribute('aria-pressed', 'true');
+    touche('Gagner en force');
+    await h1('Quelle intensité\u00a0?');
+    touche('Passer');
+    await h1('Ton niveau\u00a0?');
+    touche('Passer');
+    await h1('Taille et poids\u00a0?');
+    touche('Terminer');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    expect(router.state.historyAction).toBe('REPLACE');
+    await act(() => router.navigate(-1));
+    expect(router.state.location.pathname).not.toBe('/bienvenue');
+  });
+
+  /** Jusqu'à « Taille et poids » en passant les questions d'avant. */
+  async function mesures() {
+    await h1('Ton objectif\u00a0?');
+    for (let i = 0; i < 3; i++) touche('Passer');
+    await h1('Taille et poids\u00a0?');
+  }
+
   it('refuse une taille ou un poids hors bornes avant l’envoi', async () => {
     const fetchMock = loggedIn();
     renderAt('/bienvenue');
-    fireEvent.change(await screen.findByLabelText('Taille'), { target: { value: '1780' } });
+    await mesures();
+    fireEvent.change(screen.getByLabelText('Taille'), { target: { value: '1780' } });
     fireEvent.change(screen.getByLabelText('Poids'), { target: { value: '8' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    touche('Terminer');
     expect(await screen.findByText('Taille en cm, entre 100 et 250.')).toBeInTheDocument();
     expect(screen.getByText('Poids en kg, entre 20 et 300.')).toBeInTheDocument();
     expect(screen.getByLabelText('Taille')).toHaveAttribute('aria-invalid', 'true');
@@ -87,13 +133,12 @@ describe('/bienvenue, juste après l’inscription', () => {
   it('hors ligne : le dit et garde la saisie', async () => {
     loggedIn({ 'PATCH /api/me': 'network-error' });
     const router = renderAt('/bienvenue');
-    fireEvent.click(await screen.findByRole('radio', { name: 'Rester en forme' }));
+    await mesures();
     fireEvent.change(screen.getByLabelText('Taille'), { target: { value: '170' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    touche('Terminer');
     expect(await screen.findByRole('alert')).toHaveTextContent('Pas de connexion réseau : rien n’est perdu');
     expect(router.state.location.pathname).toBe('/bienvenue');
     expect(screen.getByLabelText('Taille')).toHaveValue('170');
-    expect(radio('Ton objectif', 'Rester en forme')).toHaveAttribute('aria-checked', 'true');
   });
 });
 
@@ -101,11 +146,13 @@ describe('vrai hors ligne (navigator.onLine à false)', () => {
   it('/bienvenue : message, saisie gardée, rien renvoyé tout seul au retour du réseau', async () => {
     const fetchMock = loggedIn({ 'PATCH /api/me': 'network-error' });
     const router = renderAt('/bienvenue');
+    await screen.findByRole('heading', { level: 1, name: 'Ton objectif\u00a0?' });
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: 'Passer' }));
     fireEvent.change(await screen.findByLabelText('Taille'), { target: { value: '170' } });
     horsLigne();
-    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Pas de connexion réseau');
-    expect(screen.getByRole('button', { name: 'Continuer' })).not.toHaveAttribute('aria-busy');
+    expect(screen.getByRole('button', { name: 'Terminer' })).not.toHaveAttribute('aria-busy');
     expect(screen.getByLabelText('Taille')).toHaveValue('170');
     await retourDuReseau();
     expect(calls(fetchMock, 'PATCH', '/api/me')).toHaveLength(1);

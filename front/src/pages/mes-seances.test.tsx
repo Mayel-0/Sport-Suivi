@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SavedWorkout } from '../api';
 import { loggedIn, renderAt, type Reply } from '../test-utils';
+import { REBOND_MS } from '../workout/SetForm';
 import { readState, transact } from '../workout/store';
 
 const ok = (body: unknown): Reply => ({ status: 200, body });
@@ -19,9 +20,9 @@ const PECS: SavedWorkout = {
 };
 const DOS: SavedWorkout = { ...PECS, id: '22222222-2222-4222-8222-222222222222', name: 'Dos lourd', isFavorite: true, lastDoneAt: null, exercises: [] };
 
-/** Accueil sur l'onglet Mes séances (retenu sur le téléphone). */
+/** Écran Mes séances, ouvert directement. */
 async function mesSeances(items: SavedWorkout[] | 'network-error', extra: Record<string, Reply> = {}) {
-  await transact((s) => ({ ...s, owner: 'u1', departMode: 'mes' }));
+  await transact((s) => ({ ...s, owner: 'u1'}));
   loggedIn({
     'GET /api/workouts?active=true&limit=1': ok({ items: [], total: 0 }),
     'GET /api/workouts?limit=5': ok({ items: [], total: 0 }),
@@ -29,7 +30,7 @@ async function mesSeances(items: SavedWorkout[] | 'network-error', extra: Record
     'GET /api/exercises?limit=30&offset=0': ok({ items: [{ id: 7, name: 'Pec deck (butterfly)', kind: 'weighted', picto: 'ecarte', primaryMuscles: [{ slug: 'chest', name: 'Pectoraux' }], secondaryMuscles: [], portions: [], originalName: null, equipment: 'machine', equipmentName: 'Machine', isCustom: false, last: null }], total: 1 }),
     ...extra,
   });
-  renderAt('/');
+  renderAt('/mes-seances');
   return screen.findByRole('heading', { level: 1, name: 'Mes séances' });
 }
 
@@ -82,7 +83,9 @@ describe('mes séances', () => {
     fireEvent.click(feuille.getByRole('button', { name: 'Commencer' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Pec deck (butterfly)' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Valider 42,5 kg × 10' })).toBeInTheDocument(); // prérempli avec la cible
+    await new Promise((r) => setTimeout(r, REBOND_MS + 20)); // double appui ignoré à l'arrivée de l'écran
+    fireEvent.click(screen.getByRole('button', { name: 'C’est parti' }));
+    expect(await screen.findByRole('button', { name: 'Valider 42,5 kg × 10' })).toBeInTheDocument(); // prérempli avec la cible
     const { active, outbox } = await readState();
     expect(active).toMatchObject({ title: 'Pecs du jeudi', savedWorkoutId: PECS.id });
     expect(active!.exercises.map((e) => e.target?.change)).toEqual(['+2,5\u00a0kg', '+1\u00a0rep', '+1\u00a0rep']);

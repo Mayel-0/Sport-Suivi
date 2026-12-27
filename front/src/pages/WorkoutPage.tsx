@@ -1,25 +1,28 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMe } from '../auth';
 import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { ApiError, apiGet, loadErrorText, type Workout } from '../api';
 import { useExerciseStats } from '../catalog';
 import { Bas } from '../ui/Bas';
+import { Barres } from '../ui/Etape';
 import { Etoiles, MarqueOr } from '../ui/Etoiles';
 import { Icon } from '../ui/Icon';
+import { Picto } from '../ui/Picto';
 import { enChargement, Sq, StatutChargement, useModeSquelette, ZoneSquelette } from '../ui/Squelette';
 import { Trame } from '../ui/Trame';
+import { useGarde } from '../ui/useGarde';
 import type { TrameOptions } from '../ui/dessinTrame';
 import { abandonWorkout, addExercise, chooseScheme, createSaved, rememberBilanSaved, finishWorkout, savedFromWorkout, removeExercise, removeSet, rememberStats, resumeServerWorkout } from '../workout/actions';
 import { AddExerciseSheet } from '../workout/AddExerciseSheet';
 import { ChoixMachine } from '../workout/ChoixMachine';
-import { ConfirmButton } from '../workout/ConfirmButton';
 import { FinishSheet } from '../workout/FinishSheet';
 import { BaisseSheet } from '../workout/BaisseSheet';
 import { peutBaisser } from '../workout/degressif';
 import { formatDay, formatSerie, formatSet, totalReps } from '../workout/format';
 import { latestRecord, objectifAtteint, prSetIds } from '../workout/records';
-import { SetForm } from '../workout/SetForm';
+import { MachinesSheet } from '../workout/MachinesSheet';
+import { REBOND_MS, SetForm } from '../workout/SetForm';
 import { SetSheet } from '../workout/SetSheet';
 import type { LocalExercise, LocalSet, LocalState, LocalWorkout } from '../workout/store';
 import { SyncStatus } from '../workout/SyncStatus';
@@ -30,11 +33,16 @@ import { useNow } from '../workout/useNow';
 const TRAME_SEANCE: TrameOptions = { portee: () => 26, rMax: 5.6, gris: false };
 const UNDO_MS = 5000;
 const MINUTE_MS = 60_000;
+type Phase = 'machine' | 'serie' | 'repos';
+/** Saisie ouverte sur cette machine : une entrée d'historique, que le retour du téléphone referme. */
+type EtatHistorique = { serie?: string } | null;
 
 /**
  * Séance en cours. Tout est lu et écrit sur le téléphone (IndexedDB) : l'écran marche sans réseau,
- * les envois partent quand il revient. Un exercice à la fois ; « Ensuite » passe au suivant.
+ * les envois partent quand il revient. Une machine à la fois, en trois écrans :
+ * « machine » (la découvrir), « serie » (saisir), « repos » (souffler, puis série ou machine suivante).
  */
+
 export function WorkoutPage() {
   const { id } = useParams();
   const local = useLocalState();
@@ -65,8 +73,23 @@ function pendingSetIds(state: LocalState): Set<string> {
 
 function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: LocalState }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [index, setIndex] = useState(() => startIndex(workout));
-  const [sheet, setSheet] = useState<'add' | 'finish' | { setId: string; baisse?: boolean } | null>(null);
+  const [phase, setPhase] = useState<Exclude<Phase, 'serie'>>(() => (workout.exercises[startIndex(workout)]?.sets.length ? 'repos' : 'machine'));
+  // Retour du téléphone ou glissement iPhone : l'écran change sans rejouer l'arrivée par la droite.
+  const [animer, setAnimer] = useState(true);
+  const retourAttendu = useRef(false); // le retour vient de l'app (Valider, « Revenir »), pas du téléphone
+  useEffect(() => {
+    const surRetour = () => {
+      if (retourAttendu.current) retourAttendu.current = false;
+      else setAnimer(false);
+    };
+    window.addEventListener('popstate', surRetour);
+    return () => window.removeEventListener('popstate', surRetour);
+  }, []);
+  /** Heure de la dernière série validée ici : le repos se compte à partir d'elle. */
+  const [reposDepuis, setReposDepuis] = useState<number | null>(null);
+  const [sheet, setSheet] = useState<'add' | 'finish' | 'machines' | { setId: string; baisse?: boolean } | null>(null);
   // Suppression différée de 5 s : « Annuler » la rattrape ; quitter l'écran la confirme.
   const [deleting, setDeleting] = useState<{ weId: string; setId: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -105,8 +128,43 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
   const add = async (exercise: Parameters<typeof addExercise>[0]) => {
     setSheet(null);
     await addExercise(exercise);
-    setIndex(count); // le nouvel exercice, ajouté à la fin
+    ouvrir(count); // la nouvelle machine, ajoutée à la fin
   };
+  const enSerie = current !== undefined && (location.state as EtatHistorique)?.serie === current.id;
+  const enSerieRef = useRef(enSerie);
+  useEffect(() => {
+    enSerieRef.current = enSerie;
+  });
+  const ouvrirSerie = () => {
+    setAnimer(true);
+    navigate(location.pathname, { state: { serie: current?.id } satisfies EtatHistorique });
+  };
+  const quitterSerie = () => {
+    // Relu au moment du retour : la série a pu s'écrire après un retour du téléphone, déjà sorti de la saisie.
+    if (!enSerieRef.current) return;
+    retourAttendu.current = true;
+    setAnimer(true);
+    navigate(-1);
+  };
+  const ouvrir = (i: number) => {
+    setSheet(null);
+    quitterSerie();
+    setAnimer(true);
+    setIndex(i);
+    setPhase('machine');
+  };
+  // Dernière série supprimée pendant le repos : plus rien à montrer, on revient à la machine.
+  const vues = current?.sets.filter((s) => s.id !== deleting?.setId).length ?? 0;
+  const ecran: Phase = enSerie ? 'serie' : phase === 'repos' && vues > 0 ? 'repos' : 'machine';
+  const retour = ecran === 'serie';
+  // Changement d'écran : on repart du haut, et le lecteur d'écran repart du nom de la machine.
+  const titre = useRef<HTMLHeadingElement>(null);
+  const premierEcran = useRef(true);
+  useEffect(() => {
+    if (window.scrollY > 0) window.scrollTo(0, 0);
+    if (premierEcran.current) premierEcran.current = false;
+    else titre.current?.focus({ preventScroll: true });
+  }, [ecran, position]);
 
   return (
     <div className="ecran-seance">
@@ -115,23 +173,34 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
         <Trame reglage={TRAME_SEANCE} />
         <div className="zone-rouge__haut" />
         <div className="entete__barre">
-          <Link className="btn-ico" to="/" aria-label="Mettre la séance en pause">
-            <Icon name="retour" />
-          </Link>
+          {retour ? (
+            <button className="btn-ico" type="button" onClick={quitterSerie} aria-label="Revenir">
+              <Icon name="retour" />
+            </button>
+          ) : (
+            <Link className="btn-ico" to="/" aria-label="Mettre la séance en pause">
+              <Icon name="retour" />
+            </Link>
+          )}
           <p className="entete__seance">
-            {workout.title ?? 'Séance libre'} <span>{minutes} min</span>
+            <span className="entete__titre">{workout.title ?? 'Séance libre'}</span> <span>{minutes} min</span>
           </p>
           <button className="entete__fin" type="button" onClick={() => setSheet('finish')}>
             Terminer
           </button>
         </div>
+        {count > 1 && (
+          <Barres total={count} courante={position} faites={workout.exercises.map((e) => e.sets.length > 0)} libelle={`Machine ${position + 1} sur ${count}`} />
+        )}
         <div className="entete__exo">
-          <h1>{current?.name ?? 'Liste vide'}</h1>
-          {count === 0 && <p>0 machine</p>}
-          {count > 1 && (
-            <p>
+          <h1 ref={titre} tabIndex={-1}>
+            {current?.name ?? 'Première machine'}
+          </h1>
+          {count > 0 && (
+            <button className="entete__machines" type="button" onClick={() => setSheet('machines')} aria-label={`Machine ${position + 1} sur ${count}, voir la liste`}>
               {position + 1} sur {count}
-            </p>
+              <Icon name="liste" />
+            </button>
           )}
         </div>
       </header>
@@ -142,51 +211,26 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
         <ExerciseBlock
           key={current.id}
           exercise={{ ...current, sets: current.sets.filter((s) => s.id !== deleting?.setId) }}
+          phase={ecran}
+          animer={animer}
           pending={pending}
+          reposDepuis={reposDepuis}
+          suivante={next?.name}
+          onSerie={ouvrirSerie}
+          onSuivante={() => next && ouvrir(workout.exercises.indexOf(next))}
+          onValidee={() => {
+            setReposDepuis(Date.now());
+            setPhase('repos');
+            quitterSerie();
+          }}
+          onAjouter={() => setSheet('add')}
+          onTerminer={() => setSheet('finish')}
           onEditSet={(setId) => setSheet({ setId })}
           onBaisser={(setId) => setSheet({ setId, baisse: true })}
-        >
-          {next ? (
-            <div className="apres">
-              <button className="btn suivant" type="button" onClick={() => setIndex(workout.exercises.indexOf(next))}>
-                <span>
-                  Ensuite&nbsp;: <b>{next.name}</b>
-                </span>
-                <Icon name="fleche" />
-              </button>
-              <button className="btn ajouter" type="button" onClick={() => setSheet('add')} aria-label="Ajouter une machine à la séance">
-                <Icon name="plus" />
-              </button>
-            </div>
-          ) : (
-            // Fin de liste (seance.html, « fin-liste ») : ajouter une machine ou terminer, pour tous les types de séance.
-            <div className="apres apres--fin">
-              <button className="btn btn--neutre" type="button" onClick={() => setSheet('add')}>
-                <Icon name="plus" />
-                Ajouter une machine
-              </button>
-              <button className="btn terminer" type="button" onClick={() => setSheet('finish')} aria-label="Terminer la séance">
-                Terminer
-              </button>
-            </div>
-          )}
-          <div className="retirer">
-            <ConfirmButton
-              label={`Retirer ${current.name} de la séance`}
-              warning="L’exercice et ses séries seront retirés de la séance."
-              confirmLabel="Retirer l’exercice"
-              onConfirm={async () => {
-                await removeExercise(current.id);
-                setIndex(Math.max(0, position - 1));
-              }}
-            />
-          </div>
-        </ExerciseBlock>
+        />
       ) : (
         // Séance perso vide (seance.html, « perso-vide ») : rien n'est proposé, le choix de la première machine est la page.
-        <section className="choisir" aria-labelledby="choisir-titre">
-          <h2 id="choisir-titre">Première machine</h2>
-          <p>Choisis-la, fais tes séries. À la fin, tu ajoutes la suivante ou tu termines.</p>
+        <section className="choisir" aria-label="Choisir la première machine">
           <ChoixMachine excludeIds={[]} onAdd={(e) => void add(e)} />
         </section>
       )}
@@ -200,6 +244,19 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
         </div>
       )}
       {sheet === 'add' && <AddExerciseSheet excludeIds={workout.exercises.map((e) => e.exerciseId)} onAdd={(e) => void add(e)} onClose={() => setSheet(null)} />}
+      {sheet === 'machines' && current && (
+        <MachinesSheet
+          machines={workout.exercises}
+          courante={current.id}
+          onOuvrir={ouvrir}
+          onAjouter={() => setSheet('add')}
+          onRetirer={async () => {
+            await removeExercise(current.id);
+            ouvrir(Math.max(0, position - 1));
+          }}
+          onClose={() => setSheet(null)}
+        />
+      )}
       {sheet === 'finish' && (
         <FinishSheet
           onClose={() => setSheet(null)}
@@ -248,14 +305,24 @@ function EditSet({ exercise, setId, baisse, onClose, onDelete }: EditSetProps) {
 
 interface ExerciseBlockProps {
   exercise: LocalExercise;
+  phase: Phase;
+  /** Faux après un retour du téléphone : le navigateur a déjà animé le changement. */
+  animer: boolean;
   pending: Set<string>;
+  reposDepuis: number | null;
+  /** Nom de la machine d'après ; absent à la fin de la liste. */
+  suivante?: string;
+  onSerie: () => void;
+  onSuivante: () => void;
+  onValidee: () => void;
+  onAjouter: () => void;
+  onTerminer: () => void;
   onEditSet: (setId: string) => void;
   /** Drop set : ajouter une baisse sans pause à la dernière série. */
   onBaisser: (setId: string) => void;
-  children: React.ReactNode;
 }
 
-function ExerciseBlock({ exercise, pending, onEditSet, onBaisser, children }: ExerciseBlockProps) {
+function ExerciseBlock({ exercise, phase, animer, pending, reposDepuis, suivante, onSerie, onSuivante, onValidee, onAjouter, onTerminer, onEditSet, onBaisser }: ExerciseBlockProps) {
   const stats = useExerciseStats(exercise.exerciseId);
   const { data: me } = useMe();
 
@@ -276,14 +343,46 @@ function ExerciseBlock({ exercise, pending, onEditSet, onBaisser, children }: Ex
   const neuve = (setId: string) => !initiales.has(setId);
   // Type de séries : celui de la séance, sinon le dernier choix sur la machine. Ouvert avant la 1re série.
   const scheme = exercise.setScheme !== undefined ? exercise.setScheme : (withPrevious.previous?.setScheme ?? null);
-  const [typeOuvert, setTypeOuvert] = useState(false);
-  const avantPremiere = !exercise.sets.some((s) => !s.isWarmup);
   const derniere = exercise.sets.at(-1);
   const baissable = derniere && !derniere.isWarmup && peutBaisser(derniere) ? derniere : undefined;
+  const prochaine = `Série ${exercise.sets.filter((s) => !s.isWarmup).length + 1}`;
   let rank = 0;
+  const classePhase = animer ? 'exercice phase' : 'exercice phase phase--fixe';
+
+  if (phase === 'machine') {
+    return (
+      <section aria-label={exercise.name} className={classePhase} key="machine">
+        <div className="presentation">
+          <Picto id={exercise.picto} />
+        </div>
+        <Reperes exercise={withPrevious} loading={stats.isPending} record={recordDuJour} />
+        <TypeSeries value={scheme} onChange={(t) => void chooseScheme(exercise.id, t)} />
+        <BasPhase
+          gauche={suivante ? <Suivante nom={suivante} verbe="Passer à" onClick={onSuivante} /> : undefined}
+          principal={exercise.sets.length ? 'Continuer' : 'C’est parti'}
+          onPrincipal={onSerie}
+        />
+      </section>
+    );
+  }
+  if (phase === 'serie') {
+    return (
+      <section aria-label={exercise.name} className={classePhase} key="serie">
+        <Reperes exercise={withPrevious} loading={stats.isPending} record={recordDuJour} />
+        {/* key : le formulaire repart de la dernière fois dès qu'elle arrive. */}
+        <SetForm
+          key={`${withPrevious.previous ? 'known' : 'unknown'}-${scheme ?? 'aucun'}`}
+          exercise={withPrevious}
+          scheme={scheme}
+          profil={me ?? null}
+          onValidee={onValidee}
+        />
+      </section>
+    );
+  }
 
   return (
-    <section aria-label={exercise.name} className="exercice">
+    <section aria-label={exercise.name} className={classePhase} key="repos">
       {record ? (
         // Doré (maquette v5, « pr ») : chiffres dorés sur fond sombre, quelques étoiles. Le doré est réservé à ce qui vient de tomber.
         <section
@@ -312,22 +411,11 @@ function ExerciseBlock({ exercise, pending, onEditSet, onBaisser, children }: Ex
           <p className="record__ancien">Visé&nbsp;: {formatSet(exercise.target, exercise.kind)}. C’est fait.</p>
           {neuve(objectif.id) && <Etoiles />}
         </section>
-      ) : (
-        <Reperes exercise={withPrevious} loading={stats.isPending} record={recordDuJour} />
-      )}
+      ) : null}
+      {reposDepuis !== null && <Repos depuis={reposDepuis} />}
       <p role="status" className="visuellement-cache">
         {record ? `Nouveau PR : ${formatSet(record.set, exercise.kind)}` : objectif ? `Objectif atteint : ${formatSet(objectif, exercise.kind)}` : ''}
       </p>
-
-      {(avantPremiere || typeOuvert) && (
-        <TypeSeries
-          value={scheme}
-          onChange={(t) => {
-            setTypeOuvert(false);
-            void chooseScheme(exercise.id, t);
-          }}
-        />
-      )}
 
       {exercise.sets.length > 0 && (
         <section className="series" aria-label="Séries faites">
@@ -375,17 +463,70 @@ function ExerciseBlock({ exercise, pending, onEditSet, onBaisser, children }: Ex
         </section>
       )}
 
-      {/* key : le formulaire repart de la série qu'on vient de valider, ou de la dernière fois dès qu'elle arrive. */}
-      <SetForm
-        key={`${exercise.sets.length}-${withPrevious.previous ? 'known' : 'unknown'}-${scheme ?? 'aucun'}`}
-        exercise={withPrevious}
-        scheme={scheme}
-        profil={me ?? null}
-        onChangerType={avantPremiere ? undefined : () => setTypeOuvert(!typeOuvert)}
-      >
-        {children}
-      </SetForm>
+      {!suivante && (
+        <div className="apres">
+          <button className="btn btn--neutre" type="button" onClick={onAjouter}>
+            <Icon name="plus" />
+            Ajouter une machine
+          </button>
+        </div>
+      )}
+      <BasPhase
+        gauche={
+          suivante ? (
+            <Suivante nom={suivante} verbe="Machine suivante" onClick={onSuivante} />
+          ) : (
+            <button className="btn terminer" type="button" onClick={onTerminer} aria-label="Terminer la séance">
+              Terminer
+            </button>
+          )
+        }
+        principal={prochaine}
+        onPrincipal={onSerie}
+      />
     </section>
+  );
+}
+
+/** Machine d'après, à gauche du bouton principal : le nom, pas seulement « suivante ». */
+function Suivante({ nom, verbe, onClick }: { nom: string; verbe: string; onClick: () => void }) {
+  return (
+    <button className="btn suivante" type="button" onClick={onClick}>
+      <small>{verbe}</small> <span>{nom}</span>
+    </button>
+  );
+}
+
+/** Bas des écrans « machine » et « repos ». Un rebond du doigt sur « Valider » n'y touche rien. */
+function BasPhase({ gauche, principal, onPrincipal }: { gauche?: React.ReactNode; principal: string; onPrincipal: () => void }) {
+  const garde = useGarde(REBOND_MS);
+  return (
+    <div className={gauche ? 'bas-phase bas-phase--deux' : 'bas-phase'} onClickCapture={(e) => garde() && e.stopPropagation()}>
+      <Bas
+        nav={false}
+        action={
+          <>
+            {gauche}
+            <button className="btn btn--action" type="button" onClick={onPrincipal}>
+              {principal}
+            </button>
+          </>
+        }
+      />
+    </div>
+  );
+}
+
+const SECONDE_MS = 1000;
+/** Temps écoulé depuis la dernière série : un repère, sans durée imposée. */
+function Repos({ depuis }: { depuis: number }) {
+  const secondes = Math.max(0, Math.floor((useNow(SECONDE_MS) - depuis) / SECONDE_MS));
+  const temps = `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, '0')}`;
+  return (
+    <div className="repos" role="timer" aria-label="Repos">
+      <span>Repos</span>
+      <b>{temps}</b>
+    </div>
   );
 }
 
@@ -394,6 +535,7 @@ function Reperes({ exercise, loading, record }: { exercise: LocalExercise; loadi
   const { previous } = exercise;
   const mode = useModeSquelette(!previous && loading);
   // Pendant la lecture : une barre à la taille d'une série, annoncée une fois pour les deux blocs.
+  if (previous && !previous.last && !previous.pr && !record) return <p className="premiere">Première fois sur cette machine</p>;
   const empty = !previous ? (loading ? <Sq>00 kg × 00</Sq> : 'Indisponible hors ligne') : 'Première fois';
   return (
     <ZoneSquelette value={mode}>

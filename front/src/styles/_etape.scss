@@ -1,0 +1,58 @@
+@use 'tokens' as *;
+
+// Un écran = une question (ui/Etape.tsx) : départ d'une séance, inscription, bilan, Mes séances.
+.ecran-etape {
+  display: flex; flex-direction: column; flex: 1;
+  .tete { --rouge: #{rouge(150px)}; }
+  .tete h1 { padding-top: 10px; font-size: 2.5rem; overflow-wrap: break-word; }
+  .tete h1:focus { outline: none; }
+  .etape__barre { position: relative; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 4px; height: 48px; }
+  .etape__barre .barres { flex: 1; }
+  .etape { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; padding: 8px 16px 24px; }
+  .vide, .mes { margin: 0; padding-left: 0; padding-right: 0; }
+  .vide { padding: 18px 16px; }
+}
+.etape__note, .ecran-etape .note { color: var(--c-encre-2); }
+
+// Avancement : faites en blanc, en cours en blanc plus haut, à venir en rouge foncé.
+.barres { display: flex; align-items: center; gap: 4px; }
+.barres i { flex: 1; height: 4px; border-radius: 2px; background: var(--c-rouge-fonce); }
+.barres i[data-etat="faite"] { background: var(--c-sur-rouge); }
+.barres i[data-etat="encours"] { height: 8px; border-radius: 4px; background: var(--c-sur-rouge); }
+
+// Le groupe : quatre cartes, le corps montre ce qui travaille.
+.cartes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cartes button { width: 100%; height: 100%; border: 0; border-radius: 12px; background: var(--c-surface-2); color: var(--c-encre); transition: transform var(--m-relache) var(--ease-sortie); }
+.cartes button:active { transform: scale(.97); }
+.carte-groupe { position: relative; padding: 14px 8px 14px; display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; }
+.carte-groupe .corps { height: clamp(104px, 18dvh, 176px); margin-bottom: 8px; }
+.carte-groupe b { font: 700 1.375rem/1.1 var(--f-chiffres); }
+.carte-groupe small { color: var(--c-encre-2); font-size: .9375rem; }
+.carte-groupe .conseille { margin-top: 6px; padding: 5px 10px; border-radius: 6px; background: var(--c-rouge); color: var(--c-sur-rouge); font: 600 .9375rem/1 var(--f-texte); }
+
+// Le nombre : quatre gros chiffres.
+.carte-nombre { min-height: clamp(120px, 26dvh, 220px); display: grid; place-content: center; justify-items: center; gap: 4px; }
+.carte-nombre b { font: 700 4rem/.9 var(--f-chiffres); }
+.carte-nombre small { font-size: .9375rem; }
+.cartes .carte-nombre[data-habituel] { background: var(--c-rouge); color: var(--c-sur-rouge); }
+
+// Réponses en pleine largeur (inscription).
+.grands-choix { display: grid; gap: 10px; }
+.grands-choix button { min-height: 72px; padding: 12px 18px; border: 0; border-radius: 12px; background: var(--c-surface-2); color: var(--c-encre); text-align: left; transition: transform var(--m-relache) var(--ease-sortie); }
+.grands-choix button:active { transform: scale(.98); }
+.grands-choix button[aria-pressed="true"] { background: var(--c-encre); color: var(--c-fond); }
+.grands-choix b { display: block; font: 700 1.5rem/1.1 var(--f-chiffres); }
+.grands-choix small { display: block; margin-top: 2px; font-size: .9375rem; color: var(--c-encre-2); }
+.grands-choix button[aria-pressed="true"] small { color: inherit; }
+
+// Détails repliés : le navigateur gère l'ouverture.
+.plus summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; list-style: none; text-decoration: underline 2px var(--c-rouge); text-underline-offset: 5px; }
+.plus summary::-webkit-details-marker { display: none; }
+
+// Écrans d'une étape à l'autre : le contenu arrive de la droite, le bas reste en place.
+.phase > :not(.bas-phase, .saisie-form), .phase .saisie, .ecran-etape > .etape > * { animation: m-avant var(--m-pousse) var(--ease-sortie); }
+@media (prefers-reduced-motion: reduce) {
+  .phase > :not(.bas-phase, .saisie-form), .phase .saisie, .ecran-etape > .etape > * { animation: m-fondu 120ms linear; }
+}
+// Retour du téléphone ou glissement iPhone : le navigateur a déjà animé, rien ne rejoue par-dessus.
+.phase.phase--fixe > *, .phase.phase--fixe .saisie, .ecran-etape.etape--retour > .etape > * { animation: none; }

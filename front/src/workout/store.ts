@@ -70,8 +70,6 @@ export interface LocalState {
   suggestion?: Suggestion;
   /** Nombre de machines choisi sur l'accueil (3 à 6, 6 = « 6+ ») : le dernier choix est retenu. */
   machineCount?: number;
-  /** Onglet de départ choisi sur l'accueil (Proposée, Perso, Mes séances) : retenu. */
-  departMode?: 'proposee' | 'perso' | 'mes';
   /**
    * Mes séances, telles que le téléphone les connaît : dernière liste reçue, plus les changements
    * faits depuis (en file d'envoi). Affichées sans réseau, effacées avec le reste.
