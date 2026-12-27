@@ -63,7 +63,7 @@
 
   // « Garder » à gauche, l'action à droite ; texte agrandi : l'action passe dessous.
   .bas__action { display: flex; flex-wrap: wrap; gap: 8px; }
-  .bas__action > .btn--action { flex: 1 1 auto; }
+  .bas__action > .btn--action { flex: 1 1 0; width: auto; min-width: min(100%, max-content); }
   .garder { min-height: 64px; padding: 0 14px; background: var(--c-surface-2); color: var(--c-encre); }
   .garder[aria-pressed="true"] .ico { fill: currentColor; }
   .etat { padding: 16px; }

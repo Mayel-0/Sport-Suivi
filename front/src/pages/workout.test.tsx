@@ -1,3 +1,4 @@
+import { REBOND_MS } from '../workout/SetForm';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExerciseStats } from '../api';
@@ -104,11 +105,17 @@ const machine = async () => {
 };
 const seriesFaites = () => within(screen.getByRole('region', { name: 'Séries faites' })).getAllByRole('listitem');
 
+/** Bilan affiché, et passé le délai où un double appui est ignoré à l'arrivée d'un écran. */
+async function bilanArrive() {
+  await screen.findByRole('heading', { level: 1, name: 'Séance finie' });
+  await new Promise((r) => setTimeout(r, REBOND_MS + 20));
+}
+
 /** Terminer puis enregistrer, depuis la feuille de fin, puis fermer le bilan (retour à l'accueil). */
 async function finish() {
   fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Terminer et enregistrer' }));
-  await screen.findByRole('heading', { level: 1, name: 'Séance finie' });
+  await bilanArrive();
   fireEvent.click(screen.getByRole('button', { name: 'Fermer le bilan' }));
 }
 
@@ -498,7 +505,7 @@ describe('bilan de séance', () => {
     await waitFor(() => expect(seriesFaites()).toHaveLength(1));
     fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Terminer et enregistrer' }));
-    await screen.findByRole('heading', { level: 1, name: 'Séance finie' });
+    await bilanArrive();
     return server;
   }
 
@@ -527,7 +534,7 @@ describe('bilan de séance', () => {
     fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
     fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Terminer et enregistrer' }));
-    await screen.findByRole('heading', { level: 1, name: 'Séance finie' });
+    await bilanArrive();
     await new Promise((r) => setTimeout(r, 50));
     expect((await readState()).active).toBeNull();
   });
@@ -561,9 +568,11 @@ describe('bilan de séance', () => {
       splits: [],
     };
     fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    await screen.findByRole('button', { name: 'Série 2' }); // l'écran de repos est là : le retour de la saisie est passé
     fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Terminer et enregistrer' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Voir les muscles' }));
+    await bilanArrive();
+    fireEvent.click(screen.getByRole('button', { name: 'Voir les muscles' }));
     const lien = await screen.findByRole('button', { name: 'Un complément pour dos / biceps\u00a0?' });
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(lien);
@@ -793,7 +802,7 @@ describe('retour du téléphone pendant la séance', () => {
     await waitFor(() => expect(seriesFaites()).toHaveLength(1));
     fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Terminer et enregistrer' }));
-    await screen.findByRole('heading', { level: 1, name: 'Séance finie' });
+    await bilanArrive();
     fireEvent.click(screen.getByRole('button', { name: 'Voir les muscles' }));
     await screen.findByRole('heading', { level: 1, name: 'Muscles travaillés' });
     await act(() => routeur.navigate(-1));

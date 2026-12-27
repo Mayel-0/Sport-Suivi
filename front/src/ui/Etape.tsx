@@ -33,6 +33,13 @@ interface EtapeProps {
   children: ReactNode;
 }
 
+/** Heure du dernier retour du navigateur (bouton du téléphone, glissement, ou `navigate(-1)`) ; null : aucun. */
+let dernierRetour: number | null = null;
+window.addEventListener('popstate', () => (dernierRetour = Date.now()));
+const RETOUR_MS = 200;
+/** Vrai si l'écran arrive par un retour ; faux si le retour est plus ancien (bilan ouvert après une série validée). */
+const vientDuRetour = (type: string) => type === 'POP' && (dernierRetour === null || Date.now() - dernierRetour < RETOUR_MS);
+
 /**
  * Un écran = une question. En-tête rouge avec le retour et l'avancement, contenu, un seul bouton.
  * Donner une `key` par étape : le titre reprend le focus et l'écran repart du haut.
@@ -44,7 +51,8 @@ export function Etape({ titre, etape, total, onRetour, retour = 'Revenir', actio
     h1.current?.focus({ preventScroll: true });
   }, []);
   // Arrivé par le retour du téléphone (ou à l'ouverture) : pas d'animation, le navigateur a déjà animé.
-  const [parRetour] = useState(useNavigationType() === 'POP');
+  const type = useNavigationType();
+  const [parRetour] = useState(() => vientDuRetour(type));
   // Arrivé par un appui : les cartes de l'écran d'avant étaient au même endroit, un double appui n'y répond pas.
   const garde = useGarde(REBOND_MS);
   const mode = squelette?.mode ?? null;
