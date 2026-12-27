@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMe } from '../auth';
 import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { ApiError, apiGet, loadErrorText, type Workout } from '../api';
 import { useExerciseStats } from '../catalog';
 import { Bas } from '../ui/Bas';
@@ -34,6 +34,8 @@ const TRAME_SEANCE: TrameOptions = { portee: () => 26, rMax: 5.6, gris: false };
 const UNDO_MS = 5000;
 const MINUTE_MS = 60_000;
 type Phase = 'machine' | 'serie' | 'repos';
+/** Saisie ouverte sur cette machine : une entrée d'historique, que le retour du téléphone referme. */
+type EtatHistorique = { serie?: string } | null;
 
 /**
  * Séance en cours. Tout est lu et écrit sur le téléphone (IndexedDB) : l'écran marche sans réseau,
@@ -71,8 +73,20 @@ function pendingSetIds(state: LocalState): Set<string> {
 
 function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: LocalState }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [index, setIndex] = useState(() => startIndex(workout));
-  const [phase, setPhase] = useState<Phase>(() => (workout.exercises[startIndex(workout)]?.sets.length ? 'repos' : 'machine'));
+  const [phase, setPhase] = useState<Exclude<Phase, 'serie'>>(() => (workout.exercises[startIndex(workout)]?.sets.length ? 'repos' : 'machine'));
+  // Retour du téléphone ou glissement iPhone : l'écran change sans rejouer l'arrivée par la droite.
+  const [animer, setAnimer] = useState(true);
+  const retourAttendu = useRef(false); // le retour vient de l'app (Valider, « Revenir »), pas du téléphone
+  useEffect(() => {
+    const surRetour = () => {
+      if (retourAttendu.current) retourAttendu.current = false;
+      else setAnimer(false);
+    };
+    window.addEventListener('popstate', surRetour);
+    return () => window.removeEventListener('popstate', surRetour);
+  }, []);
   /** Heure de la dernière série validée ici : le repos se compte à partir d'elle. */
   const [reposDepuis, setReposDepuis] = useState<number | null>(null);
   const [sheet, setSheet] = useState<'add' | 'finish' | 'machines' | { setId: string; baisse?: boolean } | null>(null);
@@ -116,17 +130,40 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
     await addExercise(exercise);
     ouvrir(count); // la nouvelle machine, ajoutée à la fin
   };
+  const enSerie = current !== undefined && (location.state as EtatHistorique)?.serie === current.id;
+  const enSerieRef = useRef(enSerie);
+  useEffect(() => {
+    enSerieRef.current = enSerie;
+  });
+  const ouvrirSerie = () => {
+    setAnimer(true);
+    navigate(location.pathname, { state: { serie: current?.id } satisfies EtatHistorique });
+  };
+  const quitterSerie = () => {
+    // Relu au moment du retour : la série a pu s'écrire après un retour du téléphone, déjà sorti de la saisie.
+    if (!enSerieRef.current) return;
+    retourAttendu.current = true;
+    setAnimer(true);
+    navigate(-1);
+  };
   const ouvrir = (i: number) => {
     setSheet(null);
+    quitterSerie();
+    setAnimer(true);
     setIndex(i);
     setPhase('machine');
   };
   // Dernière série supprimée pendant le repos : plus rien à montrer, on revient à la machine.
   const vues = current?.sets.filter((s) => s.id !== deleting?.setId).length ?? 0;
-  const ecran: Phase = phase === 'repos' && vues === 0 ? 'machine' : phase;
-  const retour = ecran === 'serie' ? () => setPhase(vues ? 'repos' : 'machine') : null;
+  const ecran: Phase = enSerie ? 'serie' : phase === 'repos' && vues > 0 ? 'repos' : 'machine';
+  const retour = ecran === 'serie';
+  // Changement d'écran : on repart du haut, et le lecteur d'écran repart du nom de la machine.
+  const titre = useRef<HTMLHeadingElement>(null);
+  const premierEcran = useRef(true);
   useEffect(() => {
     if (window.scrollY > 0) window.scrollTo(0, 0);
+    if (premierEcran.current) premierEcran.current = false;
+    else titre.current?.focus({ preventScroll: true });
   }, [ecran, position]);
 
   return (
@@ -137,7 +174,7 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
         <div className="zone-rouge__haut" />
         <div className="entete__barre">
           {retour ? (
-            <button className="btn-ico" type="button" onClick={retour} aria-label="Revenir">
+            <button className="btn-ico" type="button" onClick={quitterSerie} aria-label="Revenir">
               <Icon name="retour" />
             </button>
           ) : (
@@ -146,7 +183,7 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
             </Link>
           )}
           <p className="entete__seance">
-            {workout.title ?? 'Séance libre'} <span>{minutes} min</span>
+            <span className="entete__titre">{workout.title ?? 'Séance libre'}</span> <span>{minutes} min</span>
           </p>
           <button className="entete__fin" type="button" onClick={() => setSheet('finish')}>
             Terminer
@@ -156,7 +193,9 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
           <Barres total={count} courante={position} faites={workout.exercises.map((e) => e.sets.length > 0)} libelle={`Machine ${position + 1} sur ${count}`} />
         )}
         <div className="entete__exo">
-          <h1>{current?.name ?? 'Première machine'}</h1>
+          <h1 ref={titre} tabIndex={-1}>
+            {current?.name ?? 'Première machine'}
+          </h1>
           {count > 0 && (
             <button className="entete__machines" type="button" onClick={() => setSheet('machines')} aria-label={`Machine ${position + 1} sur ${count}, voir la liste`}>
               {position + 1} sur {count}
@@ -173,14 +212,16 @@ function ActiveWorkout({ workout, local }: { workout: LocalWorkout; local: Local
           key={current.id}
           exercise={{ ...current, sets: current.sets.filter((s) => s.id !== deleting?.setId) }}
           phase={ecran}
+          animer={animer}
           pending={pending}
           reposDepuis={reposDepuis}
           suivante={next?.name}
-          onPhase={setPhase}
+          onSerie={ouvrirSerie}
           onSuivante={() => next && ouvrir(workout.exercises.indexOf(next))}
           onValidee={() => {
             setReposDepuis(Date.now());
             setPhase('repos');
+            quitterSerie();
           }}
           onAjouter={() => setSheet('add')}
           onTerminer={() => setSheet('finish')}
@@ -265,11 +306,13 @@ function EditSet({ exercise, setId, baisse, onClose, onDelete }: EditSetProps) {
 interface ExerciseBlockProps {
   exercise: LocalExercise;
   phase: Phase;
+  /** Faux après un retour du téléphone : le navigateur a déjà animé le changement. */
+  animer: boolean;
   pending: Set<string>;
   reposDepuis: number | null;
   /** Nom de la machine d'après ; absent à la fin de la liste. */
   suivante?: string;
-  onPhase: (phase: Phase) => void;
+  onSerie: () => void;
   onSuivante: () => void;
   onValidee: () => void;
   onAjouter: () => void;
@@ -279,7 +322,7 @@ interface ExerciseBlockProps {
   onBaisser: (setId: string) => void;
 }
 
-function ExerciseBlock({ exercise, phase, pending, reposDepuis, suivante, onPhase, onSuivante, onValidee, onAjouter, onTerminer, onEditSet, onBaisser }: ExerciseBlockProps) {
+function ExerciseBlock({ exercise, phase, animer, pending, reposDepuis, suivante, onSerie, onSuivante, onValidee, onAjouter, onTerminer, onEditSet, onBaisser }: ExerciseBlockProps) {
   const stats = useExerciseStats(exercise.exerciseId);
   const { data: me } = useMe();
 
@@ -304,10 +347,11 @@ function ExerciseBlock({ exercise, phase, pending, reposDepuis, suivante, onPhas
   const baissable = derniere && !derniere.isWarmup && peutBaisser(derniere) ? derniere : undefined;
   const prochaine = `Série ${exercise.sets.filter((s) => !s.isWarmup).length + 1}`;
   let rank = 0;
+  const classePhase = animer ? 'exercice phase' : 'exercice phase phase--fixe';
 
   if (phase === 'machine') {
     return (
-      <section aria-label={exercise.name} className="exercice phase" key="machine">
+      <section aria-label={exercise.name} className={classePhase} key="machine">
         <div className="presentation">
           <Picto id={exercise.picto} />
         </div>
@@ -316,14 +360,14 @@ function ExerciseBlock({ exercise, phase, pending, reposDepuis, suivante, onPhas
         <BasPhase
           gauche={suivante ? <Suivante nom={suivante} verbe="Passer à" onClick={onSuivante} /> : undefined}
           principal={exercise.sets.length ? 'Continuer' : 'C’est parti'}
-          onPrincipal={() => onPhase('serie')}
+          onPrincipal={onSerie}
         />
       </section>
     );
   }
   if (phase === 'serie') {
     return (
-      <section aria-label={exercise.name} className="exercice phase" key="serie">
+      <section aria-label={exercise.name} className={classePhase} key="serie">
         <Reperes exercise={withPrevious} loading={stats.isPending} record={recordDuJour} />
         {/* key : le formulaire repart de la dernière fois dès qu'elle arrive. */}
         <SetForm
@@ -338,7 +382,7 @@ function ExerciseBlock({ exercise, phase, pending, reposDepuis, suivante, onPhas
   }
 
   return (
-    <section aria-label={exercise.name} className="exercice phase" key="repos">
+    <section aria-label={exercise.name} className={classePhase} key="repos">
       {record ? (
         // Doré (maquette v5, « pr ») : chiffres dorés sur fond sombre, quelques étoiles. Le doré est réservé à ce qui vient de tomber.
         <section
@@ -438,7 +482,7 @@ function ExerciseBlock({ exercise, phase, pending, reposDepuis, suivante, onPhas
           )
         }
         principal={prochaine}
-        onPrincipal={() => onPhase('serie')}
+        onPrincipal={onSerie}
       />
     </section>
   );

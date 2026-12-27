@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { apiGet, type Suggestion } from '../api';
 import { Corps2D } from '../ui/Corps2D';
 import { Etape } from '../ui/Etape';
@@ -51,8 +51,10 @@ export function BilanPage() {
 
 /** Deux écrans : ce que tu as fait (durée, machines, séries, PR), puis les muscles travaillés. */
 function BilanSeance({ workout, finishedAt, savedId }: { workout: LocalWorkout; finishedAt: string; savedId?: string }) {
-  const [vue, setVue] = useState<'resume' | 'muscles'>('resume');
   const navigate = useNavigate();
+  // Le 2e écran a son entrée d'historique : le retour du téléphone revient au résumé au lieu de quitter le bilan.
+  const location = useLocation();
+  const vue = (location.state as { vue?: string } | null)?.vue === 'muscles' ? 'muscles' : 'resume';
   const b = calculerBilan(workout);
   const minutes = Math.max(0, Math.round((new Date(finishedAt).getTime() - new Date(workout.startedAt).getTime()) / MINUTE_MS));
   const series = workout.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.isWarmup).length, 0);
@@ -64,7 +66,7 @@ function BilanSeance({ workout, finishedAt, savedId }: { workout: LocalWorkout; 
         titre="Muscles travaillés"
         etape={2}
         total={2}
-        onRetour={() => setVue('resume')}
+        onRetour={() => navigate(-1)}
         className="ecran-bilan"
         action={
           <Link className="btn btn--action" to="/" replace>
@@ -86,7 +88,7 @@ function BilanSeance({ workout, finishedAt, savedId }: { workout: LocalWorkout; 
       onRetour={() => navigate('/', { replace: true })}
       retour="Fermer le bilan"
       className="ecran-bilan"
-      action={<ActionsBas workout={workout} savedId={savedId} onSuite={() => setVue('muscles')} />}
+      action={<ActionsBas workout={workout} savedId={savedId} onSuite={() => navigate(location.pathname, { state: { vue: 'muscles' } })} />}
     >
       <p className="bilan__nom">{workout.title ?? 'Séance libre'}</p>
       <dl className="bilan__chiffres">

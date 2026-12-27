@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExerciseStats } from '../api';
 import { ME, renderAt } from '../test-utils';
@@ -74,8 +74,10 @@ function fakeServer() {
 }
 
 /** Accueil → « Noter ma séance » → Pec deck : l'écran « la machine ». */
+/** Routeur du dernier rendu : les tests du retour du téléphone s'en servent. */
+let routeur: ReturnType<typeof renderAt>;
 async function ajouterPecDeck() {
-  renderAt('/');
+  routeur = renderAt('/');
   const start = await screen.findByRole('button', { name: /^Noter ma séance/ });
   await waitFor(() => expect(start.closest('[inert]')).toBeNull()); // données locales lues
   fireEvent.click(start);
@@ -746,5 +748,55 @@ describe('séance restée ouverte sur le serveur', () => {
     await ajouterPecDeck();
     await waitFor(() => expect(server.received.map((r) => r.method)).toEqual(['POST', 'POST']));
     expect((await readState()).blocked).toBeNull();
+  });
+});
+
+describe('retour du téléphone pendant la séance', () => {
+  const surLaSeance = () => expect(routeur.state.location.pathname).toMatch(/^\/seance\/[^/]+$/);
+
+  it('sur la saisie, le retour revient à la machine sans quitter la séance, et le focus repart du nom de la machine', async () => {
+    fakeServer();
+    const block = await seance();
+    await block.findByRole('button', { name: 'Valider 60 kg × 10' });
+    // Bouton du téléphone ou glissement iPhone (le routeur de test n'émet pas popstate : on le fait à sa place).
+    await act(async () => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      await routeur.navigate(-1);
+    });
+    expect(await screen.findByRole('button', { name: 'C’est parti' })).toBeInTheDocument();
+    surLaSeance();
+    expect(screen.getByRole('heading', { level: 1, name: 'Pec deck (butterfly)' })).toHaveFocus();
+    expect(screen.getByRole('region', { name: 'Pec deck (butterfly)' })).toHaveClass('phase--fixe'); // le navigateur a déjà animé
+
+    fireEvent.click(screen.getByRole('button', { name: 'C’est parti' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
+    expect(screen.getByRole('timer', { name: 'Repos' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Pec deck (butterfly)' })).toHaveFocus();
+    surLaSeance();
+  });
+
+  it('retour pressé pendant l’écriture de la série : la série est gardée, une seule fois, et on reste dans la séance', async () => {
+    fakeServer();
+    const block = await seance();
+    fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    await act(() => routeur.navigate(-1)); // avant la fin de l'écriture
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
+    surLaSeance();
+    expect((await readState()).active!.exercises[0].sets).toHaveLength(1);
+  });
+
+  it('bilan : le retour du téléphone sur « Muscles travaillés » revient au résumé', async () => {
+    fakeServer();
+    const block = await seance();
+    fireEvent.click(await block.findByRole('button', { name: 'Valider 60 kg × 10' }));
+    await waitFor(() => expect(seriesFaites()).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Terminer et enregistrer' }));
+    await screen.findByRole('heading', { level: 1, name: 'Séance finie' });
+    fireEvent.click(screen.getByRole('button', { name: 'Voir les muscles' }));
+    await screen.findByRole('heading', { level: 1, name: 'Muscles travaillés' });
+    await act(() => routeur.navigate(-1));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Séance finie' })).toBeInTheDocument();
   });
 });

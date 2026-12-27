@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Suggestion } from '../api';
 import { loggedIn, ME, renderAt, type Reply } from '../test-utils';
+import { finishWorkout } from '../workout/actions';
 import { readState } from '../workout/store';
 
 const SPLITS: Suggestion['splits'] = [
@@ -34,7 +35,7 @@ const home = (suggestion: Reply, extra: Record<string, Reply> = {}) => {
     'GET /api/workouts/suggestion?group=pull': ok(PULL),
     ...extra,
   });
-  renderAt('/');
+  return renderAt('/');
 };
 const h1 = (name: string | RegExp) => screen.findByRole('heading', { level: 1, name });
 const programme = async () => within(await screen.findByRole('list', { name: 'Au programme' }));
@@ -50,7 +51,16 @@ async function jusquAuProgramme(groupe: RegExp, nombre: string) {
 }
 const SIX = Array.from({ length: 6 }, (_, i) => ({ id: 10 + i, name: `Machine ${i + 1}`, kind: 'weighted' as const, alreadyDone: false, last: null }));
 
-afterEach(() => vi.unstubAllGlobals());
+// Deux appuis successifs sont deux vrais choix : l'horloge avance d'une seconde à chaque lecture,
+// au-delà du rebond de 500 ms. Le test du double appui la règle lui-même.
+beforeEach(() => {
+  let clock = Date.now();
+  vi.spyOn(Date, 'now').mockImplementation(() => (clock += 1000));
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('accueil : une question, trois façons de s’entraîner', () => {
   it('séance proposée, étape par étape : groupe conseillé, nombre, liste, puis la séance', async () => {
@@ -221,5 +231,40 @@ describe('accueil : séance en pause', () => {
     fireEvent.click(bouton('Terminer sans reprendre'));
     expect(await h1('On fait quoi\u00a0?')).toBeInTheDocument();
     expect((await readState()).active).toBeNull();
+  });
+});
+
+describe('départ : retour du téléphone et double appui', () => {
+  it('un double appui sur un groupe ne choisit pas aussi le nombre qui arrive au même endroit', async () => {
+    home(ok(PULL));
+    fireEvent.click(await screen.findByRole('link', { name: /^Séance proposée/ }));
+    await h1('Tu travailles quoi\u00a0?');
+    let now = Date.now();
+    vi.mocked(Date.now).mockImplementation(() => now);
+    fireEvent.click(bouton(/^Dos \/ biceps/));
+    await h1('Combien de machines\u00a0?');
+    now += 499;
+    fireEvent.click(bouton('5 machines')); // second appui du double appui : ignoré
+    expect(screen.getByRole('heading', { level: 1, name: 'Combien de machines\u00a0?' })).toBeInTheDocument();
+    now += 1;
+    fireEvent.click(bouton('5 machines'));
+    await h1('Dos / biceps');
+  });
+
+  it('le nombre choisi passe par l’adresse : la liste ne dépend pas de l’écriture sur le téléphone', async () => {
+    const router = home(ok(PULL), { 'GET /api/workouts/suggestion?group=pull': ok({ ...PULL, exercises: SIX }) });
+    const prog = await jusquAuProgramme(/^Dos/, '3 machines');
+    expect(router.state.location.search).toContain('machines=3');
+    expect(prog.getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('séance finie : le retour du téléphone depuis le bilan ne repose pas les questions du départ', async () => {
+    const router = home(ok(PULL));
+    await jusquAuProgramme(/^Dos/, '5 machines');
+    fireEvent.click(bouton('Commencer'));
+    await h1('Tirage horizontal');
+    await act(() => finishWorkout());
+    await act(() => router.navigate(-1)); // l'entrée d'avant : « Combien de machines ? »
+    expect(await h1('On fait quoi\u00a0?')).toBeInTheDocument();
   });
 });

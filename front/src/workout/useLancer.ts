@@ -5,10 +5,13 @@ import type { LocalState } from './store';
 /**
  * Séance déjà en cours quand l'écran s'ouvre (retour arrière du navigateur) : en démarrer une autre
  * ajouterait ses machines à celle-là. Lu une fois : la séance qu'on démarre ici ne compte pas.
+ * Pareil pour une séance déjà terminée depuis cet écran (retour depuis le bilan).
  */
-export function useDejaEnCours(local: LocalState | null | undefined): boolean {
+export function useDejaEnCours(local: LocalState | null | undefined, depuis?: number): boolean {
   const [vu, setVu] = useState<boolean>();
-  if (vu === undefined && local) setVu(local.active !== null);
+  // `depuis` : heure où cet écran a été ouvert ; une séance démarrée ensuite (finie ou non) l'a consommé.
+  const faiteDepuis = depuis !== undefined && local?.bilan !== undefined && Date.parse(local.bilan.workout.startedAt) >= depuis;
+  if (vu === undefined && local) setVu(local.active !== null || faiteDepuis);
   return vu ?? false;
 }
 

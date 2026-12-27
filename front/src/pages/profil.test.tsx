@@ -18,8 +18,15 @@ const PESEES = [
   { id: 'p1', measuredOn: '2026-12-01', weightKg: 81 },
 ];
 
-beforeEach(() => localStorage.clear());
+// Deux appuis successifs sont deux vraies réponses : l'horloge avance d'une seconde à chaque lecture,
+// au-delà du rebond de 500 ms qui protège l'écran qui arrive.
+beforeEach(() => {
+  localStorage.clear();
+  let clock = Date.now();
+  vi.spyOn(Date, 'now').mockImplementation(() => (clock += 1000));
+});
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   onlineManager.setOnline(true);
 });
@@ -79,6 +86,28 @@ describe('/bienvenue, juste après l’inscription', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
     expect(bodyOf(calls(fetchMock, 'PATCH', '/api/me')[0])).toEqual({ goal: 'muscle', intensity: 'hard', level: 'beginner', heightCm: 178 });
     expect(bodyOf(calls(fetchMock, 'POST', '/api/me/weights')[0])).toEqual({ weightKg: 80.5, measuredOn: today() });
+  });
+
+  it('retour du téléphone : la question d’avant, réponse gardée ; une fois fini, le retour depuis l’accueil ne rouvre pas les questions', async () => {
+    loggedIn({ 'PATCH /api/me': ok({ ...ME, goal: 'strength' }) });
+    const router = renderAt('/bienvenue');
+    await h1('Ton objectif\u00a0?');
+    touche('Gagner en force');
+    await h1('Quelle intensité\u00a0?');
+    await act(() => router.navigate(-1)); // bouton du téléphone ou glissement iPhone
+    await h1('Ton objectif\u00a0?');
+    expect(screen.getByRole('button', { name: 'Gagner en force' })).toHaveAttribute('aria-pressed', 'true');
+    touche('Gagner en force');
+    await h1('Quelle intensité\u00a0?');
+    touche('Passer');
+    await h1('Ton niveau\u00a0?');
+    touche('Passer');
+    await h1('Taille et poids\u00a0?');
+    touche('Terminer');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    expect(router.state.historyAction).toBe('REPLACE');
+    await act(() => router.navigate(-1));
+    expect(router.state.location.pathname).not.toBe('/bienvenue');
   });
 
   /** Jusqu'à « Taille et poids » en passant les questions d'avant. */

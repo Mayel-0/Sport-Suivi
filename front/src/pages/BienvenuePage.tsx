@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useId, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { apiPatch, apiPost, NetworkError, type BodyWeight, type Goal, type Intensity, type Level, type Me, type ProfileAnswers } from '../api';
 import { rememberWeights, sortWeights, today, WEIGHTS_KEY } from '../account/poids';
 import {
@@ -61,6 +61,12 @@ export function BienvenuePage({ mode }: BienvenueProps) {
   const { data: me } = useMe();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  // Chaque question a son entrée d'historique : le retour du téléphone revient à la question d'avant,
+  // les réponses restent (même écran). En sortant, on rembobine d'abord : le retour depuis l'accueil
+  // ne rouvre pas le questionnaire.
+  const location = useLocation();
+  const pas = (location.state as { pas?: number } | null)?.pas ?? 0;
+  const [sortir, setSortir] = useState(false);
   const ids = { objectif: useId(), intensite: useId(), niveau: useId(), mesures: useId(), taille: useId(), poids: useId(), erreur: useId() };
   const [saisie, setSaisie] = useState<Saisie>(() => ({
     goal: me?.goal ?? null,
@@ -80,7 +86,7 @@ export function BienvenuePage({ mode }: BienvenueProps) {
       const added = await apiPost<BodyWeight>('/me/weights', { weightKg: poids, measuredOn: today() });
       queryClient.setQueryData<BodyWeight[]>(WEIGHTS_KEY, (items = []) => rememberWeights(sortWeights([added, ...items])));
     },
-    onSuccess: () => navigate(sortie, { replace: mode === 'bienvenue' }),
+    onSuccess: () => (mode === 'bienvenue' ? quitter() : navigate(sortie)),
   });
 
   const change = (patch: Partial<Saisie>) => {
@@ -97,7 +103,14 @@ export function BienvenuePage({ mode }: BienvenueProps) {
   };
   const { bas, haut } = fourchetteDe(saisie);
   const formId = useId();
-  const [pas, setPas] = useState(0);
+  useEffect(() => {
+    if (sortir && pas === 0) navigate(sortie, { replace: true });
+  }, [sortir, pas, navigate, sortie]);
+  function quitter() {
+    if (pas === 0) return navigate(sortie, { replace: true });
+    setSortir(true);
+    void navigate(-pas);
+  }
 
   const mesures = (
     <>
@@ -145,12 +158,12 @@ export function BienvenuePage({ mode }: BienvenueProps) {
   );
 
   if (mode === 'bienvenue') {
-    const suite = () => setPas(pas + 1);
+    const suite = () => navigate(location.pathname, { state: { pas: pas + 1 } });
     const commun = {
       etape: pas + 1,
       total: 4,
       className: 'ecran-bienvenue',
-      onRetour: () => (pas ? setPas(pas - 1) : navigate(sortie, { replace: true })),
+      onRetour: () => (pas ? navigate(-1) : quitter()),
       retour: pas ? 'Revenir' : 'Passer les questions',
     };
     const passer = (
@@ -207,7 +220,7 @@ export function BienvenuePage({ mode }: BienvenueProps) {
           onSubmit={(e) => {
             if (!vide) return onSubmit(e);
             e.preventDefault();
-            navigate(sortie, { replace: true }); // rien répondu : rien à envoyer
+            quitter(); // rien répondu : rien à envoyer
           }}
         >
           {save.error && (

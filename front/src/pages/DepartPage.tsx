@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { machinesSelon } from '../account/profil';
 import { loadErrorText, type SplitSlug } from '../api';
 import { useMe } from '../auth';
@@ -23,6 +23,8 @@ export const MACHINE_COUNT_DEFAULT = 5;
 const GROUPES = Object.keys(MUSCLES_DU_GROUPE) as SplitSlug[];
 const NOMS: Record<SplitSlug, string> = { push: 'Pecs / triceps', pull: 'Dos / biceps', legs: 'Jambes', shoulders_abs: 'Épaules / abdos' };
 const HEURE_MS = 3_600_000;
+/** Posé sur les écrans 2 et 3 : heure du choix du groupe. Une séance démarrée depuis les a « consommés ». */
+type EtatDepart = { depuis?: number } | null;
 
 /** « Il y a 6 jours » sous chaque groupe ; rien si jamais travaillé. */
 export function depuis(iso: string | null, now = Date.now()): string {
@@ -37,11 +39,14 @@ export function DepartPage() {
   const { etape } = useParams();
   const [params] = useSearchParams();
   const choisi = GROUPES.find((g) => g === params.get('groupe'));
-  if (useDejaEnCours(useLocalState())) return <Navigate to="/" replace />;
+  const nombre = MACHINE_COUNTS.find((n) => String(n) === params.get('machines'));
+  const { state } = useLocation();
+  // Retour du téléphone depuis la séance ou son bilan : on ne repose pas les questions d'une séance déjà faite.
+  if (useDejaEnCours(useLocalState(), (state as EtatDepart)?.depuis)) return <Navigate to="/" replace />;
   if (etape === 'groupe') return <ChoixGroupe key="groupe" />;
   if (!choisi) return <Navigate to="/depart/groupe" replace />; // lien incomplet : on reprend à la 1re question
   if (etape === 'nombre') return <ChoixNombre key="nombre" groupe={choisi} />;
-  if (etape === 'programme') return <Programme key={`programme-${choisi}`} groupe={choisi} />;
+  if (etape === 'programme') return <Programme key={`programme-${choisi}`} groupe={choisi} choisi={nombre} />;
   return <Navigate to="/depart/groupe" replace />;
 }
 
@@ -58,7 +63,7 @@ function ChoixGroupe() {
       <ul className="cartes">
         {ordre.map((g) => (
           <li key={g}>
-            <button className="carte-groupe" type="button" onClick={() => navigate(`/depart/nombre?groupe=${g}`)}>
+            <button className="carte-groupe" type="button" onClick={() => navigate(`/depart/nombre?groupe=${g}`, { state: { depuis: new Date().getTime() } satisfies EtatDepart })}>
               <Corps2D principal={MUSCLES_DU_GROUPE[g]} />
               <b>{NOMS[g]}</b>
               {suggestion && <small>{depuis(suggestion.splits.find((s) => s.slug === g)?.lastWorkedAt ?? null)}</small>}
@@ -85,6 +90,7 @@ function useNombre() {
 
 function ChoixNombre({ groupe }: { groupe: SplitSlug }) {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const retour = useRetour('/depart/groupe');
   const { nombre: habituel, raison } = useNombre();
   return (
@@ -98,9 +104,11 @@ function ChoixNombre({ groupe }: { groupe: SplitSlug }) {
               data-habituel={n === habituel || undefined}
               aria-label={n === 6 ? '6 ou plus' : `${n} machines`}
               aria-describedby={n === habituel && raison ? 'habituel' : undefined}
-              onClick={async () => {
-                await rememberMachineCount(n);
-                navigate(`/depart/programme?groupe=${groupe}`);
+              onClick={() => {
+                // Le choix part dans l'adresse : l'écran suivant ne dépend pas de l'écriture sur le téléphone,
+                // qui ne fait que retenir l'habitude (un refus ne bloque rien).
+                rememberMachineCount(n).catch(() => undefined);
+                navigate(`/depart/programme?groupe=${groupe}&machines=${n}`, { state });
               }}
             >
               <b>{n === 6 ? '6+' : n}</b>
@@ -115,10 +123,11 @@ function ChoixNombre({ groupe }: { groupe: SplitSlug }) {
 
 const LIGNES_GABARIT = ['Tirage vertical', 'Rowing machine', 'Tirage horizontal', 'Curl pupitre', 'Curl marteau', 'Pull over'];
 
-function Programme({ groupe }: { groupe: SplitSlug }) {
+function Programme({ groupe, choisi }: { groupe: SplitSlug; choisi?: number }) {
   const retour = useRetour(`/depart/nombre?groupe=${groupe}`);
   const local = useLocalState();
-  const { nombre } = useNombre();
+  const habituel = useNombre().nombre;
+  const nombre = choisi ?? habituel;
   const { suggestion, error, loading, refetch } = useSuggestion(groupe, local);
   const { lancer, enCours, echec } = useLancer();
   const [retirees, setRetirees] = useState<number[]>([]);

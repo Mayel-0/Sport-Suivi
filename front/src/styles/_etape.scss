@@ -54,3 +54,5 @@
 @media (prefers-reduced-motion: reduce) {
   .phase > :not(.bas-phase, .saisie-form), .phase .saisie, .ecran-etape > .etape > * { animation: m-fondu 120ms linear; }
 }
+// Retour du téléphone ou glissement iPhone : le navigateur a déjà animé, rien ne rejoue par-dessus.
+.phase.phase--fixe > *, .phase.phase--fixe .saisie, .ecran-etape.etape--retour > .etape > * { animation: none; }
