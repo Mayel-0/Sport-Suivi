@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useId, useRef, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { ApiError, apiPost, NetworkError, type Me } from '../api';
-import { ME_KEY, useMe } from '../auth';
+import { cachedMe, ouvrirSession, useMe } from '../auth';
 import { useFinLancement } from '../lancement';
 import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
@@ -28,13 +28,16 @@ export function LoginPage() {
   const navigate = useNavigate();
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/';
   const me = useMe();
-  useFinLancement(!me.isPending);
+  // Aucun compte gardé sur le téléphone : le formulaire s'affiche tout de suite, sans attendre le serveur
+  // (2 s et plus en 3G). Une session encore valable renvoie à l'app dès que la réponse arrive.
+  const [sansCompte] = useState(() => !cachedMe());
+  useFinLancement(sansCompte || !me.isPending);
   const password = useRef<HTMLInputElement>(null);
 
   const login = useMutation({
     mutationFn: (credentials: { email: string; password: string }) => apiPost<Me>('/auth/login', credentials),
-    onSuccess: (user) => {
-      queryClient.setQueryData(ME_KEY, user);
+    onSuccess: async (user) => {
+      await ouvrirSession(queryClient, user);
       navigate(from, { replace: true });
     },
     onError: (err) => {
@@ -47,7 +50,8 @@ export function LoginPage() {
   });
 
   // Pas sur une session refusée (401) : le compte en cache n'est plus valable.
-  if (me.data && !me.error) return <Navigate to={from} replace />;
+  // Une connexion réussie après l'erreur l'emporte sur elle.
+  if (me.data && (!me.error || me.dataUpdatedAt >= me.errorUpdatedAt)) return <Navigate to={from} replace />;
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

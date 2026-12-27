@@ -3,7 +3,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { PHRASE_LIMITES } from '../account/profil';
 import { ApiError, apiPost, NetworkError, type Me } from '../api';
-import { ME_KEY, useMe } from '../auth';
+import { cachedMe, ouvrirSession, useMe } from '../auth';
 import { useFinLancement } from '../lancement';
 import { Alerte } from '../ui/Alerte';
 import { Bas } from '../ui/Bas';
@@ -95,16 +95,18 @@ export function RegisterPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const me = useMe();
-  useFinLancement(!me.isPending);
+  // Comme la connexion : sans compte gardé, le formulaire n'attend pas le serveur.
+  const [sansCompte] = useState(() => !cachedMe());
+  useFinLancement(sansCompte || !me.isPending);
   const online = useOnline();
   // Compte tout juste créé : direction /bienvenue, pas l'accueil où mène un compte déjà connecté.
   const [created, setCreated] = useState(false);
 
   const register = useMutation({
     mutationFn: (body: Inscription) => apiPost<Me>('/auth/register', body),
-    onSuccess: (user) => {
+    onSuccess: async (user) => {
       setCreated(true);
-      queryClient.setQueryData(ME_KEY, user);
+      await ouvrirSession(queryClient, user);
       navigate('/bienvenue', { replace: true }); // seule entrée de /bienvenue : un compte existant n'y est jamais arrêté
     },
   });
